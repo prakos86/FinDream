@@ -25,10 +25,18 @@ const getJwks = () => {
 export const getFirebaseProjectId = (): string | undefined =>
   process.env.FIREBASE_PROJECT_ID || process.env.VITE_FIREBASE_PROJECT_ID || undefined;
 
+// El propio despliegue de Vercel (preview o produccion) siempre puede llamarse a si mismo.
+const ownDeploymentOrigins = (): string[] =>
+  [process.env.VERCEL_URL, process.env.VERCEL_BRANCH_URL, process.env.VERCEL_PROJECT_PRODUCTION_URL]
+    .filter((h): h is string => Boolean(h))
+    .map(h => `https://${h.replace(/\/$/, '')}`);
+
 export const getAllowedOrigins = (): string[] => {
   const raw = process.env.ALLOWED_ORIGINS;
-  if (!raw) return DEFAULT_ALLOWED_ORIGINS;
-  return raw.split(',').map(o => o.trim().replace(/\/$/, '')).filter(Boolean);
+  const base = raw
+    ? raw.split(',').map(o => o.trim().replace(/\/$/, '')).filter(Boolean)
+    : DEFAULT_ALLOWED_ORIGINS;
+  return [...base, ...ownDeploymentOrigins()];
 };
 
 export interface VerifiedUser {
