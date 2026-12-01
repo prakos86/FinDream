@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Trophy, Calendar, TrendingUp, Plus, Trash2, Check, ArrowRight, X, MoreHorizontal, Expand, History, PlusCircle } from 'lucide-react';
 import { Sueno, Transaccion, HistoricoAvance, UserProfile } from '../types';
 import { DreamSavingsInsights } from './DreamSavingsInsights';
+import { apiFetch } from '../apiClient';
 
 interface DreamComplianceChartProps {
   suenos: Sueno[];
@@ -301,7 +302,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
       .map(([cat]) => cat);
 
     try {
-      const response = await fetch("/api/gemini/recommend-goal", {
+      const response = await apiFetch("/api/gemini/recommend-goal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

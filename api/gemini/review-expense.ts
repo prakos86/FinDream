@@ -1,9 +1,12 @@
 import { GoogleGenAI, Type } from "@google/genai";
+import { guardRequest } from '../_lib/security.js';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
 export default async function handler(req: any, res: any) {
-  if (req.method !== "POST") return res.status(405).json({ error: "Method not allowed" });
+  // CORS con lista blanca + ID token de Firebase obligatorio + limite por uid
+  const authUser = await guardRequest(req, res, { route: 'review-expense', limit: 60 });
+  if (!authUser) return;
   try {
     const {
       nuevoGasto, // { monto, descripcion, categoria, fecha, formaPago } - modo single

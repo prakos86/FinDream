@@ -3,6 +3,7 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 import { GoogleGenAI, Type } from "@google/genai";
+import { guardRequest } from "./api/_lib/security.js";
 
 dotenv.config();
 
@@ -77,6 +78,22 @@ async function startServer() {
     };
   };
 
+  // Mismo control que las funciones de Vercel: CORS con lista blanca,
+  // ID token de Firebase obligatorio (Authorization: Bearer) y limite por uid.
+  const requireFirebaseAuth = (route: string, limit: number) => {
+    return async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+      try {
+        const user = await guardRequest(req as any, res as any, { route, limit });
+        if (user) {
+          (req as any).authUser = user;
+          next();
+        }
+      } catch (e) {
+        next(e);
+      }
+    };
+  };
+
   // Helper function to sanitize user text inputs (cross-site scripting & injection protections)
   const sanitizeInputVal = (str: any): string => {
     if (typeof str !== "string") return "";
@@ -87,7 +104,7 @@ async function startServer() {
   };
 
   // API Route for AI Chatbot Insights - Rate-limited to 60 requests per 10 minutes per IP
-  app.post("/api/gemini/chat", customRateLimiter(60, 10 * 60 * 1000), async (req, res) => {
+  app.post("/api/gemini/chat", customRateLimiter(60, 10 * 60 * 1000), requireFirebaseAuth("chat", 60), async (req, res) => {
     try {
       const { message, history, context } = req.body;
       if (!message) {
@@ -417,7 +434,7 @@ pidiendo al usuario que sea mas especifico.`;
   });
 
   // API Route for Savings Goal Personalised AI Recommendations - Rate-limited to 30 requests per 10 minutes per IP
-  app.post("/api/gemini/recommend-goal", customRateLimiter(30, 10 * 60 * 1000), async (req, res) => {
+  app.post("/api/gemini/recommend-goal", customRateLimiter(30, 10 * 60 * 1000), requireFirebaseAuth("recommend-goal", 30), async (req, res) => {
     try {
       const { totalActivos = 0, totalPasivos = 0, dreamName = "", currentMeta = 0, countryName = "Colombia" } = req.body;
 
@@ -495,7 +512,7 @@ Reglas para la propuesta en formato JSON:
   });
 
   // API Route for Custom Product Search recommendations - Rate-limited to 40 requests per 10 minutes per IP
-  app.post("/api/gemini/recommend-custom-products", customRateLimiter(40, 10 * 60 * 1000), async (req, res) => {
+  app.post("/api/gemini/recommend-custom-products", customRateLimiter(40, 10 * 60 * 1000), requireFirebaseAuth("recommend-custom-products", 40), async (req, res) => {
     try {
       const { query, country = "Colombia", language = "ES" } = req.body;
       if (!query) {
@@ -582,7 +599,7 @@ La respuesta DEBE ser un objeto JSON con la clave "products" que contiene un arr
   });
 
   // API Route for Document Extraction (PDF, Image, CSV processing)
-  app.post("/api/gemini/extract-document", customRateLimiter(20, 10 * 60 * 1000), async (req, res) => {
+  app.post("/api/gemini/extract-document", customRateLimiter(20, 10 * 60 * 1000), requireFirebaseAuth("extract-document", 20), async (req, res) => {
     try {
       const { fileBase64, mimeType, textContent } = req.body;
       let parts: any[] = [];
@@ -655,7 +672,7 @@ ${textContent ? textContent.substring(0, 50000) : ""}`;
   });
 
   // API Route for Video Extraction
-  app.post("/api/gemini/extract-video", customRateLimiter(20, 10 * 60 * 1000), async (req, res) => {
+  app.post("/api/gemini/extract-video", customRateLimiter(20, 10 * 60 * 1000), requireFirebaseAuth("extract-video", 20), async (req, res) => {
     try {
       const { frames, country } = req.body;
       if (!frames || !Array.isArray(frames) || frames.length === 0) {
@@ -711,7 +728,7 @@ ${textContent ? textContent.substring(0, 50000) : ""}`;
   });
 
   // API Route for Auto Transaction Categorization - Rate-limited to 60 requests per 10 minutes per IP
-  app.post("/api/gemini/categorize", customRateLimiter(60, 10 * 60 * 1000), async (req, res) => {
+  app.post("/api/gemini/categorize", customRateLimiter(60, 10 * 60 * 1000), requireFirebaseAuth("categorize", 60), async (req, res) => {
     try {
       const { description, categories } = req.body;
       if (!description) {
@@ -757,7 +774,7 @@ Example Output:
   });
 
   // API Route for Expense Loading Review (silent checker for duplicates, categories, amounts, unusual dates)
-  app.post("/api/gemini/review-expense", customRateLimiter(60, 10 * 60 * 1000), async (req, res) => {
+  app.post("/api/gemini/review-expense", customRateLimiter(60, 10 * 60 * 1000), requireFirebaseAuth("review-expense", 60), async (req, res) => {
     try {
       const {
         nuevoGasto, // { monto, descripcion, categoria, fecha, formaPago } - modo single
