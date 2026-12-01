@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
+import { guardRequest } from '../_lib/security.js';
 
 const sanitizeInputVal = (str: any): string => {
   if (typeof str !== "string") return "";
@@ -10,20 +11,9 @@ const sanitizeInputVal = (str: any): string => {
 };
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // CORS Headers
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-
-  if (req.method === 'OPTIONS') {
-    res.status(200).end();
-    return;
-  }
-
-  if (req.method !== 'POST') {
-    res.status(405).json({ error: 'Method not allowed' });
-    return;
-  }
+  // CORS con lista blanca + ID token de Firebase obligatorio + limite por uid
+  const authUser = await guardRequest(req, res, { route: 'recommend-goal', limit: 30 });
+  if (!authUser) return;
 
   try {
     const { totalActivos = 0, totalPasivos = 0, dreamName = "", currentMeta = 0, countryName = "Colombia", topCategorias = [] } = req.body;

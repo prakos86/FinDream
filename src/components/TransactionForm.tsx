@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import { Mic, MicOff, DollarSign } from 'lucide-react';
 import { TipoMovimiento, Categoria, Transaccion } from '../types';
+import { apiFetch } from '../apiClient';
 
 interface TransactionFormProps {
   onSave: (t: Omit<Transaccion, "id">) => void;
@@ -193,7 +194,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       if (desc) {
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 8000);
-        fetch('/api/gemini/categorize', {
+        apiFetch('/api/gemini/categorize', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -216,7 +217,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
     // review-expense en background — no bloquea ni muestra modal (simplificado)
     if (popupTipo === 'Gasto') {
-      fetch('/api/gemini/review-expense', {
+      apiFetch('/api/gemini/review-expense', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

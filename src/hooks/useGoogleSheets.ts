@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Transaccion, Categoria } from '../types';
+import { apiFetch } from '../apiClient';
 
 interface UseGoogleSheetsOptions {
   categorias: Categoria[];
@@ -63,7 +64,7 @@ export function useGoogleSheets({
       
       let textContent = rows.map((r: any[]) => r.join(',')).join('\n');
       
-      const responseBackend = await fetch('/api/gemini/extract-document', {
+      const responseBackend = await apiFetch('/api/gemini/extract-document', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'

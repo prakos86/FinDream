@@ -5,6 +5,8 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react'; 
 import { auth, setCachedAccessToken } from './firebase';
+import { stripSecrets } from './security';
+import { apiFetch } from './apiClient';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged } from 'firebase/auth';
 import { 
   TrendingUp, 
@@ -971,10 +973,10 @@ export default function App() {
   const [userProfile, setUserProfile] = useState<UserProfile>(() => {
     try {
       const savedTemp = localStorage.getItem('finanza_user_profile_v6_temp');
-      if (savedTemp) return JSON.parse(savedTemp);
+      if (savedTemp) return stripSecrets(JSON.parse(savedTemp));
       
       const savedReal = localStorage.getItem('finanza_user_profile_v2');
-      if (savedReal) return JSON.parse(savedReal);
+      if (savedReal) return stripSecrets(JSON.parse(savedReal));
     } catch {}
 
     return {
@@ -1156,18 +1158,9 @@ export default function App() {
   };
 
   // Security Locking / Confirm Identity on start
-  const [isAppLocked, setIsAppLocked] = useState(() => {
-    try {
-      const hasProfile = localStorage.getItem('finanza_user_profile_v2');
-      if (hasProfile) {
-        const parsed = JSON.parse(hasProfile);
-        return !!parsed.contraseña;
-      }
-      return false;
-    } catch (e) {
-      return false;
-    }
-  });
+  // Ya no se guardan PINs/contraseñas en el dispositivo; el bloqueo local queda desactivado
+  // y, si se activa, se valida contra Firebase Auth (reautenticacion), nunca en texto plano.
+  const [isAppLocked, setIsAppLocked] = useState(false);
   const [lockPasswordInput, setLockPasswordInput] = useState('');
   const [lockIsScanning, setLockIsScanning] = useState(false);
   const [lockStatus, setLockStatus] = useState({ type: '', text: '' });
@@ -1265,7 +1258,8 @@ export default function App() {
     return () => unsub();
   }, []);
 
-  const saveUserProfileData = (updated: UserProfile) => {
+  const saveUserProfileData = (updatedRaw: UserProfile) => {
+    const updated = stripSecrets(updatedRaw);
     setUserProfile(updated);
     localStorage.setItem('finanza_user_profile_v2', JSON.stringify(updated));
     pushToFirestore(updated, undefined, undefined, undefined, undefined);
@@ -1358,7 +1352,7 @@ export default function App() {
       .map(([cat]) => cat);
 
     try {
-      const response = await fetch("/api/gemini/recommend-custom-products", {
+      const response = await apiFetch("/api/gemini/recommend-custom-products", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -1934,7 +1928,7 @@ export default function App() {
         }
         URL.revokeObjectURL(videoUrl);
 
-        const resp = await fetch('/api/gemini/extract-video', {
+        const resp = await apiFetch('/api/gemini/extract-video', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ frames, country: selectedCountry })
@@ -2075,7 +2069,7 @@ export default function App() {
           fileBase64 = window.btoa(binary);
         }
 
-        const response = await fetch('/api/gemini/extract-document', {
+        const response = await apiFetch('/api/gemini/extract-document', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ fileBase64, mimeType, textContent, country: selectedCountry })
@@ -2246,7 +2240,7 @@ export default function App() {
             fecha: nt.fecha,
             formaPago: nt.formaPago
           }));
-          fetch('/api/gemini/review-expense', {
+          apiFetch('/api/gemini/review-expense', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -2943,7 +2937,8 @@ export default function App() {
                 e.preventDefault();
                 playTone('tap', isMuted);
                 
-                if (userProfile.contraseña && lockPasswordInput === userProfile.contraseña) {
+                const currentUser = auth.currentUser;
+                const onUnlockOk = () => {
                   setLockStatus({ type: 'success', text: selectedLanguage === 'ES' ? '¡Identidad Confirmada!' : 'Identity Confirmed!' });
                   playTone('success', isMuted);
                   setTimeout(() => {
@@ -2951,6 +2946,19 @@ export default function App() {
                     setLockPasswordInput('');
                     setLockStatus({ type: '', text: '' });
                   }, 600);
+                };
+                if (currentUser && currentUser.email && lockPasswordInput) {
+                  const pwd = lockPasswordInput;
+                  import('firebase/auth').then(({ EmailAuthProvider, reauthenticateWithCredential }) =>
+                    reauthenticateWithCredential(currentUser, EmailAuthProvider.credential(currentUser.email!, pwd))
+                  ).then(onUnlockOk).catch(() => {
+                    setLockStatus({
+                      type: 'error',
+                      text: selectedLanguage === 'ES'
+                        ? 'Contraseña incorrecta. Inténtalo de nuevo.'
+                        : 'Incorrect password. Try again.'
+                    });
+                  });
                 } else {
                   setLockStatus({ 
                     type: 'error', 

@@ -1,6 +1,7 @@
 import React from 'react';
 import { useEffect, useRef, useState, startTransition } from 'react';
 import { UserProfile, Transaccion, Sueno, Categoria, Suscripcion, GastoRecurrente } from '../types';
+import { migrateLegacyEmailDoc } from '../userDoc';
 
 export const useFirestore = (
   showSplash: boolean,
@@ -33,33 +34,11 @@ export const useFirestore = (
     userProfileRef.current = userProfile;
   }, [userProfile]);
 
+  // Los documentos se indexan por el uid de Firebase Auth (ver firestore.rules).
+  // Sesiones anonimas o sin usuario => modo local (sin sincronizacion en la nube).
   const resolveUserId = (user: any): string | null => {
-    if (!user) return null;
-
-    if (user.isAnonymous) {
-      // Setup identical document identification for Sandbox anonymous custom logins
-      try {
-        const savedTemp = localStorage.getItem('finanza_user_profile_v6_temp');
-        if (savedTemp) {
-          const parsed = JSON.parse(savedTemp);
-          if (parsed.correo) return parsed.correo.toLowerCase().trim();
-        }
-      } catch {}
-      try {
-        const savedReal = localStorage.getItem('finanza_user_profile_v2');
-        if (savedReal) {
-          const parsed = JSON.parse(savedReal);
-          if (parsed.correo) return parsed.correo.toLowerCase().trim();
-        }
-      } catch {}
-      if (userProfileRef.current && userProfileRef.current.correo) {
-        return userProfileRef.current.correo.toLowerCase().trim();
-      }
-      return user.uid;
-    }
-
-    // Standard Google Session - resolve identically to splash redirect identifiers
-    return (user.email && user.email.includes('@')) ? user.email.toLowerCase().trim() : user.uid;
+    if (!user || user.isAnonymous) return null;
+    return user.uid || null;
   };
 
   const pushToFirestore = async (
@@ -172,7 +151,7 @@ export const useFirestore = (
         setTimeout(() => {
           setNotchAlert({
             text: selectedLanguage === 'ES' ? 'Modo Local Activo' : 'Local Mode Active',
-            subtext: selectedLanguage === 'ES' ? 'Tus datos no se respaldan en la nube. Inicia sesión con Google para sincronizar.' : 'Your data is only stored locally. Sign in with Google to sync.',
+            subtext: selectedLanguage === 'ES' ? 'Tus datos no se respaldan en la nube. Inicia sesión con Google o con tu correo y contraseña para sincronizar.' : 'Your data is only stored locally. Sign in with Google or email and password to sync.',
             isPositive: false
           });
           setTimeout(() => setNotchAlert(null), 8000);
@@ -181,6 +160,14 @@ export const useFirestore = (
       }
       
       setIsLocalMode(false);
+
+      // Migracion unica users/{email} -> users/{uid} (solo con correo verificado)
+      try {
+        await migrateLegacyEmailDoc(user);
+      } catch (e) {
+        console.warn("Legacy email doc migration failed", e);
+      }
+
       const userDocRef = doc(db, 'users', userRefId);
       const esAdmin = Boolean(userProfileRef.current?.correo?.toLowerCase().trim() === 'prakos@gmail.com' || (user?.email && user.email.toLowerCase().trim() === 'prakos@gmail.com'));
 

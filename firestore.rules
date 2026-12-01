@@ -1,35 +1,37 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
+
     // Catch-all default deny
     match /{document=**} {
       allow read, write: if false;
     }
 
-    // Helper functions
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
+    // Dueño = usuario autenticado cuyo uid de Firebase coincide con el ID del documento.
+    // (Se eliminó la cláusula que trataba a cualquier usuario anónimo como dueño
+    //  y la coincidencia por correo para escritura.)
     function isOwner(userId) {
-      return isSignedIn() && (
-        request.auth.uid == userId ||
-        request.auth.token.firebase.sign_in_provider == "anonymous" ||
-        (request.auth.token.email != null && request.auth.token.email.toLowerCase() == userId.toLowerCase())
-      );
+      return request.auth != null && request.auth.uid == userId;
     }
 
-    function isValidId(id) {
-      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    // Solo para la migración única users/{email} -> users/{uid}:
+    // permite LEER (get de un documento, no listar ni escribir) el documento legacy
+    // indexado por correo cuando el correo del token coincide y está verificado.
+    function isVerifiedLegacyEmailOwner(userId) {
+      return request.auth != null
+        && request.auth.token.get('email', null) != null
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.email.lower() == userId;
     }
 
-    // Users Collection (Accommodates both alphanumeric UIDs and email addresses containing special characters)
     match /users/{userId} {
       allow read, write: if isOwner(userId);
+      allow get: if isVerifiedLegacyEmailOwner(userId);
 
+      // Subcolecciones (p. ej. paises/CO, paises/CL)
       match /{allPaths=**} {
         allow read, write: if isOwner(userId);
+        allow get: if isVerifiedLegacyEmailOwner(userId);
       }
     }
   }
