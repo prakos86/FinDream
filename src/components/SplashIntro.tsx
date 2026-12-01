@@ -1,9 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Upload, Play, Volume2, VolumeX, RefreshCw, Sparkles, Compass, SkipForward, Mail, User, Phone, CheckCircle, Shield, Key, Fingerprint, ScanFace } from 'lucide-react';
-import { auth, db } from '../firebase';
-import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult } from 'firebase/auth';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { auth } from '../firebase';
+import type { User as FirebaseUser } from 'firebase/auth';
+import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile } from 'firebase/auth';
+import { loadOrCreateUserProfile } from '../userDoc';
 import { FinDreamLogo } from './FinDreamLogo';
 
 // Helper to prevent infinite stuck states (e.g. offline Firestore, pending promises on flacky connections)
@@ -67,22 +68,12 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
           setStatusMsg({ type: 'info', text: 'Recuperando sesión autorizada por Google...' });
           
           const user = result.user;
-          const userRefId = (user.email && user.email.includes('@')) ? user.email.toLowerCase().trim() : user.uid;
-          const userDocRef = doc(db, 'users', userRefId);
-          const userDocSnap = await withTimeout(getDoc(userDocRef), 2500, "Database user fetch timeout");
-          
-          let prof: any = null;
-          if (userDocSnap.exists()) {
-            prof = userDocSnap.data();
-          } else {
-            prof = {
-              nombre: user.displayName || 'Invitado',
-              correo: user.email || '',
-              celular: user.phoneNumber || '',
-              productos: []
-            };
-            await withTimeout(setDoc(userDocRef, prof), 2500, "Database user creation timeout");
-          }
+          const prof: any = await withTimeout(loadOrCreateUserProfile(user, {
+            nombre: user.displayName || 'Invitado',
+            correo: user.email || '',
+            celular: user.phoneNumber || '',
+            productos: []
+          }), 6000, "Database user fetch timeout");
 
           localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
           setIsVerifying(false);
@@ -102,29 +93,19 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
       // 2. If no redirect is active, set up a general auth listener to restore session if already logged in to Firebase
       unsubAuth = auth.onAuthStateChanged(async (currentUser) => {
-        if (currentUser && active) {
+        if (currentUser && !currentUser.isAnonymous && active) {
           const storedProfile = localStorage.getItem('finanza_user_profile_v2');
           if (!storedProfile) {
             setIsVerifying(true);
             setStatusMsg({ type: 'info', text: 'Detectando sesión de Google activa. Sincronizando...' });
             
             try {
-              const userRefId = (currentUser.email && currentUser.email.includes('@')) ? currentUser.email.toLowerCase().trim() : currentUser.uid;
-              const userDocRef = doc(db, 'users', userRefId);
-              const userDocSnap = await withTimeout(getDoc(userDocRef), 2500, "Database user sync timeout");
-              
-              let prof: any = null;
-              if (userDocSnap.exists()) {
-                prof = userDocSnap.data();
-              } else {
-                prof = {
-                  nombre: currentUser.displayName || 'Invitado',
-                  correo: currentUser.email || '',
-                  celular: currentUser.phoneNumber || '',
-                  productos: []
-                };
-                await withTimeout(setDoc(userDocRef, prof), 2500, "Database user sync creation timeout");
-              }
+              const prof: any = await withTimeout(loadOrCreateUserProfile(currentUser, {
+                nombre: currentUser.displayName || 'Invitado',
+                correo: currentUser.email || '',
+                celular: currentUser.phoneNumber || '',
+                productos: []
+              }), 6000, "Database user sync timeout");
 
               localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
               setIsVerifying(false);
@@ -186,19 +167,45 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     }
   };
 
+  // Traduce los codigos de error de Firebase Auth a mensajes para el usuario
+  const authErrorMessage = (err: any): string => {
+    const code = err?.code || '';
+    switch (code) {
+      case 'auth/email-already-in-use':
+        return 'Ya existe una cuenta con este correo. Usa "Iniciar sesión" o recupera tu contraseña.';
+      case 'auth/invalid-email':
+        return 'El correo electrónico no es válido.';
+      case 'auth/weak-password':
+        return 'La contraseña debe tener al menos 6 caracteres.';
+      case 'auth/invalid-credential':
+      case 'auth/wrong-password':
+      case 'auth/user-not-found':
+        return 'Correo o contraseña incorrectos. Si antes usabas un PIN, crea tu cuenta con "Suscribirse" usando el mismo correo, o usa "¿Olvidaste tu contraseña?".';
+      case 'auth/too-many-requests':
+        return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+      case 'auth/operation-not-allowed':
+        return 'El inicio de sesión con correo y contraseña no está habilitado todavía.';
+      case 'auth/network-request-failed':
+        return 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
+      default:
+        return `No se pudo completar el acceso: ${err?.message || 'Inténtalo de nuevo.'}`;
+    }
+  };
+
+  // Registro / inicio de sesion con Firebase Email/Password (sin guardar PINs en Firestore ni localStorage)
   const handleAuthSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    const emailToUse = regEmail || '';
+    const emailToUse = (regEmail || '').trim();
     const nameToUse = regName || 'Invitado';
     const phoneToUse = regPhone || '';
 
     if (authMode === 'suscribirse') {
-      if (!regName || !regEmail || !regPassword) {
+      if (!regName || !emailToUse || !regPassword) {
         setStatusMsg({ type: 'error', text: 'Por favor, ingresa tu nombre, correo y contraseña.' });
         return;
       }
     } else if (authMode === 'login' && loginMethod === 'correo') {
-      if (!regEmail || !regPassword) {
+      if (!emailToUse || !regPassword) {
         setStatusMsg({ type: 'error', text: 'Por favor, ingresa tu correo electrónico y tu contraseña.' });
         return;
       }
@@ -207,139 +214,94 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     setIsVerifying(true);
     setStatusMsg({ type: 'info', text: 'Validando credenciales seguras...' });
 
+    let user: FirebaseUser;
     try {
-      const { signInAnonymously } = await import('firebase/auth');
-      // Authenticate with Firebase first, getting a real UID with quick timeout
-      const authResult = await withTimeout(signInAnonymously(auth), 3000, "Auth service response delay");
-      const uid = authResult.user.uid;
-
-      const emailKey = emailToUse.toLowerCase().trim();
-      const userDocRef = doc(db, 'users', emailKey);
-      const userDocSnap = await withTimeout(getDoc(userDocRef), 3000, "Database user fetch delay");
-      
-      let prof: any = null;
-      if (userDocSnap.exists()) {
-        // Load existing user profile
-        prof = userDocSnap.data();
-        
-        // Secure password lookup on the verified cloud record
-        if (prof.contraseña && regPassword && prof.contraseña !== regPassword) {
-          setIsVerifying(false);
-          setStatusMsg({ type: 'error', text: 'La contraseña o PIN ingresado es incorrecto para este correo. Inténtalo de nuevo.' });
-          return;
-        }
-
-        prof.uid = uid;
-        prof.contraseña = regPassword; // Persist updated key
-        setStatusMsg({ type: 'success', text: `¡Bienvenido de vuelta, ${prof.nombre}! Perfil sincronizado.` });
+      if (authMode === 'suscribirse') {
+        const cred = await createUserWithEmailAndPassword(auth, emailToUse, regPassword);
+        user = cred.user;
+        try { await updateProfile(user, { displayName: nameToUse }); } catch {}
+        try { await sendEmailVerification(user); } catch (verr) { console.warn('sendEmailVerification failed', verr); }
       } else {
-        // Create new record in Firestore under user's email
-        prof = {
-          nombre: nameToUse,
-          correo: emailToUse,
-          celular: phoneToUse,
-          contraseña: regPassword,
-          productos: []
-        };
-        await withTimeout(setDoc(userDocRef, prof), 3000, "Database user save delay");
-        prof.uid = uid;
-        setStatusMsg({ type: 'success', text: `¡Registro exitoso! Bienvenido, ${prof.nombre}.` });
+        const cred = await signInWithEmailAndPassword(auth, emailToUse, regPassword);
+        user = cred.user;
       }
-      
-      localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
-      setIsVerifying(false);
-      
-      setTimeout(() => {
-        onComplete();
-      }, 1000);
     } catch (err: any) {
-      console.error("Form Firestore registration error/fallback:", err);
-      // Fallback to local storage if firestore/auth fails (e.g. offline, blocked, iframe sandbox restrictions)
-      const fallbackProf = {
-        nombre: nameToUse,
-        correo: emailToUse,
-        celular: phoneToUse,
-        contraseña: regPassword,
-        productos: []
-      };
-      localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(fallbackProf));
+      console.error('Email/Password auth error:', err?.code || err);
       setIsVerifying(false);
-      setStatusMsg({ type: 'success', text: '¡Ingreso exitoso! (Perfil guardado localmente)' });
-      setTimeout(() => {
-        onComplete();
-      }, 1000);
+      setStatusMsg({ type: 'error', text: authErrorMessage(err) });
+      return;
+    } finally {
+      setRegPassword('');
+    }
+
+    const baseProfile = {
+      nombre: nameToUse,
+      correo: user.email || emailToUse,
+      celular: phoneToUse,
+      productos: []
+    };
+
+    let prof: any;
+    try {
+      prof = await withTimeout(loadOrCreateUserProfile(user, baseProfile), 6000, 'Database user fetch delay');
+    } catch (err) {
+      // Usuario autenticado pero Firestore lento/bloqueado: continuamos con un perfil basico
+      // (sin secretos); la sincronizacion se reintenta desde useFirestore.
+      console.warn('Profile load fallback:', err);
+      prof = baseProfile;
+    }
+
+    localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
+    setIsVerifying(false);
+    if (authMode === 'suscribirse') {
+      setStatusMsg({ type: 'success', text: `¡Registro exitoso! Bienvenido, ${prof.nombre}. Te enviamos un correo para verificar tu cuenta.` });
+    } else {
+      setStatusMsg({ type: 'success', text: `¡Bienvenido de vuelta, ${prof.nombre}! Perfil sincronizado.` });
+    }
+
+    setTimeout(() => {
+      onComplete();
+    }, 1000);
+  };
+
+  // Recuperacion de contraseña via Firebase (correo de restablecimiento)
+  const handlePasswordReset = async () => {
+    const emailToUse = (regEmail || '').trim();
+    if (!emailToUse) {
+      setStatusMsg({ type: 'error', text: 'Escribe tu correo electrónico para enviarte el enlace de recuperación.' });
+      return;
+    }
+    try {
+      setIsVerifying(true);
+      await sendPasswordResetEmail(auth, emailToUse);
+      setStatusMsg({ type: 'success', text: 'Si existe una cuenta con ese correo, te enviamos un enlace para restablecer tu contraseña.' });
+    } catch (err: any) {
+      setStatusMsg({ type: 'error', text: authErrorMessage(err) });
+    } finally {
+      setIsVerifying(false);
     }
   };
 
+  // SOLO DESARROLLO (import.meta.env.DEV): selector simulado de cuentas para sandboxes/iframes.
+  // No toca Firebase ni Firestore: crea un perfil local (modo local, sin sincronizacion).
   const handleSelectGoogleAccount = async (name: string, email: string) => {
+    if (!import.meta.env.DEV) return;
     setGoogleChooserLoading(true);
-    setStatusMsg({ type: 'info', text: `Conectando de forma segura con Google Accounts como ${email}...` });
-    
-    try {
-      const { signInAnonymously } = await import('firebase/auth');
-      // Sign-in anonymously is fully compatible and works flawlessly in Sandboxes!
-      const authResult = await withTimeout(signInAnonymously(auth), 3000, "Google Cloud response delay");
-      const uid = authResult.user.uid;
-      
-      const emailKey = email.toLowerCase().trim();
-      const userDocRef = doc(db, 'users', emailKey);
-      const userDocSnap = await withTimeout(getDoc(userDocRef), 3000, "Recuperando perfil de Firestore");
-      
-      let prof: any = null;
-      if (userDocSnap.exists()) {
-        prof = userDocSnap.data();
-        prof.uid = uid;
-        // Keep synced or update name & email to their choice
-        prof.nombre = name;
-        prof.correo = email;
-      } else {
-        prof = {
-          nombre: name,
-          correo: email,
-          celular: '3001234567',
-          productos: []
-        };
-        await withTimeout(setDoc(userDocRef, prof), 3000, "Sincronizando perfil nuevo");
-        prof.uid = uid;
-      }
-
-      localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
-      setStatusMsg({ 
-        type: 'success', 
-        text: `¡Google confirmó tu identidad! Bienvenido, ${name}` 
-      });
-
-      // Play sweet chimer beep
-      playClickSound();
-
-      setTimeout(() => {
-        setGoogleChooserLoading(false);
-        setShowGoogleChooser(false);
-        setShowAuthModal(false);
-        onComplete();
-      }, 1000);
-
-    } catch (e: any) {
-      console.warn("Google credentials fallback inside sandbox:", e);
-      // Perfect fallback to offline/cache profile so checkout/plan is never blocked
-      const fallbackProf = {
-        nombre: name,
-        correo: email,
-        celular: '3001234567',
-        productos: []
-      };
-      localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(fallbackProf));
-      setStatusMsg({ 
-        type: 'success', 
-        text: `¡Listo! Ingresaste como ${name} (Perfil local guardado)` 
-      });
-      setTimeout(() => {
-        setGoogleChooserLoading(false);
-        setShowGoogleChooser(false);
-        setShowAuthModal(false);
-        onComplete();
-      }, 1000);
-    }
+    const localProf = {
+      nombre: name,
+      correo: email,
+      celular: '',
+      productos: []
+    };
+    localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(localProf));
+    setStatusMsg({ type: 'success', text: `[DEV] Perfil local de ${name} (sin sincronización en la nube)` });
+    playClickSound();
+    setTimeout(() => {
+      setGoogleChooserLoading(false);
+      setShowGoogleChooser(false);
+      setShowAuthModal(false);
+      onComplete();
+    }, 600);
   };
 
   const handleQuickLogin = async (method: 'google', forceRedirect: boolean = false) => {
@@ -351,7 +313,8 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                          window.location.hostname.includes('aistudio') ||
                          isIframe;
 
-    if (isSandboxEnv && !forceRedirect) {
+    // El selector simulado de cuentas solo existe en desarrollo local (nunca en builds de produccion).
+    if (import.meta.env.DEV && isSandboxEnv && !forceRedirect) {
       // Present the high-fidelity Google accounts list popup instantly inside our app!
       setShowGoogleChooser(true);
       return;
@@ -408,22 +371,12 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
         throw new Error('No se pudo establecer conexión con los servidores de autenticación.');
       }
 
-      const userRefId = (user.email && user.email.includes('@')) ? user.email.toLowerCase().trim() : user.uid;
-      const userDocRef = doc(db, 'users', userRefId);
-      const userDocSnap = await withTimeout(getDoc(userDocRef), 3000, "Base de datos lenta o inaccesible");
-      
-      let prof: any = null;
-      if (userDocSnap.exists()) {
-        prof = userDocSnap.data();
-      } else {
-        prof = {
-          nombre: user.displayName || 'Invitado',
-          correo: user.email || '',
-          celular: user.phoneNumber || '',
-          productos: []
-        };
-        await withTimeout(setDoc(userDocRef, prof), 3000, "Base de datos lenta al guardar perfil");
-      }
+      const prof: any = await withTimeout(loadOrCreateUserProfile(user, {
+        nombre: user.displayName || 'Invitado',
+        correo: user.email || '',
+        celular: user.phoneNumber || '',
+        productos: []
+      }), 6000, "Base de datos lenta o inaccesible");
 
       localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
       setIsVerifying(false);
@@ -1095,15 +1048,16 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                         </div>
 
                         <div>
-                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">Contraseña o PIN de Seguridad</label>
+                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">Contraseña</label>
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔑</span>
                             <input
                               type="password"
                               required
-                              minLength={4}
+                              minLength={6}
+                              autoComplete="new-password"
                               disabled={isVerifying}
-                              placeholder="Fijar clave (Ej: 1234)"
+                              placeholder="Crea una contraseña (mín. 6 caracteres)"
                               value={regPassword}
                               onChange={(e) => setRegPassword(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -1195,20 +1149,28 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             </div>
 
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">Contraseña o PIN de Seguridad</label>
+                              <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">Contraseña</label>
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔑</span>
                                 <input
                                   type="password"
                                   required
-                                  minLength={4}
+                                  autoComplete="current-password"
                                   disabled={isVerifying}
-                                  placeholder="Ingresa tu clave de acceso"
+                                  placeholder="Ingresa tu contraseña"
                                   value={regPassword}
                                   onChange={(e) => setRegPassword(e.target.value)}
                                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                                 />
                               </div>
+                              <button
+                                type="button"
+                                disabled={isVerifying}
+                                onClick={() => { playClickSound(); handlePasswordReset(); }}
+                                className="mt-1.5 text-[10px] font-bold text-teal-700 hover:underline cursor-pointer bg-transparent"
+                              >
+                                ¿Olvidaste tu contraseña?
+                              </button>
                             </div>
 
                             <div className="flex gap-2 pt-1">

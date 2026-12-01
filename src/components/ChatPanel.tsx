@@ -3,6 +3,7 @@ import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paper
 import { motion, AnimatePresence } from 'motion/react';
 import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurrente } from '../types';
 import * as pdfjsLib from 'pdfjs-dist';
+import { apiFetch } from '../apiClient';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
@@ -170,7 +171,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           });
         }
         URL.revokeObjectURL(videoUrl);
-        const resp = await fetch('/api/gemini/extract-video', {
+        const resp = await apiFetch('/api/gemini/extract-video', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ frames, country: selectedCountry })
@@ -621,7 +622,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         countryName: selectedCountry === 'CO' ? 'Colombia' : 'Chile',
         fechaHoy: new Date().toISOString().split('T')[0], // YYYY-MM-DD
         currencySymbol: selectedCountry === 'ES' ? '€' : '$',
-        profile: userProfile,
+        // Solo datos de perfil necesarios; nunca secretos (PIN/contraseña)
+        profile: {
+          nombre: userProfile.nombre,
+          correo: userProfile.correo,
+          celular: userProfile.celular,
+          productos: userProfile.productos || []
+        },
         suenos: suenos.map(s => ({
           id: s.id,
           nombre: s.nombre,
@@ -733,7 +740,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         })()
       };
 
-      const res = await fetch("/api/gemini/chat", {
+      const res = await apiFetch("/api/gemini/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: fullMessage, history, context })
