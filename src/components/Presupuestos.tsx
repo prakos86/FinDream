@@ -1,0 +1,333 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { AlertTriangle, BellRing, Pencil, PiggyBank, Plus, Trash2, X } from 'lucide-react';
+import type { Transaccion } from '../types';
+import type { MonedaPais } from '../movimientos';
+import {
+  estadosPresupuestos,
+  parsearLimite,
+  resumenPresupuestos,
+  sugerenciaDe,
+  sugerirPresupuestos,
+  alcanceDe,
+  type AlertaPresupuesto,
+  type EntradaPresupuesto,
+  type EstadoPresupuesto,
+  type NivelPresupuesto,
+  type Presupuesto,
+} from '../presupuestos';
+import { formatoMoneda, mensajeAlerta, textoPresupuesto, type ClaveTextoPresupuesto, type Idioma } from '../presupuestosTextos';
+
+/** Colores del progreso: verde menos de 80%, ámbar 80-99%, rojo 100% o más. */
+export const COLOR_NIVEL: Record<NivelPresupuesto, { barra: string; texto: string; fondo: string }> = {
+  ok: { barra: 'bg-emerald-500', texto: 'text-emerald-700', fondo: 'bg-emerald-50' },
+  riesgo: { barra: 'bg-amber-500', texto: 'text-amber-700', fondo: 'bg-amber-50' },
+  excedido: { barra: 'bg-red-500', texto: 'text-red-700', fondo: 'bg-red-50' },
+};
+
+interface PresupuestosProps {
+  presupuestos: Presupuesto[];
+  transacciones: Transaccion[];
+  moneda: MonedaPais;
+  /** Nombres de las categorías de gasto del usuario. */
+  categorias: string[];
+  idioma: Idioma;
+  hideBalances: boolean;
+  traducirCategoria: (nombre: string) => string;
+  onGuardar: (entrada: EntradaPresupuesto) => void;
+  onEliminar: (presupuesto: Presupuesto) => void;
+}
+
+const BarraProgreso: React.FC<{ estado: EstadoPresupuesto }> = ({ estado }) => (
+  <div
+    role="progressbar"
+    aria-valuemin={0}
+    aria-valuemax={100}
+    aria-valuenow={Math.min(estado.porcentaje, 100)}
+    data-nivel={estado.nivel}
+    className="w-full bg-gray-100 h-2 rounded-full overflow-hidden"
+  >
+    <div
+      className={`h-full rounded-full transition-all duration-500 ${COLOR_NIVEL[estado.nivel].barra}`}
+      style={{ width: `${Math.min(estado.porcentaje, 100)}%` }}
+    />
+  </div>
+);
+
+/** Tarjeta "Presupuestos del mes": progreso por categoría, alta, edición y borrado. */
+export const Presupuestos: React.FC<PresupuestosProps> = ({
+  presupuestos, transacciones, moneda, categorias, idioma, hideBalances, traducirCategoria, onGuardar, onEliminar,
+}) => {
+  const tx = (clave: ClaveTextoPresupuesto, v?: Record<string, string | number>) => textoPresupuesto(idioma, clave, v);
+  const f = (n: number) => formatoMoneda(n, moneda, hideBalances);
+
+  const estados = useMemo(
+    () => estadosPresupuestos(presupuestos, transacciones, moneda),
+    [presupuestos, transacciones, moneda]
+  );
+  const sugerencias = useMemo(() => sugerirPresupuestos(transacciones, moneda), [transacciones, moneda]);
+  const diasRestantes = estados[0]?.diasRestantes ?? new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate() - new Date().getDate() + 1;
+
+  // Formulario: `editando` = id del presupuesto, 'nuevo' o null (cerrado).
+  const [editando, setEditando] = useState<string | 'nuevo' | null>(null);
+  const [categoriaSel, setCategoriaSel] = useState<string>('');
+  const [montoTxt, setMontoTxt] = useState('');
+  const [error, setError] = useState('');
+
+  const usados = new Set(estados.map(e => alcanceDe(e.presupuesto.categoria)));
+  const opcionesCategoria = [
+    ...(usados.has('global') ? [] : [{ valor: '__global__', etiqueta: tx('global') }]),
+    ...categorias
+      .filter(c => !usados.has(alcanceDe(c)))
+      .map(c => ({ valor: c, etiqueta: traducirCategoria(c) })),
+  ];
+
+  const abrirNuevo = () => {
+    setEditando('nuevo');
+    setCategoriaSel(opcionesCategoria[0]?.valor ?? '');
+    setMontoTxt('');
+    setError('');
+  };
+  const abrirEditar = (e: EstadoPresupuesto) => {
+    setEditando(e.presupuesto.id);
+    setCategoriaSel(e.presupuesto.categoria ?? '__global__');
+    setMontoTxt(String(e.presupuesto.limite));
+    setError('');
+  };
+  const cerrar = () => { setEditando(null); setError(''); };
+
+  const categoriaDelForm: string | null = categoriaSel === '__global__' ? null : categoriaSel;
+  const sugerencia = editando === 'nuevo' && categoriaSel ? sugerenciaDe(sugerencias, categoriaDelForm) : undefined;
+
+  const guardar = (ev: React.FormEvent) => {
+    ev.preventDefault();
+    if (!categoriaSel) { setError(tx('errorCategoria')); return; }
+    const limite = parsearLimite(montoTxt, moneda);
+    if (limite === null) { setError(tx('errorMonto')); return; }
+    onGuardar({ moneda, categoria: categoriaDelForm, limite });
+    cerrar();
+  };
+
+  // Si cambia la moneda (cambio de país) se cierra el formulario.
+  useEffect(() => { setEditando(null); }, [moneda]);
+
+  return (
+    <div id="presupuestos" className="bg-white p-4 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-gray-100 space-y-3">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+            <PiggyBank className="w-4 h-4 text-indigo-600 shrink-0" /> {tx('titulo')}
+          </h3>
+          <p data-testid="presupuestos-dias" className="text-[10px] font-bold text-slate-400 mt-0.5 pl-[22px]">
+            {diasRestantes === 1 ? tx('unDiaRestante') : tx('diasRestantes', { n: diasRestantes })}
+          </p>
+        </div>
+        {editando === null && (
+          <button
+            type="button"
+            id="btn-nuevo-presupuesto"
+            onClick={abrirNuevo}
+            className="flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-black rounded-lg bg-[#312E81] text-white cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Plus className="w-3 h-3" /> {tx('nuevo')}
+          </button>
+        )}
+      </div>
+
+      {editando !== null && (
+        <form onSubmit={guardar} className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2" aria-label={tx('nuevo')}>
+          <label className="block text-[9px] font-black uppercase text-slate-400">
+            {tx('categoria')}
+            {editando === 'nuevo' && opcionesCategoria.length === 0 ? (
+              <span className="block text-[11px] font-medium normal-case text-slate-500 mt-1">{tx('todosCreados')}</span>
+            ) : (
+              <select
+                value={categoriaSel}
+                onChange={e => setCategoriaSel(e.target.value)}
+                disabled={editando !== 'nuevo'}
+                className="mt-1 w-full px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-xs font-bold text-slate-700 outline-none disabled:opacity-70"
+              >
+                {editando !== 'nuevo' && (
+                  <option value={categoriaSel}>{categoriaDelForm === null ? tx('global') : traducirCategoria(categoriaDelForm)}</option>
+                )}
+                {editando === 'nuevo' && opcionesCategoria.map(o => <option key={o.valor} value={o.valor}>{o.etiqueta}</option>)}
+              </select>
+            )}
+          </label>
+          <label className="block text-[9px] font-black uppercase text-slate-400">
+            {tx('limite')} ({moneda})
+            <input
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              value={montoTxt}
+              onChange={e => { setMontoTxt(e.target.value); setError(''); }}
+              placeholder={tx('limitePlaceholder')}
+              className="mt-1 w-full px-2.5 py-2 bg-white border border-slate-200 rounded-lg text-sm font-bold text-slate-800 outline-none focus:border-indigo-400"
+            />
+          </label>
+          {sugerencia && (
+            <button
+              type="button"
+              onClick={() => { setMontoTxt(String(sugerencia.sugerido)); setError(''); }}
+              className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-2 py-1 cursor-pointer text-left"
+            >
+              {(sugerencia.mesesConDatos === 1
+                ? tx('sugerenciaUnMes', { monto: formatoMoneda(sugerencia.sugerido, moneda) })
+                : tx('sugerencia', { monto: formatoMoneda(sugerencia.sugerido, moneda), n: sugerencia.mesesConDatos }))}
+              {' · '}<span className="underline">{tx('usarSugerencia')}</span>
+            </button>
+          )}
+          {error && <p role="alert" className="text-[11px] font-bold text-red-600">{error}</p>}
+          <div className="flex gap-2 pt-1">
+            <button
+              type="submit"
+              disabled={editando === 'nuevo' && opcionesCategoria.length === 0}
+              className="flex-1 py-2 text-xs font-black rounded-lg bg-[#312E81] text-white cursor-pointer disabled:opacity-40"
+            >
+              {tx('guardar')}
+            </button>
+            <button type="button" onClick={cerrar} className="px-4 py-2 text-xs font-bold rounded-lg bg-white border border-slate-200 text-slate-600 cursor-pointer">
+              {tx('cancelar')}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {estados.length === 0 && editando === null && (
+        <p className="text-[11px] text-slate-400 text-center py-4 font-medium">{tx('vacio')}</p>
+      )}
+
+      <ul className="space-y-3">
+        {estados.map(e => {
+          const color = COLOR_NIVEL[e.nivel];
+          const nombre = e.presupuesto.categoria === null ? tx('global') : traducirCategoria(e.presupuesto.categoria);
+          return (
+            <li key={e.presupuesto.id} data-testid="presupuesto-item" data-nivel={e.nivel} className="space-y-1.5">
+              <div className="flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-black text-slate-800 truncate">{nombre}</p>
+                  {e.presupuesto.categoria === null && <p className="text-[9px] text-slate-400 font-medium">{tx('globalDesc')}</p>}
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${color.fondo} ${color.texto}`}>
+                    {e.porcentaje}% · {e.nivel === 'ok' ? tx('estadoOk') : e.nivel === 'riesgo' ? tx('estadoRiesgo') : tx('estadoExcedido')}
+                  </span>
+                  <button type="button" aria-label={`${tx('editar')} ${nombre}`} onClick={() => abrirEditar(e)} className="p-1 text-slate-400 hover:text-indigo-600 cursor-pointer">
+                    <Pencil className="w-3.5 h-3.5" />
+                  </button>
+                  <button type="button" aria-label={`${tx('eliminar')} ${nombre}`} onClick={() => onEliminar(e.presupuesto)} className="p-1 text-slate-400 hover:text-red-600 cursor-pointer">
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+              <BarraProgreso estado={e} />
+              <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500">
+                <span>{f(e.gastado)} {tx('de')} {f(e.limite)}</span>
+                <span className={e.restante < 0 ? 'text-red-600 font-black' : ''}>
+                  {e.restante < 0 ? tx('excedidoPor', { monto: f(-e.restante) }) : tx('restante', { monto: f(e.restante) })}
+                </span>
+              </div>
+              {e.restante > 0 && e.disponiblePorDia > 0 && (
+                <p className="text-[9px] text-slate-400 font-medium">{tx('porDia', { monto: f(e.disponiblePorDia) })}</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
+interface BannerProps {
+  presupuestos: Presupuesto[];
+  transacciones: Transaccion[];
+  moneda: MonedaPais;
+  idioma: Idioma;
+  onVer: () => void;
+}
+
+/** Banner del dashboard: aparece solo si hay presupuestos excedidos o en riesgo este mes. */
+export const BannerPresupuestos: React.FC<BannerProps> = ({ presupuestos, transacciones, moneda, idioma, onVer }) => {
+  const resumen = useMemo(
+    () => resumenPresupuestos(estadosPresupuestos(presupuestos, transacciones, moneda)),
+    [presupuestos, transacciones, moneda]
+  );
+  const ex = resumen.excedidos.length;
+  const ri = resumen.enRiesgo.length;
+  if (ex === 0 && ri === 0) return null;
+  const tx = (clave: ClaveTextoPresupuesto, v?: Record<string, string | number>) => textoPresupuesto(idioma, clave, v);
+  const partes = [
+    ex > 0 ? tx(ex === 1 ? 'bannerExcedidos' : 'bannerExcedidosPlural', { n: ex }) : '',
+    ri > 0 ? tx('bannerRiesgo', { n: ri }) : '',
+  ].filter(Boolean);
+  const rojo = ex > 0;
+  return (
+    <button
+      type="button"
+      id="banner-presupuestos"
+      data-nivel={rojo ? 'excedido' : 'riesgo'}
+      onClick={onVer}
+      className={`w-full flex items-center gap-2 px-3 py-2.5 rounded-2xl border text-left cursor-pointer ${rojo ? 'bg-red-50 border-red-200 text-red-800' : 'bg-amber-50 border-amber-200 text-amber-800'}`}
+    >
+      <AlertTriangle className="w-4 h-4 shrink-0" />
+      <span className="flex-1 text-xs font-black">{partes.join(' · ')}</span>
+      <span className="text-[10px] font-bold underline">{tx('bannerVer')}</span>
+    </button>
+  );
+};
+
+interface ToastsProps {
+  alertas: Array<AlertaPresupuesto & { id: string }>;
+  idioma: Idioma;
+  hideBalances: boolean;
+  traducirCategoria: (nombre: string) => string;
+  onCerrar: (id: string) => void;
+}
+
+const SEGUNDOS_VISIBLE = 12;
+
+const ToastItem: React.FC<{ alerta: AlertaPresupuesto & { id: string }; idioma: Idioma; hideBalances: boolean; traducirCategoria: (n: string) => string; onCerrar: (id: string) => void }> = ({
+  alerta, idioma, hideBalances, traducirCategoria, onCerrar,
+}) => {
+  useEffect(() => {
+    const timer = setTimeout(() => onCerrar(alerta.id), SEGUNDOS_VISIBLE * 1000);
+    return () => clearTimeout(timer);
+  }, [alerta.id]);
+  const cat = alerta.estado.presupuesto.categoria;
+  const { titulo, detalle } = mensajeAlerta(alerta, idioma, {
+    nombreCategoria: cat === null ? undefined : traducirCategoria(cat),
+    ocultar: hideBalances,
+  });
+  const rojo = alerta.nivel === 'excedido';
+  return (
+    <div
+      role="alert"
+      data-testid="toast-presupuesto"
+      data-nivel={alerta.nivel}
+      className={`pointer-events-auto flex items-start gap-2 p-3 rounded-2xl border shadow-lg ${rojo ? 'bg-red-50 border-red-200 text-red-900' : 'bg-amber-50 border-amber-200 text-amber-900'}`}
+    >
+      <BellRing className="w-4 h-4 mt-0.5 shrink-0" />
+      <div className="flex-1 min-w-0">
+        <p className="text-xs font-black">{titulo}</p>
+        <p className="text-[11px] font-medium leading-snug">{detalle}</p>
+      </div>
+      <button type="button" aria-label={textoPresupuesto(idioma, 'cerrar')} onClick={() => onCerrar(alerta.id)} className="p-0.5 opacity-60 hover:opacity-100 cursor-pointer">
+        <X className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+};
+
+/** Avisos emergentes de presupuesto (se cierran solos a los 12 s o con la X). */
+export const ToastsPresupuesto: React.FC<ToastsProps> = ({ alertas, idioma, hideBalances, traducirCategoria, onCerrar }) => {
+  if (alertas.length === 0) return null;
+  return (
+    <div className="absolute top-3 inset-x-0 z-[10000] flex flex-col items-center gap-2 px-4 pointer-events-none">
+      <div className="w-full max-w-sm space-y-2">
+        {alertas.map(a => (
+          <ToastItem key={a.id} alerta={a} idioma={idioma} hideBalances={hideBalances} traducirCategoria={traducirCategoria} onCerrar={onCerrar} />
+        ))}
+      </div>
+    </div>
+  );
+};

@@ -80,6 +80,18 @@ import { ufACLP } from './uf';
 import { CATEGORIAS_POR_DEFECTO } from './categorias';
 import { Gmf4x1000 } from './components/Gmf4x1000';
 import { TendenciaMensual } from './components/TendenciaMensual';
+import { Presupuestos, BannerPresupuestos, ToastsPresupuesto } from './components/Presupuestos';
+import {
+  eliminarPresupuesto,
+  avanzarAlertas,
+  guardarPresupuesto,
+  olvidarAlertasDe,
+  sembrarAlertas,
+  type AlertaPresupuesto,
+  type EntradaPresupuesto,
+  type Presupuesto,
+} from './presupuestos';
+import { textoPresupuesto } from './presupuestosTextos';
 import { fechaLocalISO, debeRegistrarseHoy, crearTransaccionRecurrente, tipoRecurrente } from './recurrentes';
 import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
@@ -1632,6 +1644,13 @@ export default function App() {
     );
   };
 
+  // Presupuestos mensuales y alertas (ver src/presupuestos.ts)
+  const [presupuestos, setPresupuestos] = useState<Presupuesto[]>([]);
+  const [alertasPresupuesto, setAlertasPresupuesto] = useState<string[]>([]);
+  const alertasPresupuestoRef = useRef<string[]>([]);
+  const [datosCargados, setDatosCargados] = useState(false);
+  const [toastsPresupuesto, setToastsPresupuesto] = useState<Array<AlertaPresupuesto & { id: string }>>([]);
+
   const { rates, loading: exchangeLoading, convertir } = useExchangeRate();
   const totalSuscripcionesMes = useMemo(() => {
     return (suscripciones || []).reduce((sum, s) => {
@@ -1668,8 +1687,80 @@ export default function App() {
     gastosRecurrentes, setGastosRecurrentes,
     setNotchAlert,
     selectedLanguage,
-    effectiveCountry
+    effectiveCountry,
+    setPresupuestos,
+    setAlertasPresupuesto,
+    setDatosCargados
   );
+
+  // --- Presupuestos: guardar / eliminar / alertas ---
+  const monedaPresupuesto = effectiveCountry === 'CL' ? 'CLP' : 'COP';
+  const guardarAlertasPresupuesto = (lista: string[]) => {
+    alertasPresupuestoRef.current = lista;
+    setAlertasPresupuesto(lista);
+  };
+  const persistirPresupuestos = (lista: Presupuesto[] | undefined, alertas: string[]) => {
+    pushToFirestore(undefined, undefined, undefined, undefined, undefined, undefined, undefined, lista, alertas);
+  };
+
+  const handleGuardarPresupuesto = (entrada: EntradaPresupuesto) => {
+    const nuevos = guardarPresupuesto(
+      presupuestos,
+      entrada,
+      () => `pre-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`
+    );
+    // Al crear o cambiar un límite se reinician sus avisos y se dan por vistos los umbrales que ya se cumplen:
+    // solo un gasto nuevo debe disparar una alerta.
+    const alertas = sembrarAlertas(
+      olvidarAlertasDe(alertasPresupuestoRef.current, entrada.moneda, entrada.categoria),
+      nuevos, transacciones, entrada.moneda
+    );
+    setPresupuestos(nuevos);
+    guardarAlertasPresupuesto(alertas);
+    persistirPresupuestos(nuevos, alertas);
+    playTone('success', isMuted);
+  };
+
+  const handleEliminarPresupuesto = (p: Presupuesto) => {
+    const nombre = p.categoria === null ? textoPresupuesto(selectedLanguage as 'ES' | 'EN', 'global') : translateCategory(p.categoria);
+    requestConfirmation(
+      textoPresupuesto(selectedLanguage as 'ES' | 'EN', 'confirmarTitulo'),
+      textoPresupuesto(selectedLanguage as 'ES' | 'EN', 'confirmarMensaje', { nombre }),
+      () => {
+        const nuevos = eliminarPresupuesto(presupuestos, p.id);
+        const alertas = olvidarAlertasDe(alertasPresupuestoRef.current, p.moneda, p.categoria);
+        setPresupuestos(nuevos);
+        guardarAlertasPresupuesto(alertas);
+        persistirPresupuestos(nuevos, alertas);
+        playTone('delete', isMuted);
+      }
+    );
+  };
+
+  // Alertas: cada vez que cambian los gastos o los presupuestos (gasto manual, importado o recurrente).
+  // La primera evaluacion tras cargar los datos es silenciosa (solo marca lo que ya estaba cumplido).
+  const baseDeAlertasListaRef = useRef<string | null>(null); // moneda cuya primera evaluacion ya paso
+  useEffect(() => {
+    const listo = datosCargados || isLocalMode === true;
+    if (!listo) { baseDeAlertasListaRef.current = null; return; }
+    const previas = alertasPresupuestoRef.current;
+    const paso = avanzarAlertas(baseDeAlertasListaRef.current === monedaPresupuesto, presupuestos, transacciones, monedaPresupuesto, previas);
+    baseDeAlertasListaRef.current = monedaPresupuesto;
+    if (paso.mostrar.length > 0) {
+      const marca = Date.now();
+      setToastsPresupuesto(prev => [
+        ...prev,
+        ...paso.mostrar.map(a => ({ ...a, id: `${a.clave}@${marca}` })),
+      ].slice(-3));
+      playTone('delete', isMuted);
+    }
+    if (paso.guardadas !== previas) {
+      guardarAlertasPresupuesto(paso.guardadas);
+      persistirPresupuestos(undefined, paso.guardadas); // solo las alertas
+    }
+  }, [datosCargados, isLocalMode, presupuestos, transacciones, monedaPresupuesto]);
+
+  useEffect(() => { alertasPresupuestoRef.current = alertasPresupuesto; }, [alertasPresupuesto]);
 
   useEffect(() => {
     if (!showSplash && availableCountries) {
@@ -2989,6 +3080,13 @@ export default function App() {
 
     return (
       <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-905 overflow-hidden relative">
+      <ToastsPresupuesto
+        alertas={toastsPresupuesto}
+        idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+        hideBalances={hideBalances}
+        traducirCategoria={translateCategory}
+        onCerrar={(id) => setToastsPresupuesto(prev => prev.filter(x => x.id !== id))}
+      />
       {/* iOS App Top Bar Style */}
       <div className="flex justify-between items-center px-5 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
         <div className="flex items-center gap-2.5">
@@ -3125,6 +3223,15 @@ export default function App() {
               </div>
             )}
 
+            {/* --- RESUMEN DE PRESUPUESTOS EN RIESGO / EXCEDIDOS --- */}
+            <BannerPresupuestos
+              presupuestos={presupuestos}
+              transacciones={transacciones}
+              moneda={monedaPresupuesto}
+              idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+              onVer={() => { handleTap(); document.getElementById('presupuestos')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
+            />
+
             {/* --- HEADER DE TOTALES (Solo una fila / iOS layout premium) --- */}
         <div id="totales-container" className="grid grid-cols-2 gap-3.5">
           {/* Activos */}
@@ -3228,6 +3335,19 @@ export default function App() {
             />
           </div>
         </div>
+
+        {/* --- PRESUPUESTOS DEL MES --- */}
+        <Presupuestos
+          presupuestos={presupuestos}
+          transacciones={transacciones}
+          moneda={monedaPresupuesto}
+          categorias={categorias.map(c => c.nombre)}
+          idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+          hideBalances={hideBalances}
+          traducirCategoria={translateCategory}
+          onGuardar={handleGuardarPresupuesto}
+          onEliminar={handleEliminarPresupuesto}
+        />
 
         {/* --- 4x1000 (GMF): solo Colombia --- */}
         {effectiveCountry === 'CO' && (
