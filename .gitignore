@@ -1,2 +1,6 @@
 node_modules/
 dist/
+
+# Emuladores de Firebase
+*-debug.log
+.firebase/

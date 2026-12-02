@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurrente } from '../types';
 import * as pdfjsLib from 'pdfjs-dist';
 import { apiFetch } from '../apiClient';
+import { spreadsheetToCsv } from '../documentParsing';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc =
   `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
@@ -207,10 +208,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
     try {
       let text = '';
       if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
-        const XLSX = await import('xlsx');
-        const data = await file.arrayBuffer();
-        const wb = XLSX.read(data, { type: 'array' });
-        text = XLSX.utils.sheet_to_csv(wb.Sheets[wb.SheetNames[0]]);
+        text = await spreadsheetToCsv(await file.arrayBuffer());
       } else if (file.type === 'text/csv' || file.name.endsWith('.csv')) {
         text = await file.text();
       } else if (file.type === 'application/pdf' || file.name.endsWith('.pdf')) {
