@@ -3,7 +3,8 @@ import { motion, AnimatePresence } from 'motion/react';
 import { 
   Plus, Edit2, Trash2, Calendar, Bell, Clock, Check, Pause, Play, X, Info, Tag, CreditCard, ChevronRight, AlertCircle
 } from 'lucide-react';
-import { GastoRecurrente, Transaccion, FrecuenciaRecurrente } from '../types';
+import { GastoRecurrente, Transaccion, FrecuenciaRecurrente, TipoMovimiento } from '../types';
+import { DIAS_QUINCENA_DEFECTO, factorMensual, proximaFechaPago, tipoRecurrente } from '../recurrentes';
 
 interface GastosRecurrentesProps {
   gastosRecurrentes: GastoRecurrente[]; // ya filtrados por pais
@@ -29,18 +30,8 @@ const PAYMENT_METHODS_PRESETS = [
   'Efectivo', 'Tarjeta de Crédito', 'Tarjeta de Débito', 'Transferencia Bancaria', 'PSE', 'Nequi', 'Daviplata', 'Sencillito', 'Webpay'
 ];
 
-export const proximoPago = (g: GastoRecurrente): Date => {
-  const hoy = new Date();
-  const diaHoy = hoy.getDate();
-  const diasPagoSorted = [...g.diasPago].sort((a, b) => a - b);
-  const diasFuturos = diasPagoSorted.filter(d => d > diaHoy);
-  if (diasFuturos.length > 0) {
-    return new Date(hoy.getFullYear(), hoy.getMonth(), diasFuturos[0]);
-  }
-  // proximo mes, primer dia de pago
-  const targetDay = diasPagoSorted[0] || 1;
-  return new Date(hoy.getFullYear(), hoy.getMonth() + 1, targetDay);
-};
+// Próximo pago/cobro (incluye hoy y respeta el fin de mes: día 30 en febrero => 28/29)
+export const proximoPago = (g: GastoRecurrente): Date => proximaFechaPago(g.diasPago);
 
 export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   gastosRecurrentes,
@@ -59,6 +50,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   
   // Valores por defecto del formulario
   const [form, setForm] = useState<Partial<GastoRecurrente>>({
+    tipo: 'Gasto',
     nombre: '',
     monto: 0,
     categoria: 'Servicios',
@@ -84,17 +76,12 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   };
 
   // Cálculos estadísticos
-  const totalComprometidoMensual = registradosEnPais().reduce((sum, g) => {
-    if (!g.activo) return sum;
-    let factor = 1;
-    switch (g.frecuencia) {
-      case 'Semanal': factor = 4.33; break;
-      case 'Quincenal': factor = 2; break;
-      case 'Mensual': factor = 1; break;
-      case 'Bimestral': factor = 0.5; break;
-    }
-    return sum + (g.monto * factor);
+  const sumaMensual = (tipo: TipoMovimiento) => registradosEnPais().reduce((sum, g) => {
+    if (!g.activo || tipoRecurrente(g) !== tipo) return sum;
+    return sum + (g.monto * factorMensual(g.frecuencia));
   }, 0);
+  const totalComprometidoMensual = sumaMensual('Gasto');
+  const totalIngresosMensual = sumaMensual('Ingreso');
 
   function registradosEnPais() {
     return todosLosGastos.filter(g => g.paisMoneda === (effectiveCountry === 'CL' ? 'CLP' : 'COP'));
@@ -113,15 +100,18 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
     .slice(0, 3);
 
   // Manejadores de CRUD
-  const handleOpenCreate = () => {
+  const handleOpenCreate = (tipo: TipoMovimiento = 'Gasto') => {
     setEditando(null);
+    const esIngreso = tipo === 'Ingreso';
     setForm({
+      tipo,
       nombre: '',
       monto: 0,
-      categoria: 'Servicios',
-      metodoPago: 'Tarjeta de Crédito',
-      frecuencia: 'Mensual',
-      diasPago: [5],
+      categoria: esIngreso ? 'Ingresos' : 'Servicios',
+      metodoPago: esIngreso ? 'Transferencia Bancaria' : 'Tarjeta de Crédito',
+      // Sueldo quincenal por defecto: días 15 y 30 (30 = fin de mes)
+      frecuencia: esIngreso ? 'Quincenal' : 'Mensual',
+      diasPago: esIngreso ? [...DIAS_QUINCENA_DEFECTO] : [5],
       activo: true,
       autoRegistrar: true,
       notificacionActiva: false,
@@ -133,7 +123,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
 
   const handleOpenEdit = (g: GastoRecurrente) => {
     setEditando(g);
-    setForm({ ...g });
+    setForm({ ...g, tipo: tipoRecurrente(g) });
     setFormMontoText(g.monto.toString());
     setShowForm(true);
   };
@@ -146,7 +136,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   };
 
   const handleDelete = (g: GastoRecurrente) => {
-    if (confirm(isES ? `¿Estás seguro de eliminar el gasto recurrentes: ${g.nombre}?` : `Are you sure you want to delete recurring expense: ${g.nombre}?`)) {
+    if (confirm(isES ? `¿Estás seguro de eliminar el recurrente: ${g.nombre}?` : `Are you sure you want to delete recurring expense: ${g.nombre}?`)) {
       const updated = todosLosGastos.filter(item => item.id !== g.id);
       onSave(updated);
     }
@@ -195,11 +185,13 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
       return;
     }
 
+    const esIngresoForm = form.tipo === 'Ingreso';
     const payload: GastoRecurrente = {
       id: editando ? editando.id : `recurrente-${Date.now()}`,
+      tipo: esIngresoForm ? 'Ingreso' : 'Gasto',
       nombre: form.nombre.trim(),
       monto: parsedMonto,
-      categoria: form.categoria || 'Servicios',
+      categoria: esIngresoForm ? 'Ingresos' : (form.categoria || 'Servicios'),
       metodoPago: form.metodoPago || 'Efectivo',
       frecuencia: form.frecuencia as FrecuenciaRecurrente,
       diasPago: form.diasPago,
@@ -242,17 +234,33 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
             </p>
             <p className="text-[10px] text-slate-400 font-semibold mt-1">
               {isES 
-                ? `Normalizado en base a frecuencias fijas (${registradosEnPais().filter(g=>g.activo).length} activos)` 
-                : `Normalized from fixed schedules (${registradosEnPais().filter(g=>g.activo).length} active)`}
+                ? `Normalizado en base a frecuencias fijas (${registradosEnPais().filter(g=>g.activo && tipoRecurrente(g) === 'Gasto').length} activos)` 
+                : `Normalized from fixed schedules (${registradosEnPais().filter(g=>g.activo && tipoRecurrente(g) === 'Gasto').length} active)`}
             </p>
+            {totalIngresosMensual > 0 && (
+              <p className="text-[11px] text-emerald-300 font-black mt-2">
+                {isES ? 'INGRESOS RECURRENTES / MES: ' : 'RECURRING INCOME / MONTH: '}
+                +{formatValue(totalIngresosMensual)}
+              </p>
+            )}
           </div>
-          <button
-            onClick={handleOpenCreate}
-            className="p-3 bg-teal-600 hover:bg-teal-500 text-white rounded-2xl flex items-center gap-1.5 transition active:scale-95 text-xs font-black uppercase cursor-pointer tracking-wider relative z-10"
-          >
-            <Plus className="w-4 h-4 stroke-[3px]" />
-            {isES ? 'Crear Gasto' : 'Create Gasto'}
-          </button>
+          <div className="flex flex-col gap-2 relative z-10">
+            <button
+              onClick={() => handleOpenCreate('Gasto')}
+              className="p-3 bg-teal-600 hover:bg-teal-500 text-white rounded-2xl flex items-center gap-1.5 transition active:scale-95 text-xs font-black uppercase cursor-pointer tracking-wider"
+            >
+              <Plus className="w-4 h-4 stroke-[3px]" />
+              {isES ? 'Crear Gasto' : 'Create Expense'}
+            </button>
+            <button
+              id="btn-crear-ingreso-recurrente"
+              onClick={() => handleOpenCreate('Ingreso')}
+              className="p-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-2xl flex items-center gap-1.5 transition active:scale-95 text-xs font-black uppercase cursor-pointer tracking-wider"
+            >
+              <Plus className="w-4 h-4 stroke-[3px]" />
+              {isES ? 'Crear Ingreso' : 'Create Income'}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -261,7 +269,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
         <div className="flex justify-between items-center border-b border-slate-100 pb-3">
           <h3 className="text-xs font-black uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
             <Clock className="w-4 h-4 text-indigo-600 anim-pulse" />
-            {isES ? 'Próximos Pagos Agendados' : 'Upcoming Scheduled Payments'}
+            {isES ? 'Próximos Pagos y Cobros' : 'Upcoming Payments & Income'}
           </h3>
           <span className="text-[9px] bg-slate-100 font-extrabold text-slate-500 px-2 py-0.5 rounded-full uppercase">
             {isES ? 'Control Diario' : 'Daily Tracker'}
@@ -271,7 +279,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
         {recordatorios.length === 0 ? (
           <div className="text-center py-6 text-slate-400 space-y-1">
             <p className="text-xs font-bold">{isES ? 'No hay pagos recurrentes activos.' : 'No active recurring payments.'}</p>
-            <p className="text-[10px]">{isES ? 'Crea un gasto recurrente para seguirlo diariamente.' : 'Create a recurring expense to track it daily.'}</p>
+            <p className="text-[10px]">{isES ? 'Crea un gasto o ingreso recurrente para seguirlo diariamente.' : 'Create a recurring expense or income to track it daily.'}</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -285,12 +293,14 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                     <h4 className="text-xs font-black text-slate-900 leading-tight">{g.nombre}</h4>
                     <p className="text-[9.5px] text-slate-500 font-semibold mt-0.5 flex items-center gap-1">
                       <Tag className="w-2.5 h-2.5" />
-                      {g.categoria} • {g.frecuencia}
+                      {tipoRecurrente(g) === 'Ingreso' ? (isES ? 'Ingreso' : 'Income') : g.categoria} • {g.frecuencia}
                     </p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs font-black text-slate-900 block">{formatValue(g.monto)}</span>
+                  <span className={`text-xs font-black block ${tipoRecurrente(g) === 'Ingreso' ? 'text-emerald-600' : 'text-slate-900'}`}>
+                    {tipoRecurrente(g) === 'Ingreso' ? '+' : ''}{formatValue(g.monto)}
+                  </span>
                   <span className={`text-[9.5px] font-extrabold px-1.5 py-0.5 rounded-md mt-1 inline-block uppercase leading-none ${
                     diffDays === 0
                       ? 'bg-emerald-100 text-emerald-800'
@@ -314,19 +324,19 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
       {/* Lista de Tarjetas de Gastos Recurrentes */}
       <div className="space-y-4">
         <h3 className="text-xs font-black uppercase tracking-wider text-[#00897B] pl-1">
-          {isES ? `Gestor de Gastos Recurrentes (${gastosRecurrentes.length})` : `Recurring Expenses Manager (${gastosRecurrentes.length})`}
+          {isES ? `Gastos e Ingresos Recurrentes (${gastosRecurrentes.length})` : `Recurring Expenses & Income (${gastosRecurrentes.length})`}
         </h3>
 
         {gastosRecurrentes.length === 0 ? (
           <div className="bg-white p-8 rounded-3xl border border-dashed border-slate-300 text-center space-y-3">
             <span className="text-3xl block">📋</span>
             <p className="text-xs font-bold text-slate-500">
-              {isES ? 'Aún no registras gastos recurrentes.' : 'No recurring expenses registered yet.'}
+              {isES ? 'Aún no registras gastos ni ingresos recurrentes.' : 'No recurring expenses or income registered yet.'}
             </p>
             <p className="text-[10px] text-slate-400 max-w-xs mx-auto leading-relaxed">
               {isES 
-                ? 'Agrega gastos fijos (arriendo, gimnasio, empleada doméstica) para que se registren automáticamente.' 
-                : 'Add fixed bills (rent, gym, housekeepers) to keep them recorded automatically.'}
+                ? 'Agrega gastos fijos (arriendo, gimnasio) o ingresos (sueldo mensual o quincenal) para que se registren automáticamente.' 
+                : 'Add fixed bills (rent, gym) or income (monthly or biweekly salary) to keep them recorded automatically.'}
             </p>
           </div>
         ) : (
@@ -347,12 +357,17 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                   {/* Fila Principal */}
                   <div className="flex justify-between items-start">
                     <div className="flex items-center gap-3">
-                      <div className={`p-3 rounded-2xl ${g.activo ? 'bg-teal-50 text-teal-600' : 'bg-slate-200 text-slate-500'}`}>
+                      <div className={`p-3 rounded-2xl ${g.activo ? (tipoRecurrente(g) === 'Ingreso' ? 'bg-emerald-50 text-emerald-600' : 'bg-teal-50 text-teal-600') : 'bg-slate-200 text-slate-500'}`}>
                         <CreditCard className="w-5 h-5" />
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
                           <h4 className="text-sm font-black text-slate-900">{g.nombre}</h4>
+                          {tipoRecurrente(g) === 'Ingreso' && (
+                            <span className="text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-full uppercase bg-emerald-100 text-emerald-800">
+                              {isES ? 'Ingreso' : 'Income'}
+                            </span>
+                          )}
                           <span className={`text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-full uppercase ${
                             g.activo 
                               ? 'bg-teal-100 text-teal-800' 
@@ -369,11 +384,13 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       </div>
                     </div>
                     <div className="text-right">
-                      <span className="text-base font-black text-slate-900 block">{formatValue(g.monto)}</span>
+                      <span className={`text-base font-black block ${tipoRecurrente(g) === 'Ingreso' ? 'text-emerald-600' : 'text-slate-900'}`}>
+                        {tipoRecurrente(g) === 'Ingreso' ? '+' : ''}{formatValue(g.monto)}
+                      </span>
                       <span className={`text-[9px] font-bold mt-1 inline-block uppercase p-1 rounded ${
                         isToday && g.activo ? 'bg-emerald-100 text-emerald-800' : 'text-slate-400'
                       }`}>
-                        {isES ? 'Próximo:' : 'Next:'} {nextPayment.toLocaleDateString(isES ? 'es-ES' : 'en-US', { day: '2-digit', month: 'short' })}
+                        {tipoRecurrente(g) === 'Ingreso' ? (isES ? 'Cobro:' : 'Due:') : (isES ? 'Próximo:' : 'Next:')} {nextPayment.toLocaleDateString(isES ? 'es-ES' : 'en-US', { day: '2-digit', month: 'short' })}
                       </span>
                     </div>
                   </div>
@@ -447,9 +464,13 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
               
               <div className="flex justify-between items-center mb-6">
                 <h3 className="text-base font-black text-slate-900 uppercase tracking-wide">
-                  {editando 
-                    ? (isES ? 'Editar Gasto Recurrente' : 'Edit Recurring Bill') 
-                    : (isES ? 'Nuevo Gasto Recurrente' : 'New Recurring Bill')}
+                  {form.tipo === 'Ingreso'
+                    ? (editando
+                        ? (isES ? 'Editar Ingreso Recurrente' : 'Edit Recurring Income')
+                        : (isES ? 'Nuevo Ingreso Recurrente' : 'New Recurring Income'))
+                    : (editando 
+                        ? (isES ? 'Editar Gasto Recurrente' : 'Edit Recurring Bill') 
+                        : (isES ? 'Nuevo Gasto Recurrente' : 'New Recurring Bill'))}
                 </h3>
                 <button 
                   onClick={() => setShowForm(false)}
@@ -460,15 +481,45 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
               </div>
 
               <div className="space-y-5">
-                {/* Nombre de Gasto */}
+                {/* Tipo: Gasto o Ingreso */}
+                <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
+                  {(['Gasto', 'Ingreso'] as TipoMovimiento[]).map(t => {
+                    const sel = (form.tipo || 'Gasto') === t;
+                    return (
+                      <button
+                        type="button"
+                        key={`tipo-${t}`}
+                        onClick={() => {
+                          if (editando || sel) return;
+                          setForm(
+                            t === 'Ingreso'
+                              ? { ...form, tipo: t, categoria: 'Ingresos', metodoPago: 'Transferencia Bancaria', frecuencia: 'Quincenal', diasPago: [...DIAS_QUINCENA_DEFECTO] }
+                              : { ...form, tipo: t, categoria: 'Servicios', metodoPago: 'Tarjeta de Crédito', frecuencia: 'Mensual', diasPago: [5] }
+                          );
+                        }}
+                        className={`py-2 text-[11px] font-black uppercase tracking-wide rounded-xl transition ${
+                          sel
+                            ? (t === 'Ingreso' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-900 text-white shadow-sm')
+                            : 'text-slate-500'
+                        } ${editando && !sel ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}`}
+                      >
+                        {t === 'Gasto' ? (isES ? 'Gasto' : 'Expense') : (isES ? 'Ingreso' : 'Income')}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Nombre */}
                 <div>
                   <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
-                    {isES ? 'Nombre del Gasto' : 'Bill Name'}
+                    {form.tipo === 'Ingreso' ? (isES ? 'Nombre del Ingreso' : 'Income Name') : (isES ? 'Nombre del Gasto' : 'Bill Name')}
                   </label>
                   <input
                     type="text"
                     required
-                    placeholder={isES ? 'Ej: Arriendo, Plan Móvil, Netflix' : 'e.g. Rent, Mobile Plan, Netflix'}
+                    placeholder={form.tipo === 'Ingreso'
+                      ? (isES ? 'Ej: Sueldo, Arriendo recibido, Pensión' : 'e.g. Salary, Rental income')
+                      : (isES ? 'Ej: Arriendo, Plan Móvil, Netflix' : 'e.g. Rent, Mobile Plan, Netflix')}
                     value={form.nombre || ''}
                     onChange={e => setForm({ ...form, nombre: e.target.value })}
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-250 focus:border-indigo-500 rounded-xl outline-none font-bold text-slate-800 text-sm"
@@ -511,7 +562,8 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 </div>
 
                 {/* Categoría y Método de Pago */}
-                <div className="grid grid-cols-2 gap-4">
+                <div className={`grid gap-4 ${form.tipo === 'Ingreso' ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                  {form.tipo !== 'Ingreso' && (
                   <div>
                     <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
                       {isES ? 'Categoría' : 'Category'}
@@ -528,10 +580,11 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       ))}
                     </select>
                   </div>
+                  )}
 
                   <div>
                     <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
-                      {isES ? 'Método de Pago' : 'Payment Method'}
+                      {form.tipo === 'Ingreso' ? (isES ? 'Forma de Cobro' : 'Received Via') : (isES ? 'Método de Pago' : 'Payment Method')}
                     </label>
                     <select
                       value={form.metodoPago || 'Efectivo'}
@@ -557,7 +610,14 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                         <button
                           type="button"
                           key={`freq-${freq}`}
-                          onClick={() => setForm({ ...form, frecuencia: freq })}
+                          onClick={() => setForm({
+                            ...form,
+                            frecuencia: freq,
+                            // Quincenal: sugerir días 15 y 30 (fin de mes) si aún no hay dos días elegidos
+                            diasPago: freq === 'Quincenal' && (form.diasPago || []).length < 2
+                              ? [...DIAS_QUINCENA_DEFECTO]
+                              : form.diasPago
+                          })}
                           className={`py-2 px-1 text-[10.5px] font-black uppercase tracking-tight rounded-xl border transition cursor-pointer ${
                             isSelected 
                               ? 'bg-slate-900 border-slate-900 text-white shadow-sm' 
@@ -582,8 +642,8 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                   </label>
                   <p className="text-[9px] text-indigo-700 font-extrabold mb-2 uppercase leading-snug">
                     📌 {isES 
-                      ? 'Puedes elegir múltiples días (ej. 14 y 28 para pago quincenal)' 
-                      : 'You can select multiple days (e.g. 14 & 28 for biweekly payments)'}
+                      ? 'Puedes elegir múltiples días (ej. 15 y 30 para quincena). Los días 29, 30 y 31 se registran el último día del mes si el mes es más corto.' 
+                      : 'You can select multiple days (e.g. 15 & 30 for biweekly). Days 29-31 fall on the last day of shorter months.'}
                   </p>
                   <div className="grid grid-cols-7 gap-1.5 p-2 bg-slate-100 rounded-2xl">
                     {Array.from({ length: 31 }, (_, i) => i + 1).map(day => {
@@ -616,7 +676,9 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       </span>
                       <span className="text-[9px] text-slate-500 leading-tight block mt-0.5">
                         {isES 
-                          ? 'El gasto se registra automáticamente en Balance el día indicado sin abrir la app.' 
+                          ? (form.tipo === 'Ingreso'
+                              ? 'El ingreso se registra automáticamente en Balance el día indicado (la app debe abrirse ese día o después).'
+                              : 'El gasto se registra automáticamente en Balance el día indicado sin abrir la app.')
                           : 'Adds transaction to your Balance sheet automatically on specified days.'}
                       </span>
                     </div>
@@ -684,7 +746,9 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                   onClick={handleSave}
                   className="w-full py-3 bg-slate-900 border border-slate-800 hover:bg-slate-850 text-white font-black text-xs uppercase tracking-widest rounded-xl transition cursor-pointer active:scale-98 shadow-sm"
                 >
-                  {isES ? 'Guardar Gasto Recurrente' : 'Save Gasto Recurrente'}
+                  {form.tipo === 'Ingreso'
+                    ? (isES ? 'Guardar Ingreso Recurrente' : 'Save Recurring Income')
+                    : (isES ? 'Guardar Gasto Recurrente' : 'Save Recurring Expense')}
                 </button>
               </div>
             </motion.div>

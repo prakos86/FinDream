@@ -1,0 +1,120 @@
+import React, { useState } from 'react';
+import { Calculator, ChevronDown, Info } from 'lucide-react';
+import { Transaccion } from '../types';
+import {
+  GMF_TASA,
+  GMF_TOPE_EXENTO_UVT,
+  UVT_ANIO,
+  UVT_COP,
+  calcularGMF,
+  calcularGMFConCuentaExenta,
+  estimarGMFDeMovimientos,
+  gmfTopeExentoCOP,
+} from '../impuestos';
+
+interface Gmf4x1000Props {
+  /** Movimientos del período activo (ya filtrados por país y período). */
+  transaccionesPeriodo: Transaccion[];
+  periodoLabel: string;
+  hideBalances: boolean;
+}
+
+const cop = (n: number) =>
+  n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+
+/** Indicador y calculadora del 4x1000 (GMF). Solo se muestra para Colombia. */
+export const Gmf4x1000: React.FC<Gmf4x1000Props> = ({ transaccionesPeriodo, periodoLabel, hideBalances }) => {
+  const [abierto, setAbierto] = useState(false);
+  const [montoTexto, setMontoTexto] = useState('');
+  const [cuentaExenta, setCuentaExenta] = useState(false);
+
+  const { base, gmf } = estimarGMFDeMovimientos(transaccionesPeriodo);
+  const monto = Number(montoTexto) || 0;
+  const gmfCalculadora = calcularGMF(monto);
+  const gmfPeriodoExenta = calcularGMFConCuentaExenta(base);
+  const topeExento = gmfTopeExentoCOP();
+  const mostrar = (v: string) => (hideBalances ? '******' : v);
+
+  return (
+    <div id="gmf-4x1000" className="bg-white rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-gray-100">
+      <button
+        type="button"
+        onClick={() => setAbierto(!abierto)}
+        aria-expanded={abierto}
+        className="w-full flex items-center justify-between p-4 cursor-pointer text-left"
+      >
+        <span className="flex items-center gap-2 text-xs font-black text-slate-800">
+          <Calculator className="w-4 h-4 text-amber-600" />
+          4x1000 (GMF) · {(GMF_TASA * 100).toFixed(1).replace('.', ',')}%
+        </span>
+        <span className="flex items-center gap-2">
+          <span className="text-[11px] font-black text-amber-700">{mostrar(cop(cuentaExenta ? gmfPeriodoExenta : gmf))}</span>
+          <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${abierto ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+
+      {abierto && (
+        <div className="px-4 pb-4 space-y-4 border-t border-slate-100 pt-3">
+          {/* Indicador del período */}
+          <div className="bg-amber-50 border border-amber-100 rounded-xl p-3 space-y-1">
+            <p className="text-[10px] font-black uppercase tracking-wide text-amber-800">
+              GMF estimado · {periodoLabel}
+            </p>
+            <p className="text-lg font-black text-slate-900">{mostrar(cop(cuentaExenta ? gmfPeriodoExenta : gmf))}</p>
+            <p className="text-[10px] text-slate-600 font-medium leading-snug">
+              Sobre {mostrar(cop(base))} pagados con débito, transferencia, PSE, Nequi o Daviplata.
+              No incluye retiros en efectivo ni tarjeta de crédito, porque la app no sabe de qué cuenta salieron.
+            </p>
+            <label className="flex items-center gap-2 text-[10.5px] font-bold text-slate-700 pt-1 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={cuentaExenta}
+                onChange={e => setCuentaExenta(e.target.checked)}
+                className="accent-amber-600"
+              />
+              Tengo una cuenta marcada como exenta
+            </label>
+          </div>
+
+          {/* Calculadora */}
+          <div className="space-y-2">
+            <label className="text-[10px] font-black uppercase tracking-wide text-slate-500 block">
+              Calculadora: monto del retiro o transferencia
+            </label>
+            <div className="relative">
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-black text-sm">$</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="0"
+                value={montoTexto}
+                onChange={e => setMontoTexto(e.target.value.replace(/[^0-9]/g, ''))}
+                className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-amber-500 rounded-xl outline-none font-extrabold text-slate-800 text-sm"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-center">
+              <div className="bg-slate-50 rounded-xl p-2.5">
+                <p className="text-[9px] font-black uppercase text-slate-400">Impuesto 4x1000</p>
+                <p className="text-sm font-black text-amber-700">{cop(gmfCalculadora)}</p>
+              </div>
+              <div className="bg-slate-50 rounded-xl p-2.5">
+                <p className="text-[9px] font-black uppercase text-slate-400">Total que se debita</p>
+                <p className="text-sm font-black text-slate-900">{cop(monto + gmfCalculadora)}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Nota de exención */}
+          <div className="flex gap-2 text-[10px] text-slate-500 leading-snug">
+            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />
+            <p>
+              Una cuenta de ahorros marcada como exenta no paga 4x1000 hasta {GMF_TOPE_EXENTO_UVT} UVT al mes
+              (≈ {cop(topeExento)} con la UVT {UVT_ANIO} de {cop(UVT_COP)}). Aplica a una sola cuenta por titular y
+              debes pedirle al banco que la marque. Valor de la UVT según la DIAN (Resolución 000238 de 2025).
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

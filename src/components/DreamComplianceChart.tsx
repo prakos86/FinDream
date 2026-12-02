@@ -4,6 +4,8 @@ import { Sparkles, Trophy, Calendar, TrendingUp, Plus, Trash2, Check, ArrowRight
 import { Sueno, Transaccion, HistoricoAvance, UserProfile } from '../types';
 import { DreamSavingsInsights } from './DreamSavingsInsights';
 import { apiFetch } from '../apiClient';
+import { MetaEnUF } from './MetaEnUF';
+import { ValorUF, formatearUF } from '../uf';
 
 interface DreamComplianceChartProps {
   suenos: Sueno[];
@@ -14,12 +16,14 @@ interface DreamComplianceChartProps {
   selectedCountry: 'CO' | 'CL' | 'US' | 'ES' | 'MX';
   selectedLanguage: string;
   onSelectSueno: (id: string) => void;
-  onAddSueno: (nombre: string, meta: number, manualRate: number, usarReal: boolean) => void;
+  onAddSueno: (nombre: string, meta: number, manualRate: number, usarReal: boolean, metaUF?: number) => void;
   onUpdateSueno: (sueno: Sueno) => void;
   onDeleteSueno: (id: string) => void;
   transacciones: Transaccion[];
   userProfile?: UserProfile;
   saveUserProfileData?: (updated: UserProfile) => void;
+  /** Valor oficial de la UF (solo se usa en Chile). */
+  valorUF?: ValorUF | null;
 }
 
 export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.memo(({
@@ -37,6 +41,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   transacciones,
   userProfile,
   saveUserProfileData,
+  valorUF = null,
 }) => {
   // Sueños son globales – visibles en todos los países
 
@@ -103,6 +108,10 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   const [newDreamMeta, setNewDreamMeta] = useState<number>(10000);
   const [newDreamRate, setNewDreamRate] = useState<number>(800);
   const [newDreamUseReal, setNewDreamUseReal] = useState<boolean>(false);
+  // Chile: meta en UF (null = la meta se escribe en pesos)
+  const [newDreamMetaUF, setNewDreamMetaUF] = useState<number | null>(null);
+  const esChile = selectedCountry === 'CL';
+  const metaUFNueva = esChile && newDreamMetaUF !== null ? newDreamMetaUF : undefined;
 
   // AI recommendations state
   const [chartViewMode, setChartViewMode] = useState<'all' | 'selected'>('all');
@@ -349,11 +358,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
       onUpdateSueno({
         ...activeSueno,
         meta: aiRecommendationMsg.recommendedMeta,
+        metaUF: undefined, // la IA recomienda en pesos: sale del modo UF
         ahorroManual: aiRecommendationMsg.recommendedMonthlyAhorro,
         usarReal: false
       });
     } else {
       setNewDreamMeta(aiRecommendationMsg.recommendedMeta);
+      setNewDreamMetaUF(null);
       setNewDreamRate(aiRecommendationMsg.recommendedMonthlyAhorro);
       setNewDreamUseReal(false);
     }
@@ -381,8 +392,9 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
             onSubmit={(e) => {
               e.preventDefault();
               if (!newDreamName.trim()) return;
-              onAddSueno(newDreamName.trim(), newDreamMeta || 10000, newDreamRate || 800, newDreamUseReal);
+              onAddSueno(newDreamName.trim(), newDreamMeta || 10000, newDreamRate || 800, newDreamUseReal, metaUFNueva);
               setNewDreamName('');
+              setNewDreamMetaUF(null);
             }}
             className="space-y-4"
           >
@@ -410,6 +422,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   min="100"
                   required
                   value={newDreamMeta}
+                  readOnly={metaUFNueva !== undefined}
                   onChange={(e) => setNewDreamMeta(Number(e.target.value))}
                   className="w-full bg-slate-50 border border-slate-400 rounded-xl p-3 text-xs font-black text-slate-950 focus:outline-[#008B81] focus:ring-1 focus:ring-[#008B81] transition-all"
                 />
@@ -443,6 +456,18 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                 />
               </div>
             </div>
+
+            {esChile && (
+              <MetaEnUF
+                valorUF={valorUF}
+                metaUF={newDreamMetaUF}
+                metaCLPActual={newDreamMeta}
+                onChange={(uf, clp) => {
+                  setNewDreamMetaUF(uf);
+                  if (clp !== null && clp > 0) setNewDreamMeta(clp);
+                }}
+              />
+            )}
 
             {errorMsg && (
               <p className="text-[10px] text-rose-600 font-bold bg-rose-50 p-2 rounded-lg border border-rose-100">{errorMsg}</p>
@@ -697,8 +722,9 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   const handleCreateDreamSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDreamName.trim()) return;
-    onAddSueno(newDreamName.trim(), newDreamMeta, newDreamRate, newDreamUseReal);
+    onAddSueno(newDreamName.trim(), newDreamMeta, newDreamRate, newDreamUseReal, metaUFNueva);
     setNewDreamName('');
+    setNewDreamMetaUF(null);
     setShowAddForm(false);
   };
 
@@ -865,7 +891,9 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     <span className="font-extrabold text-sm">{s.nombre}</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs font-black">
-                    <span className={isSelected ? "text-teal-300" : "text-indigo-650"}>Meta: ${formatMoney(s.meta)}</span>
+                    <span className={isSelected ? "text-teal-300" : "text-indigo-650"}>
+                      Meta: {esChile && s.metaUF ? `${formatearUF(s.metaUF)} ≈ ` : ''}${formatMoney(s.meta)}
+                    </span>
                     {isSelected && <Check className="w-3.5 h-3.5 text-teal-400 stroke-[3.5px] mr-1" />}
                     
                     <button
@@ -1012,6 +1040,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                             <input
                               type="number"
                               value={s.meta || ''}
+                              readOnly={esChile && s.metaUF !== undefined}
                               onChange={(e) => onUpdateSueno({ ...s, meta: Math.max(1, Number(e.target.value)) })}
                               className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none transition-colors shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${isSelected ? 'bg-indigo-900/40 text-white placeholder:text-indigo-300 border-indigo-400/30 border' : 'bg-white text-slate-800 border border-slate-300 focus:border-indigo-400'}`}
                             />
@@ -1028,6 +1057,18 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                             <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-200/70' : 'text-slate-450'}`}>Tu cuota mensual planificada</p>
                           </div>
                         </div>
+                        {esChile && (
+                          <MetaEnUF
+                            oscuro={isSelected}
+                            valorUF={valorUF}
+                            metaUF={s.metaUF ?? null}
+                            metaCLPActual={s.meta}
+                            onChange={(uf, clp) => {
+                              if (uf === null) onUpdateSueno({ ...s, metaUF: undefined });
+                              else onUpdateSueno({ ...s, metaUF: uf, meta: clp && clp > 0 ? clp : s.meta });
+                            }}
+                          />
+                        )}
                         <div className="flex justify-end pt-2">
                           <button 
                             type="button" 
@@ -1108,6 +1149,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     min={1}
                     placeholder="Total a juntar"
                     value={newDreamMeta || ''}
+                    readOnly={metaUFNueva !== undefined}
                     onChange={(e) => setNewDreamMeta(Math.max(1, Number(e.target.value)))}
                     className="w-full bg-slate-50 rounded-xl border-2 border-slate-200 p-3 text-sm font-black text-slate-950 focus:outline-none focus:border-[#008B81] focus:ring-2 focus:ring-[#008B81]/20 shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-all"
                   />
@@ -1128,6 +1170,18 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   <p className="text-[9.5px] text-slate-500 font-medium px-1">El monto que vas a apartar cada mes.</p>
                 </div>
               </div>
+
+              {esChile && (
+                <MetaEnUF
+                  valorUF={valorUF}
+                  metaUF={newDreamMetaUF}
+                  metaCLPActual={newDreamMeta}
+                  onChange={(uf, clp) => {
+                    setNewDreamMetaUF(uf);
+                    if (clp !== null && clp > 0) setNewDreamMeta(clp);
+                  }}
+                />
+              )}
 
               <button
                 type="button"

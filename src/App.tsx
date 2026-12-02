@@ -56,6 +56,8 @@ import {
   ScanFace,
   Heart,
   Scissors,
+  HeartPulse,
+  GraduationCap,
   Briefcase,
   Upload,
   Repeat,
@@ -73,6 +75,12 @@ import { useFirestore } from './hooks/useFirestore';
 import { useGoogleSheets } from './hooks/useGoogleSheets';
 import { useSpeechRecognition } from './hooks/useSpeechRecognition';
 import { useExchangeRate } from './hooks/useExchangeRate';
+import { useUF } from './hooks/useUF';
+import { ufACLP } from './uf';
+import { CATEGORIAS_POR_DEFECTO } from './categorias';
+import { Gmf4x1000 } from './components/Gmf4x1000';
+import { TendenciaMensual } from './components/TendenciaMensual';
+import { fechaLocalISO, debeRegistrarseHoy, crearTransaccionRecurrente, tipoRecurrente } from './recurrentes';
 import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
 import { TransactionForm } from './components/TransactionForm';
@@ -330,15 +338,10 @@ const playTone = (type: 'tap' | 'success' | 'delete' | 'voice', isMuted: boolean
   }
 };
 
-const CATEGORIAS_PREDEFINIDAS: Omit<Categoria, 'monto'>[] = [
-  { nombre: 'Vivienda', icon: 'Home', color: '#8B5A2B' }, // Brown
-  { nombre: 'Alimentación', icon: 'Utensils', color: '#F97316' }, // Orange
-  { nombre: 'Transporte', icon: 'Car', color: '#EF4444' }, // Red
-  { nombre: 'Compras', icon: 'ShoppingBag', color: '#EC4899' }, // Pink
-  { nombre: 'Viajes', icon: 'Plane', color: '#3B82F6' }, // Blue
-  { nombre: 'Cuidado Personal y Entretenimiento', icon: 'Sparkles', color: '#10B981' }, // Emerald Theme
-  { nombre: 'Otros', icon: 'MoreHorizontal', color: '#6B7280' }, // Grey
-];
+// Mapa de respaldo para mostrar color/icono de movimientos con categorias que el usuario ya no tiene
+const CATEGORIAS_PREDEFINIDAS: Omit<Categoria, 'monto'>[] = CATEGORIAS_POR_DEFECTO.filter(
+  c => !['Mascotas', 'Moda y Estilo'].includes(c.nombre)
+);
 
 // Colombia Specific Financial Lists
 const COLOMBIAN_BANKS = [
@@ -484,6 +487,9 @@ const translateCategory = (cat: string, lang: 'ES' | 'EN'): string => {
     'Compras': 'Shopping',
     'Viajes': 'Travel',
     'Cuidado Personal y Entretenimiento': 'Personal Care & Entertainment',
+    'Salud': 'Health',
+    'Servicios': 'Utilities',
+    'Educación': 'Education',
     'Mascotas': 'Pets',
     'Moda y Estilo': 'Fashion & Style',
     'Otros': 'Others'
@@ -736,6 +742,9 @@ const renderCategoriaIcon = (iconName: string, color: string, className = "w-5 h
     case 'Sparkles': return <Sparkles className={className} style={{ color }} />;
     case 'Heart': return <Heart className={className} style={{ color }} />;
     case 'Scissors': return <Scissors className={className} style={{ color }} />;
+    case 'HeartPulse': return <HeartPulse className={className} style={{ color }} />;
+    case 'Zap': return <Zap className={className} style={{ color }} />;
+    case 'GraduationCap': return <GraduationCap className={className} style={{ color }} />;
     default: return <MoreHorizontal className={className} style={{ color }} />;
   }
 };
@@ -753,17 +762,7 @@ const ALL_TABS = [
 
 export default function App() {
   // Customizable categories state loaded from localStorage with premium defaults
-  const [categorias, setCategorias] = useState<Omit<Categoria, 'monto'>[]>([
-    { nombre: 'Vivienda', icon: 'Home', color: '#8B5A2B' },
-    { nombre: 'Alimentación', icon: 'Utensils', color: '#F97316' },
-    { nombre: 'Transporte', icon: 'Car', color: '#EF4444' },
-    { nombre: 'Compras', icon: 'ShoppingBag', color: '#EC4899' },
-    { nombre: 'Viajes', icon: 'Plane', color: '#3B82F6' },
-    { nombre: 'Cuidado Personal y Entretenimiento', icon: 'Sparkles', color: '#10B981' },
-    { nombre: 'Mascotas', icon: 'Heart', color: '#F43F5E' },
-    { nombre: 'Moda y Estilo', icon: 'Scissors', color: '#9333EA' },
-    { nombre: 'Otros', icon: 'MoreHorizontal', color: '#6B7280' },
-  ]);
+  const [categorias, setCategorias] = useState<Omit<Categoria, 'monto'>[]>(() => CATEGORIAS_POR_DEFECTO.map(c => ({ ...c })));
 
   // Explicitly save any changes to categories state
   const saveCategorias = (novas: Omit<Categoria, 'monto'>[]) => {
@@ -1410,6 +1409,9 @@ export default function App() {
         case 'Compras': return 'Shopping';
         case 'Viajes': return 'Trips';
         case 'Cuidado Personal y Entretenimiento': return 'Personal Care & Entertainment';
+        case 'Salud': return 'Health';
+        case 'Servicios': return 'Utilities';
+        case 'Educación': return 'Education';
         case 'Mascotas': return 'Pets';
         case 'Moda y Estilo': return 'Fashion & Style';
         case 'Otros': return 'Others';
@@ -1445,7 +1447,7 @@ export default function App() {
     playTone('tap', isMuted);
   };
 
-  const handleAddSueno = (nombre: string, meta: number, manualRate: number, usarReal: boolean) => {
+  const handleAddSueno = (nombre: string, meta: number, manualRate: number, usarReal: boolean, metaUF?: number) => {
     const paisMoneda = effectiveCountry === 'CL' ? 'CLP' : 'COP';
     const newSueno: Sueno = {
       id: `sueno-${Date.now()}`,
@@ -1454,6 +1456,8 @@ export default function App() {
       ahorroManual: manualRate,
       usarReal,
       paisMoneda, // <-- NUEVO
+      // Solo Chile: meta definida en UF (meta queda en CLP al valor de la UF de hoy)
+      ...(paisMoneda === 'CLP' && metaUF && metaUF > 0 ? { metaUF } : {}),
     };
     const updated = [...suenos, newSueno];
     saveSuenosList(updated);
@@ -1462,6 +1466,26 @@ export default function App() {
     playTone('success', isMuted);
     triggerDynamicIsland("Nuevo Sueño", `"${nombre}" Añadido`, true);
   };
+
+  // UF oficial (solo se consulta en Chile)
+  const { uf: valorUF } = useUF(effectiveCountry === 'CL');
+
+  // Chile: las metas definidas en UF se re-expresan en pesos con el valor vigente de la UF
+  // (solo con un valor real de la API o guardado; nunca con el valor de respaldo aproximado).
+  useEffect(() => {
+    if (!valorUF || valorUF.esRespaldo || effectiveCountry !== 'CL') return;
+    let cambio = false;
+    const actualizados = suenos.map(s => {
+      if (s.paisMoneda !== 'CLP' || !s.metaUF || s.metaUF <= 0) return s;
+      const metaCLP = ufACLP(s.metaUF, valorUF.valor);
+      if (metaCLP > 0 && metaCLP !== s.meta) {
+        cambio = true;
+        return { ...s, meta: metaCLP };
+      }
+      return s;
+    });
+    if (cambio) saveSuenosList(actualizados);
+  }, [valorUF, suenos, effectiveCountry]);
 
   const handleUpdateSueno = (updatedSueno: Sueno) => {
     const updated = suenos.map(s => s.id === updatedSueno.id ? updatedSueno : s);
@@ -1619,7 +1643,7 @@ export default function App() {
   const totalRecurrentesPeriodo = useMemo(() => {
     const monedaActiva = effectiveCountry === 'CL' ? 'CLP' : 'COP';
     const recurrentesActivos = (gastosRecurrentes || []).filter(g =>
-      g.activo && (!g.paisMoneda || g.paisMoneda === monedaActiva)
+      g.activo && tipoRecurrente(g) === 'Gasto' && (!g.paisMoneda || g.paisMoneda === monedaActiva)
     );
     const montoMensual = recurrentesActivos.reduce((sum, g) => sum + Math.abs(g.monto || 0), 0);
     // Escalar segun el filtro activo
@@ -1666,40 +1690,27 @@ export default function App() {
     const user = auth.currentUser;
     if (showSplash || !user) return;
     const hoy = new Date();
-    const diaHoy = hoy.getDate();
-    const fechaHoyISO = hoy.toISOString().split('T')[0];
+    const fechaHoyISO = fechaLocalISO(hoy);
     const monedaActiva = effectiveCountry === 'CL' ? 'CLP' : 'COP';
     const nuevasTx: Transaccion[] = [];
     const gastosActualizados = gastosRecurrentes.map(g => {
       // Solo procesar si: activo + autoRegistrar + mismo pais
-      // + dia de pago coincide + no registrado hoy ya
-      if (
-        !g.activo ||
-        !g.autoRegistrar ||
-        g.paisMoneda !== monedaActiva ||
-        !g.diasPago.includes(diaHoy) ||
-        g.ultimoRegistro === fechaHoyISO
-      ) return g;
-      // Crear la transaccion automaticamente
-      const nuevaTx: Transaccion = {
-        id: `rec-${g.id}-${fechaHoyISO}`,
-        descripcion: g.nombre,
-        monto: -Math.abs(g.monto),
-        fecha: fechaHoyISO,
-        categoria: g.categoria,
-        formaPago: g.metodoPago,
-        tipo: 'Gasto',
-        esRecurrente: true, // marcar origen
-        idRecurrente: g.id,
-        paisMoneda: g.paisMoneda,
-      };
+      // + dia de pago coincide (30/31 = fin de mes) + no registrado hoy ya
+      if (!debeRegistrarseHoy(g, hoy, monedaActiva)) return g;
+      // Crear la transaccion automaticamente (gasto o ingreso)
+      const nuevaTx = crearTransaccionRecurrente(g, fechaHoyISO);
+      // Evitar duplicados si el registro ya existe pero el recurrente no quedo marcado
+      if (transacciones.some(t => t.id === nuevaTx.id)) return { ...g, ultimoRegistro: fechaHoyISO };
       nuevasTx.push(nuevaTx);
 
       // Trigger user push/PWA notification if enabled
       if (g.notificacionActiva && typeof Notification !== 'undefined') {
         if (Notification.permission === 'granted') {
           try {
-            new Notification(selectedLanguage === 'ES' ? 'Gasto Recurrente Registrado' : 'Recurring Expense Registered', {
+            new Notification(
+              tipoRecurrente(g) === 'Ingreso'
+                ? (selectedLanguage === 'ES' ? 'Ingreso Recurrente Registrado' : 'Recurring Income Registered')
+                : (selectedLanguage === 'ES' ? 'Gasto Recurrente Registrado' : 'Recurring Expense Registered'), {
               body: selectedLanguage === 'ES'
                 ? `Se registró automáticamente: ${g.nombre} por $${g.monto.toLocaleString()}`
                 : `Automatically registered: ${g.nombre} for $${g.monto.toLocaleString()}`,
@@ -1719,8 +1730,8 @@ export default function App() {
       saveGastosRecurrentes(gastosActualizados);
       setNotchAlert({
         text: selectedLanguage === 'ES'
-          ? `Se registraron ${nuevasTx.length} gasto(s) recurrente(s) automáticamente`
-          : `Automatically registered ${nuevasTx.length} recurring expense(s)`,
+          ? `Se registraron ${nuevasTx.length} movimiento(s) recurrente(s) automáticamente`
+          : `Automatically registered ${nuevasTx.length} recurring transaction(s)`,
         subtext: selectedLanguage === 'ES'
           ? `Se han creado los registros en tu balance`
           : `They have been registered in your balance`,
@@ -2715,6 +2726,7 @@ export default function App() {
     const colorByIcon: Record<string, string> = {
       Home: '#8B5A2B', Utensils: '#F97316', Car: '#EF4444', ShoppingBag: '#EC4899',
       Plane: '#3B82F6', Sparkles: '#10B981', Heart: '#F43F5E', Scissors: '#9333EA',
+      HeartPulse: '#0EA5E9', Zap: '#EAB308', GraduationCap: '#6366F1',
     };
     const newCat = { nombre, icon, color: colorByIcon[icon] || '#008B81' };
     saveCategorias([...categorias, newCat]);
@@ -2764,7 +2776,7 @@ export default function App() {
   };
 
   const simulateCloudSync = () => {    playTone('voice', isMuted);
-    triggerDynamicIsland("Finanzas Cloud", "Comenzando respaldo...", true);
+    triggerDynamicIsland("FinDream Cloud", "Comenzando respaldo...", true);
     
     setTimeout(() => {      const now = new Date();
       
@@ -2969,7 +2981,7 @@ export default function App() {
 
           {/* Footer brand info */}
           <div className="text-center pt-2 text-[10px] text-gray-400 space-y-1">
-            <p>© Finanza FaceID Enclave Security.</p>
+            <p>© FinDream FaceID Enclave Security.</p>
           </div>
         </div>
       );
@@ -3216,6 +3228,26 @@ export default function App() {
             />
           </div>
         </div>
+
+        {/* --- 4x1000 (GMF): solo Colombia --- */}
+        {effectiveCountry === 'CO' && (
+          <Gmf4x1000
+            transaccionesPeriodo={transaccionesFiltradas}
+            periodoLabel={filtroSeleccionado === 'Personalizado' ? 'rango elegido' : filtroSeleccionado}
+            hideBalances={hideBalances}
+          />
+        )}
+
+        {/* --- TENDENCIA MENSUAL + EXPORTAR AÑO A EXCEL --- */}
+        <TendenciaMensual
+          transacciones={transacciones}
+          moneda={effectiveCountry === 'CL' ? 'CLP' : 'COP'}
+          hideBalances={hideBalances}
+          onExportResultado={(ok, mensaje) => {
+            triggerDynamicIsland(ok ? "Exportación lista" : "Error al exportar", mensaje, ok);
+            playTone(ok ? 'success' : 'delete', isMuted);
+          }}
+        />
 
         {/* --- DYNAMIC PIE/DONUT CHART CARD --- */}
         {(() => {
@@ -4297,7 +4329,7 @@ export default function App() {
 
             {/* Minimal info brand footer */}
             <div className="text-center pt-2 text-[10px] text-gray-400 space-y-1">
-              <p>© Finanza Insight iOS 17 Simulator Engine.</p>
+              <p>© FinDream iOS 17 Simulator Engine.</p>
               <p className="flex items-center justify-center gap-1">
                 Reconocimiento de Inteligencia por <span className="font-semibold text-[#00897B]">Google Gemini API Workspace</span>
               </p>
@@ -4323,12 +4355,13 @@ export default function App() {
                 transacciones={transacciones}
                 userProfile={userProfile}
                 saveUserProfileData={saveUserProfileData}
+                valorUF={effectiveCountry === 'CL' ? valorUF : null}
               />
             </div>
 
             {/* Minimal info brand footer */}
             <div className="text-center pt-2 text-[10px] text-gray-400 space-y-0.5 pb-10 mt-4">
-              <p>© Finanza Insight Sueño 17 Live View.</p>
+              <p>© FinDream Sueño 17 Live View.</p>
               <p className="flex items-center justify-center gap-1">
                 Visualización de proyección de metas y curva de cumplimiento
               </p>
@@ -5063,7 +5096,7 @@ export default function App() {
 
             {/* Minimal info brand footer */}
             <div className="text-center pt-2 text-[10px] text-gray-400 space-y-0.5 pb-10 mt-4">
-              <p>© Finanza Insight Products Hub.</p>
+              <p>© FinDream Products Hub.</p>
               <p className="flex items-center justify-center gap-1">
                 Sincronización automatizada optimizada por <span className="font-semibold text-[#00897B]">Gemini Smart AI Engine</span>
               </p>
@@ -5322,7 +5355,7 @@ export default function App() {
                     <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[9px] text-slate-400">{gastosRecurrentes.length} gastos fijos configurados</p>
+                    <p className="text-[9px] text-slate-400">{gastosRecurrentes.filter(g => tipoRecurrente(g) === 'Gasto').length} gastos fijos configurados</p>
                     <p className="text-[9px] font-bold text-indigo-600">{progreso}%</p>
                   </div>
                 </div>
@@ -5734,7 +5767,10 @@ export default function App() {
                       { key: 'Plane', label: '\u{2708}\u{FE0F} Viajes', name: 'Viajes' },
                       { key: 'Sparkles', label: '\u{2728} Especial', name: 'Cuidado Personal y Entretenimiento' },
                       { key: 'Heart', label: '\u{2764}\u{FE0F} Mascota', name: 'Mascotas' },
-                      { key: 'Scissors', label: '\u{2702}\u{FE0F} Moda', name: 'Moda y Estilo' }
+                      { key: 'Scissors', label: '\u{2702}\u{FE0F} Moda', name: 'Moda y Estilo' },
+                      { key: 'HeartPulse', label: '\u{1FA7A} Salud', name: 'Salud' },
+                      { key: 'Zap', label: '\u{26A1} Servicios', name: 'Servicios' },
+                      { key: 'GraduationCap', label: '\u{1F393} Educación', name: 'Educación' }
                     ].map((iconData) => {
                       const yaExiste = categorias.some(
                         c => c.nombre.toLowerCase() === iconData.name.toLowerCase()

@@ -63,7 +63,7 @@ A continuación se detallan los datos del perfil actual del usuario para que per
 - Productos financieros del usuario (con sus IDs reales para edicion/eliminacion): ${JSON.stringify((context?.productos || []))}
 - Suenos/metas de ahorro del usuario (con sus IDs reales para edicion/eliminacion): ${JSON.stringify((context?.suenos || []))}
 - Suscripciones activas del usuario: ${JSON.stringify(context?.suscripciones || [])}
-- Gastos recurrentes configurados: ${JSON.stringify(context?.gastosRecurrentes || [])}
+- Gastos e ingresos recurrentes configurados (campo tipo: 'Gasto' o 'Ingreso'; los ingresos son sueldos u otros cobros fijos): ${JSON.stringify(context?.gastosRecurrentes || [])}
 - Formas de pago del usuario: ${JSON.stringify(context?.formasDePago || ['Efectivo'])} (usa estas formas de pago al inferir el campo formaPago en addTransaction)
 - Categorías disponibles del usuario: ${JSON.stringify((context?.categorias || []).map((c: any) => c.nombre))}
 - Portafolio de inversiones del usuario: ${JSON.stringify(context?.portafolios || [])}
@@ -76,7 +76,7 @@ Cuando el usuario inicie la conversación o salude, SIEMPRE revisa el contexto f
 2. SUEÑO LEJOS: Si algún sueño tiene faltaAhorrar > 0 y ahorroAcumulado === 0 → motiva a empezar.
 3. SUSCRIPCIONES: Si suscripciones.length > 3 → sugiere revisar si todas están activas y en uso.
 4. SIN INGRESOS: Si totalActivos === 0 → invita a registrar ingresos para análisis real.
-5. GASTOS RECURRENTES: Si gastosRecurrentes tiene items activos → menciona el total mensual comprometido.
+5. GASTOS RECURRENTES: Si gastosRecurrentes tiene items activos de tipo Gasto → menciona el total mensual comprometido (los de tipo Ingreso NO son gastos).
 
 Si no detectas ninguna situación relevante, no menciones nada proactivo. NUNCA inventes datos.
 El análisis proactivo debe ser máximo 1-2 líneas, positivo y útil, no alarmista.

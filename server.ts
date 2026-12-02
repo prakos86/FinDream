@@ -46,7 +46,7 @@ async function startServer() {
     // High-safety Content Security Policy (CSP) compatible with AI Studio preview frames
     res.setHeader(
       "Content-Security-Policy",
-      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://referrer.concept.io https://*.google.com; connect-src 'self' ws: wss: https://*.googleapis.com; frame-ancestors 'self' https://ai.studio https://*.run.app;"
+      "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://apis.google.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: https://referrer.concept.io https://*.google.com; connect-src 'self' ws: wss: https://*.googleapis.com https://mindicador.cl https://open.er-api.com; frame-ancestors 'self' https://ai.studio https://*.run.app;"
     );
     next();
   });

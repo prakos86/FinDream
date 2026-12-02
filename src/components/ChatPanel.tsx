@@ -600,6 +600,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           })
           .map(g => ({
             id: g.id,
+            tipo: g.tipo === 'Ingreso' ? 'Ingreso' : 'Gasto',
             nombre: g.nombre,
             monto: g.monto,
             categoria: g.categoria,
