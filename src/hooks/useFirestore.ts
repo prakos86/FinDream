@@ -2,6 +2,7 @@ import React from 'react';
 import { useEffect, useRef, useState, startTransition } from 'react';
 import { UserProfile, Transaccion, Sueno, Categoria, Suscripcion, GastoRecurrente } from '../types';
 import { migrateLegacyEmailDoc } from '../userDoc';
+import { resolverCategoriasCargadas } from '../categorias';
 
 export const useFirestore = (
   showSplash: boolean,
@@ -39,6 +40,22 @@ export const useFirestore = (
   const resolveUserId = (user: any): string | null => {
     if (!user || user.isAnonymous) return null;
     return user.uid || null;
+  };
+
+  // Categorias cargadas: agrega Salud/Servicios/Educacion una sola vez por usuario y pais
+  // sin tocar las categorias personalizadas (ver resolverCategoriasCargadas).
+  const cargarCategorias = (raw: unknown, uid: string): Omit<Categoria, 'monto'>[] => {
+    const flagKey = `findream_cats_v2_${uid}_${selectedCountry}`;
+    let yaFusionado = false;
+    try { yaFusionado = localStorage.getItem(flagKey) === '1'; } catch (e) {}
+    const res = resolverCategoriasCargadas(raw, yaFusionado);
+    if (res.marcarFusionado) {
+      try { localStorage.setItem(flagKey, '1'); } catch (e) {}
+    }
+    if (res.persistir) {
+      pushToFirestore(undefined, undefined, undefined, res.lista);
+    }
+    return res.lista;
   };
 
   const pushToFirestore = async (
@@ -215,7 +232,7 @@ export const useFirestore = (
               monto: Math.abs(Number(t.monto) || 0)
             })));
             setSuenos(Array.isArray(data.suenos) ? data.suenos : []);
-            setCategorias(Array.isArray(data.categorias) ? data.categorias : []);
+            setCategorias(cargarCategorias(data.categorias, userRefId));
             setPaymentMethods(Array.isArray(data.paymentMethods)
               ? data.paymentMethods
               : ['Efectivo', 'Tarjeta de Debito', 'Tarjeta de Credito', 'Transferencia Bancaria']);
@@ -314,7 +331,7 @@ export const useFirestore = (
               monto: Math.abs(Number(t.monto) || 0)
             })));
             setSuenos(Array.isArray(financialData.suenos) ? financialData.suenos : []);
-            setCategorias(Array.isArray(financialData.categorias) ? financialData.categorias : []);
+            setCategorias(cargarCategorias(financialData.categorias, userRefId));
             setPaymentMethods(Array.isArray(financialData.paymentMethods)
               ? financialData.paymentMethods
               : ['Efectivo', 'Tarjeta de Debito', 'Tarjeta de Credito', 'Transferencia Bancaria']);

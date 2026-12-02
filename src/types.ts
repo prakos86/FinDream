@@ -47,6 +47,8 @@ export interface Sueno {
   historialAvances?: HistoricoAvance[];
   usarReal: boolean;
   paisMoneda?: 'CLP' | 'COP'; // <-- NUEVO: pais del sueno
+  /** Solo Chile: meta expresada en UF. `meta` guarda su equivalente en CLP (se recalcula con el valor de la UF). */
+  metaUF?: number;
 
   // NUEVOS CAMPOS PARA IA
   fechaObjetivoProyectada?: string; // Fecha estimada para alcanzar meta
@@ -110,6 +112,8 @@ export type FrecuenciaRecurrente = 'Semanal' | 'Quincenal' | 'Mensual' | 'Bimest
 
 export interface GastoRecurrente {
   id: string;
+  /** 'Gasto' (por defecto, también para registros antiguos sin el campo) o 'Ingreso' (sueldo, arriendo recibido, etc.) */
+  tipo?: TipoMovimiento;
   nombre: string; // 'Empleada del hogar'
   monto: number; // 600000
   categoria: string; // 'Hogar'
