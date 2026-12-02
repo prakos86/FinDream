@@ -628,6 +628,7 @@ Extract the following information for each transaction:
 - nombre: A short description/name of the transaction.
 - categoria: Infer the best logical category for the transaction (e.g., Alimentación, Transporte, Compras, Vivienda, Viajes, Mascotas, etc).
 - banco: If the document shows a bank logo, entity name, or payment platform, extract its name.
+- medioPago: The payment instrument of the document, ONLY one of: "credito" (credit card statement or purchase), "debito" (debit card / PSE / checking or savings account), "transferencia" (bank transfer), "efectivo" (cash receipt). Use null if you cannot tell.
 
 When the document is a CREDIT CARD or BANK STATEMENT:
 * Extract individual purchase/charge line items as transactions (with their date, description and amount).
@@ -642,7 +643,8 @@ Return ONLY a JSON array of objects with this structure (example):
     "monto": "2.378.260",
     "nombre": "name/description",
     "categoria": "category name",
-    "banco": "bank or platform name"
+    "banco": "bank or platform name",
+    "medioPago": "credito | debito | transferencia | efectivo | null"
   }
 ]
 If a value cannot be found, return null for that field.
