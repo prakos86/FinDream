@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Transaccion, Categoria } from '../types';
 import { apiFetch } from '../apiClient';
+import { inferirFormaPago } from '../importacion';
 
 interface UseGoogleSheetsOptions {
   categorias: Categoria[];
@@ -91,12 +92,10 @@ export function useGoogleSheets({
           if (matchedCat) cat = matchedCat.nombre;
         }
         
-        let forma = getMergedPaymentMethods()[0];
-        if (parsedData.banco) {
-          const pms = getMergedPaymentMethods();
-          let matchedPm = pms.find(pm => pm.toLowerCase().includes(parsedData.banco.toLowerCase()) || parsedData.banco.toLowerCase().includes(pm.toLowerCase()));
-          if (matchedPm) forma = matchedPm;
-        }
+        const forma = inferirFormaPago(
+          { medioPago: parsedData.medioPago, banco: parsedData.banco, origen: 'extracto' },
+          getMergedPaymentMethods()
+        );
         
         const tx: Transaccion = {
           id: Math.random().toString(36).substring(2, 9),

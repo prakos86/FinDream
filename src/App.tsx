@@ -63,7 +63,8 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
-import { extractPdfText, normalizarMonto, spreadsheetToCsv } from './documentParsing';
+import { extractPdfText, normalizarMonto, spreadsheetToCsv, monedaDePais } from './documentParsing';
+import { deduplicarLote, separarDuplicados, inferirFormaPago, formaPagoMasFrecuente } from './importacion';
 
 // Se re-exportan para no romper importaciones existentes.
 export { extractPdfText, normalizarMonto };
@@ -1533,7 +1534,9 @@ export default function App() {
     isOpen: boolean;
     title: string;
     message: string;
-    onConfirm: () => void;
+    onConfirm: (seleccion?: string) => void;
+    // Selector opcional dentro del diálogo (p. ej. forma de pago al importar)
+    select?: { label: string; options: string[]; value: string };
   }>({
     isOpen: false,
     title: '',
@@ -1559,13 +1562,19 @@ export default function App() {
     message: '',
   });
 
-  const requestConfirmation = (title: string, message: string, onConfirm: () => void) => {
+  const requestConfirmation = (
+    title: string,
+    message: string,
+    onConfirm: (seleccion?: string) => void,
+    select?: { label: string; options: string[]; value: string }
+  ) => {
     setConfirmDialog({
       isOpen: true,
       title,
       message,
-      onConfirm: () => {
-        onConfirm();
+      select,
+      onConfirm: (seleccion?: string) => {
+        onConfirm(seleccion);
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
       }
     });
@@ -1920,17 +1929,15 @@ export default function App() {
             }
           }
           
-          let forma = getMergedPaymentMethods()[0];
-          if (data.banco) {
-            const pms = getMergedPaymentMethods();
-            let matchedPm = pms.find(pm => pm.toLowerCase().includes(data.banco.toLowerCase()) || data.banco.toLowerCase().includes(pm.toLowerCase()));
-            if (matchedPm) forma = matchedPm;
-          }
+          const forma = inferirFormaPago(
+            { medioPago: data.medioPago, banco: data.banco, origen: 'recibo' },
+            getMergedPaymentMethods()
+          );
           
           const tx: Transaccion = {
             id: Math.random().toString(36).substring(2, 9),
             tipo: data.tipo === 'Ingreso' ? 'Ingreso' : 'Gasto',
-            monto: Math.abs(normalizarMonto(data.monto)) || 0,
+            monto: Math.abs(normalizarMonto(data.monto, monedaDePais(effectiveCountry))) || 0,
             categoria: cat,
             fecha: normalizarFecha(data.fecha || ''),
             descripcion: data.descripcion || `Transacción en ${cat}`,
@@ -1961,6 +1968,8 @@ export default function App() {
         let fileBase64 = '';
         let mimeType = file.type;
         let textContent = '';
+        // PDF / Excel / CSV = extracto; foto = recibo (define el medio de pago por defecto)
+        const esExtracto = /\.(pdf|xlsx|xls|csv)$/i.test(file.name) || file.type === 'application/pdf' || file.type === 'text/csv';
 
         if (file.name.endsWith('.xlsx') || file.name.endsWith('.xls')) {
           textContent = await spreadsheetToCsv(await file.arrayBuffer());
@@ -2041,17 +2050,15 @@ export default function App() {
             }
           }
           
-          let forma = getMergedPaymentMethods()[0];
-          if (data.banco) {
-            const pms = getMergedPaymentMethods();
-            let matchedPm = pms.find(pm => pm.toLowerCase().includes(data.banco.toLowerCase()) || data.banco.toLowerCase().includes(pm.toLowerCase()));
-            if (matchedPm) forma = matchedPm;
-          }
+          const forma = inferirFormaPago(
+            { medioPago: data.medioPago, banco: data.banco, origen: esExtracto ? 'extracto' : 'recibo' },
+            getMergedPaymentMethods()
+          );
           
           const tx: Transaccion = {
             id: Math.random().toString(36).substring(2, 9),
             tipo: 'Gasto', // Safest logic for uploaded receipts
-            monto: normalizarMonto(data.monto) || 0,
+            monto: normalizarMonto(data.monto, monedaDePais(effectiveCountry)) || 0,
             categoria: cat,
             fecha: normalizarFecha(data.fecha || ''),
             descripcion: data.nombre || `Gasto en ${cat}`,
@@ -2090,56 +2097,35 @@ export default function App() {
 
     setIsAddingOpen(false);
 
+    // Se detectan los repetidos ANTES de preguntar, para avisarlo en el mismo diálogo.
+    // (Misma fecha + mismo monto + descripción parecida; ver src/importacion.ts)
+    const lote = deduplicarLote(allNewTxList);
+    const { nuevos: nuevosPrevios, duplicados: dupsPrevios } = separarDuplicados(lote, transacciones);
+    const metodosPago = getMergedPaymentMethods();
+    const formaPagoSugerida = formaPagoMasFrecuente(
+      lote.map(t => t.formaPago || metodosPago[0]),
+      metodosPago[0]
+    );
+    const totalLote = lote.reduce((sum, t) => sum + t.monto, 0).toLocaleString();
+    const avisoDup = dupsPrevios.length > 0
+      ? (selectedLanguage === 'ES'
+          ? ` ${dupsPrevios.length === 1 ? '1 parece estar repetido' : `${dupsPrevios.length} parecen estar repetidos`} (ya lo tienes registrado); después te pregunto qué hacer.`
+          : ` ${dupsPrevios.length} look like duplicates (already recorded); I'll ask what to do next.`)
+      : '';
+
     requestConfirmation(
       selectedLanguage === 'ES' ? 'Confirmar importación' : 'Confirm Import',
       selectedLanguage === 'ES'
-        ? `Se encontraron ${allNewTxList.length} movimientos por un total de $${allNewTxList.reduce((sum, t) => sum + t.monto, 0).toLocaleString()}. ¿Deseas agregarlos?`
-        : `Found ${allNewTxList.length} transactions totaling $${allNewTxList.reduce((sum, t) => sum + t.monto, 0).toLocaleString()}. Do you want to add them?`,
-      async () => {
-        // Normaliza texto: minusculas, sin tildes, sin espacios extra
-        const normalizar = (s: string) =>
-          (s || '')
-            .toLowerCase()
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .replace(/\s+/g, ' ')
-            .trim();
-
-        // Diferencia en dias entre dos fechas
-        // (acepta Date, timestamp o string ISO)
-        const difDias = (a: any, b: any) => {
-          const fa = new Date(a).getTime();
-          const fb = new Date(b).getTime();
-          if (isNaN(fa) || isNaN(fb)) return Infinity;
-          return Math.abs(fa - fb) / 86400000; // ms por dia
-        };
-
-        // --- NUEVO: deduplicar DENTRO de la tanda entrante ---
-        // Evita que el mismo gasto repetido en varias fotos/videos
-        // se guarde dos veces (esDup solo mira contra lo ya guardado).
-        const dedupInterno = (lista: Transaccion[]): Transaccion[] => {
-          const unicos: Transaccion[] = [];
-          for (const nt of lista) {
-            const yaEsta = unicos.some(u =>
-              u.monto === nt.monto &&
-              normalizar(u.descripcion) === normalizar(nt.descripcion) &&
-              difDias(u.fecha, nt.fecha) === 0
-            );
-            if (!yaEsta) unicos.push(nt);
-          }
-          return unicos;
-        };
-        allNewTxList = dedupInterno(allNewTxList);
-        // --- FIN NUEVO ---
-
-        const esDup = (nt: Transaccion) =>
-          transacciones.some(tx =>
-            tx.monto === nt.monto &&
-            normalizar(tx.descripcion) === normalizar(nt.descripcion) &&
-            difDias(tx.fecha, nt.fecha) <= 2
-          );
-        const dups = allNewTxList.filter(esDup);
-        let nuevos = allNewTxList.filter(nt => !esDup(nt));
+        ? `Se encontraron ${lote.length} movimientos por un total de $${totalLote}.${avisoDup} ¿Deseas agregarlos?`
+        : `Found ${lote.length} transactions totaling $${totalLote}.${avisoDup} Do you want to add them?`,
+      async (formaPagoElegida?: string) => {
+        // Forma de pago: la inferida por movimiento, salvo que el usuario haya elegido otra en el diálogo
+        const aplicarForma = (lista: Transaccion[]) =>
+          formaPagoElegida && formaPagoElegida !== formaPagoSugerida
+            ? lista.map(t => ({ ...t, formaPago: formaPagoElegida }))
+            : lista;
+        const dups = aplicarForma(dupsPrevios);
+        let nuevos = aplicarForma(nuevosPrevios);
 
         // GUARDAR INMEDIATAMENTE sin esperar al revisor
         if (nuevos.length === 0 && dups.length > 0) {
@@ -2212,6 +2198,11 @@ export default function App() {
           }).catch(() => {});
         }
         // --- Fin revisor semantico batch ---
+      },
+      {
+        label: selectedLanguage === 'ES' ? 'Forma de pago' : 'Payment method',
+        options: metodosPago,
+        value: formaPagoSugerida,
       }
     );
     e.target.value = '';
@@ -6514,6 +6505,23 @@ export default function App() {
                   <p className="text-xs text-gray-500 mt-2 leading-relaxed">
                     {confirmDialog.message}
                   </p>
+                  {confirmDialog.select && (
+                    <label className="block mt-3 text-left">
+                      <span className="text-[11px] font-semibold text-gray-500">{confirmDialog.select.label}</span>
+                      <select
+                        value={confirmDialog.select.value}
+                        onChange={(e) => {
+                          const value = e.target.value;
+                          setConfirmDialog(prev => prev.select ? { ...prev, select: { ...prev.select, value } } : prev);
+                        }}
+                        className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                      >
+                        {confirmDialog.select.options.map(o => (
+                          <option key={o} value={o}>{o}</option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
 
                 {/* Segmented iOS actions */}
@@ -6527,7 +6535,7 @@ export default function App() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { handleTap(); confirmDialog.onConfirm(); }}
+                    onClick={() => { handleTap(); confirmDialog.onConfirm(confirmDialog.select?.value); }}
                     className="py-3 px-4 text-sm font-bold text-rose-600 hover:bg-rose-50 active:bg-rose-100 transition-colors cursor-pointer"
                   >
                     Confirmar

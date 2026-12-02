@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import * as XLSX from 'xlsx';
-import { extractPdfText, normalizarMonto, spreadsheetToCsv } from '../../src/documentParsing';
+import { extractPdfText, normalizarMonto, monedaDePais, spreadsheetToCsv } from '../../src/documentParsing';
 import { makePdf } from '../helpers/makePdf';
 
 const toFile = (bytes: Uint8Array, name: string, type: string) =>
@@ -96,5 +96,81 @@ describe('normalizarMonto', () => {
   it('convierte valores no string a string', () => {
     expect(normalizarMonto(true as any)).toBeNaN();
     expect(normalizarMonto(['1.500'] as any)).toBe(1500);
+  });
+});
+
+describe('normalizarMonto según la moneda activa', () => {
+  // Regla: COP/CLP no usan centavos, así que un único separador seguido de exactamente
+  // 3 dígitos es de miles. En otras monedas (USD) el punto es decimal.
+  it.each([
+    ['COP', '1.234', 1234],
+    ['COP', '1,234', 1234],
+    ['CLP', '1.234', 1234],
+    ['CLP', '1,234', 1234],
+    ['COP', '12.345', 12345],
+    ['COP', '1.234.567', 1234567],
+    ['COP', '1,234,567', 1234567],
+    ['COP', '45,5', 46], // otra cantidad de dígitos = decimal, se redondea
+    ['COP', '1.234,56', 1235], // decimales explícitos: el último separador manda
+    ['COP', '1,234.56', 1235],
+    ['CLP', '1.234,56', 1235],
+  ])('%s: %j -> %j', (moneda, entrada, esperado) => {
+    expect(normalizarMonto(entrada, moneda)).toBe(esperado);
+  });
+
+  it.each([
+    ['1.234', 1.23], // el punto es decimal en USD
+    ['1,234', 1234], // coma + 3 dígitos = miles (formato en-US)
+    ['1,234.56', 1234.56],
+    ['1.234,56', 1234.56],
+    ['12.5', 12.5],
+    ['45,5', 45.5],
+    ['1,234,567.89', 1234567.89],
+    ['$ 19.99', 19.99],
+    ['(19.99)', -19.99],
+  ])('USD: %j -> %j', (entrada, esperado) => {
+    expect(normalizarMonto(entrada, 'USD')).toBe(esperado);
+  });
+
+  it('USD conserva centavos en números y redondea a 2 decimales', () => {
+    expect(normalizarMonto(12.345, 'USD')).toBe(12.35);
+    expect(normalizarMonto(12.349, 'COP')).toBe(12);
+  });
+
+  it('sin moneda se comporta como COP (compatibilidad)', () => {
+    expect(normalizarMonto('1.234')).toBe(1234);
+    expect(normalizarMonto('1,234')).toBe(1234);
+  });
+
+  it('acepta la moneda como string o dentro de opciones, sin importar mayúsculas', () => {
+    expect(normalizarMonto('1.234', 'usd')).toBe(1.23);
+    expect(normalizarMonto('1.234', { moneda: 'USD' })).toBe(1.23);
+  });
+
+  it('monedaDePais: CL -> CLP; CO y el resto -> COP', () => {
+    expect(monedaDePais('CL')).toBe('CLP');
+    expect(monedaDePais('CO')).toBe('COP');
+    expect(monedaDePais(undefined)).toBe('COP');
+  });
+
+  describe('multiplicadores (chat)', () => {
+    const op = { moneda: 'COP', multiplicadores: true };
+    it.each([
+      ['50k', 50000],
+      ['50 mil', 50000],
+      ['1.5 M', 1500000],
+      ['2 millones', 2000000],
+      ['1,5 millones', 1500000],
+      ['3MM', 3000000],
+      ['120.000', 120000],
+      ['1.234', 1234],
+      ['-20k', -20000],
+    ])('%j -> %j', (entrada, esperado) => {
+      expect(normalizarMonto(entrada, op)).toBe(esperado);
+    });
+
+    it('sin la opción, los sufijos se ignoran', () => {
+      expect(normalizarMonto('50k')).toBe(50);
+    });
   });
 });

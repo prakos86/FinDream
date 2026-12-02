@@ -2,12 +2,9 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paperclip, Copy, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurrente } from '../types';
-import * as pdfjsLib from 'pdfjs-dist';
 import { apiFetch } from '../apiClient';
-import { spreadsheetToCsv } from '../documentParsing';
-
-pdfjsLib.GlobalWorkerOptions.workerSrc =
-  `https://cdn.jsdelivr.net/npm/pdfjs-dist@${pdfjsLib.version}/build/pdf.worker.min.mjs`;
+// pdfjs-dist se carga bajo demanda (import dinámico) dentro de extractPdfText, en documentParsing.ts
+import { spreadsheetToCsv, normalizarMonto, monedaDePais } from '../documentParsing';
 
 interface ChatPanelProps {
   selectedLanguage: string;
@@ -70,6 +67,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
   saveCategorias,
   filtroSeleccionado
 }) => {
+  // Montos escritos en el chat: moneda del país activo y sufijos "k", "mil", "M"
+  const montoOpts = { moneda: monedaDePais(selectedCountry), multiplicadores: true };
   const [chatInput, setChatInput] = useState('');
   const [pendingActions, setPendingActions] = useState<any[] | null>(null);
   const [isAIProcessing, setIsAIProcessing] = useState(false);
@@ -253,65 +252,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
       transacciones.length, "productos=",
       (userProfile.productos || []).length, "suenos=", suenos.length);
 
-    const normalizarMontoLocal = (valor: any): number => {
-      if (valor === null || valor === undefined) return NaN;
-      if (typeof valor === "number") {
-        if (!isFinite(valor)) return NaN;
-        return Math.round(valor);
-      }
-      if (typeof valor !== "string") {
-        valor = String(valor);
-      }
-      let raw = valor.trim();
-      if (!raw) return NaN;
-      const lowercase = raw.toLowerCase();
-
-      let multiplier = 1;
-      if (lowercase.includes('mill') || lowercase.includes('mm') || (lowercase.includes('m') && !lowercase.includes('mil'))) {
-        multiplier = 1000000;
-      } else if (lowercase.includes('k') || lowercase.includes('mil')) {
-        multiplier = 1000;
-      }
-
-      const esNegativo = /^\(.*\)$/.test(raw) || /^-/.test(raw);
-      let s = raw.replace(/[^0-9.,]/g, "");
-      if (!s) return NaN;
-      if (s.includes(".") && s.includes(",")) {
-        if (s.lastIndexOf(",") > s.lastIndexOf(".")) {
-          s = s.replace(/\./g, "").replace(",", ".");
-        } else {
-          s = s.replace(/,/g, "");
-        }
-      } else if (s.includes(".")) {
-        const parts = s.split(".");
-        if (multiplier > 1) {
-          // keep dot as decimal separator
-        } else if (parts.length > 2) {
-          s = s.replace(/\./g, "");
-        } else if (parts[parts.length - 1].length === 3) {
-          s = s.replace(/\./g, "");
-        }
-      } else if (s.includes(",")) {
-        const parts = s.split(",");
-        if (multiplier > 1) {
-          s = s.replace(",", ".");
-        } else if (parts.length > 2) {
-          s = s.replace(/,/g, "");
-        } else if (parts[parts.length - 1].length === 3) {
-          s = s.replace(/,/g, "");
-        } else {
-          s = s.replace(",", ".");
-        }
-      }
-      let n = parseFloat(s);
-      if (isNaN(n)) {
-        const soloDigitos = raw.replace(/\D/g, "");
-        if (soloDigitos) n = parseInt(soloDigitos, 10);
-      }
-      if (isNaN(n)) return NaN;
-      return esNegativo ? -Math.round(n * multiplier) : Math.round(n * multiplier);
-    };
-
     let currentTxList = [...transacciones];
     let currentProfile = { ...userProfile };
     let currentSuenos = [...suenos];
@@ -359,7 +299,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         }
 
         // Siempre guardar montos positivos absolutos en transacciones directas
-        const finalMonto = Math.abs(normalizarMontoLocal(p.monto)) || 0;
+        const finalMonto = Math.abs(normalizarMonto(p.monto, montoOpts)) || 0;
 
         const tx: Transaccion = {
           id: Math.random().toString(36).substring(2, 9),
@@ -389,7 +329,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             String(t.id).trim() === idToEdit ? {
               ...t,
               ...(p.tipo && { tipo: p.tipo }),
-              ...(p.monto !== undefined && { monto: normalizarMontoLocal(p.monto) || t.monto }),
+              ...(p.monto !== undefined && { monto: normalizarMonto(p.monto, montoOpts) || t.monto }),
               ...(p.categoria && { categoria: p.categoria }),
               ...(p.descripcion && { descripcion: p.descripcion }),
             } : t
@@ -788,66 +728,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         window.speechSynthesis.speak(utterance);
       }
 
-      const normalizarMontoLocal = (valor: any): number => {
-        if (valor === null || valor === undefined) return NaN;
-        if (typeof valor === "number") {
-          if (!isFinite(valor)) return NaN;
-          return Math.round(valor);
-        }
-        if (typeof valor !== "string") {
-          valor = String(valor);
-        }
-        let raw = valor.trim();
-        if (!raw) return NaN;
-        const lowercase = raw.toLowerCase();
-
-        // Detect multipliers: MM (millones), M (millon/millones/million/millions), K/mil (thousands)
-        let multiplier = 1;
-        if (lowercase.includes('mill') || lowercase.includes('mm') || (lowercase.includes('m') && !lowercase.includes('mil'))) {
-          multiplier = 1000000;
-        } else if (lowercase.includes('k') || lowercase.includes('mil')) {
-          multiplier = 1000;
-        }
-
-        const esNegativo = /^\(.*\)$/.test(raw) || /^-/.test(raw);
-        let s = raw.replace(/[^0-9.,]/g, "");
-        if (!s) return NaN;
-        if (s.includes(".") && s.includes(",")) {
-          if (s.lastIndexOf(",") > s.lastIndexOf(".")) {
-            s = s.replace(/\./g, "").replace(",", ".");
-          } else {
-            s = s.replace(/,/g, "");
-          }
-        } else if (s.includes(".")) {
-          const parts = s.split(".");
-          if (multiplier > 1) {
-            // keep dot as decimal separator
-          } else if (parts.length > 2) {
-            s = s.replace(/\./g, "");
-          } else if (parts[parts.length - 1].length === 3) {
-            s = s.replace(/\./g, "");
-          }
-        } else if (s.includes(",")) {
-          const parts = s.split(",");
-          if (multiplier > 1) {
-            s = s.replace(",", ".");
-          } else if (parts.length > 2) {
-            s = s.replace(/,/g, "");
-          } else if (parts[parts.length - 1].length === 3) {
-            s = s.replace(/,/g, "");
-          } else {
-            s = s.replace(",", ".");
-          }
-        }
-        let n = parseFloat(s);
-        if (isNaN(n)) {
-          const soloDigitos = raw.replace(/\D/g, "");
-          if (soloDigitos) n = parseInt(soloDigitos, 10);
-        }
-        if (isNaN(n)) return NaN;
-        return esNegativo ? -Math.round(n * multiplier) : Math.round(n * multiplier);
-      };
-
       const destructiveTypes = [
         "deleteTransaction", "editTransaction",
         "deleteProduct", "editProduct",
@@ -900,7 +780,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
       safeActions.forEach(action => {
         if (action.type === 'addTransaction' && action.payload) {
           const p = action.payload;
-          const numericMonto = normalizarMontoLocal(p.monto) || 0;
+          const numericMonto = normalizarMonto(p.monto, montoOpts) || 0;
           const targetFecha = p.fecha || new Date().toISOString().split('T')[0];
           const targetDesc = p.descripcion || 'Acción desde Prako AI';
           const targetCat = p.categoria || (p.tipo === 'Ingreso' ? 'Salario' : 'Otros');
