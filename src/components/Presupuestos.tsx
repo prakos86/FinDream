@@ -282,6 +282,8 @@ interface ToastsProps {
   hideBalances: boolean;
   traducirCategoria: (nombre: string) => string;
   onCerrar: (id: string) => void;
+  /** Si es true, no se posiciona solo: va apilado bajo el aviso global. */
+  embebido?: boolean;
 }
 
 const SEGUNDOS_VISIBLE = 12;
@@ -319,15 +321,19 @@ const ToastItem: React.FC<{ alerta: AlertaPresupuesto & { id: string }; idioma: 
 };
 
 /** Avisos emergentes de presupuesto (se cierran solos a los 12 s o con la X). */
-export const ToastsPresupuesto: React.FC<ToastsProps> = ({ alertas, idioma, hideBalances, traducirCategoria, onCerrar }) => {
+export const ToastsPresupuesto: React.FC<ToastsProps> = ({ alertas, idioma, hideBalances, traducirCategoria, onCerrar, embebido }) => {
   if (alertas.length === 0) return null;
+  const lista = (
+    <div className="w-full max-w-sm space-y-2">
+      {alertas.map(a => (
+        <ToastItem key={a.id} alerta={a} idioma={idioma} hideBalances={hideBalances} traducirCategoria={traducirCategoria} onCerrar={onCerrar} />
+      ))}
+    </div>
+  );
+  if (embebido) return lista;
   return (
     <div className="absolute top-3 inset-x-0 z-[10000] flex flex-col items-center gap-2 px-4 pointer-events-none">
-      <div className="w-full max-w-sm space-y-2">
-        {alertas.map(a => (
-          <ToastItem key={a.id} alerta={a} idioma={idioma} hideBalances={hideBalances} traducirCategoria={traducirCategoria} onCerrar={onCerrar} />
-        ))}
-      </div>
+      {lista}
     </div>
   );
 };
