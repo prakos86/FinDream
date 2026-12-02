@@ -4,6 +4,14 @@ import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
 import { GoogleGenAI, Type } from "@google/genai";
 import { guardRequest } from "./api/_lib/security.js";
+import {
+  CHAT_SERVER_TIMEOUT_MS,
+  MENSAJE_TIMEOUT_PRAKO,
+  conTimeout,
+  esErrorTimeout,
+  recortarContextoChat,
+  recortarHistorialChat,
+} from "./api/_lib/chatTimeout.js";
 
 dotenv.config();
 
@@ -106,10 +114,12 @@ async function startServer() {
   // API Route for AI Chatbot Insights - Rate-limited to 60 requests per 10 minutes per IP
   app.post("/api/gemini/chat", customRateLimiter(60, 10 * 60 * 1000), requireFirebaseAuth("chat", 60), async (req, res) => {
     try {
-      const { message, history, context } = req.body;
+      const { message, history: rawHistory, context: rawContext } = req.body;
       if (!message) {
         return res.status(400).json({ error: "Message is required" });
       }
+      const history = recortarHistorialChat(rawHistory);
+      const context = recortarContextoChat(rawContext);
 
       // Secure data sanitization
       const cleanMessage = sanitizeInputVal(message);
@@ -270,10 +280,12 @@ pidiendo al usuario que sea mas especifico.`;
       
       const contents = [...(history || []), { role: "user", parts: [{ text: cleanMessage }] }];
 
-      const response = await ai.models.generateContent({
+      const response: { text?: string } = await conTimeout(
+        (signal) => ai.models.generateContent({
         model: "gemini-3.5-flash",
         contents,
         config: {
+          abortSignal: signal,
           systemInstruction: sysInstruction,
           responseMimeType: "application/json",
           responseSchema: {
@@ -317,7 +329,9 @@ pidiendo al usuario que sea mas especifico.`;
             required: ["text"]
           }
         }
-      });
+      }),
+        CHAT_SERVER_TIMEOUT_MS
+      );
 
       let responseText = response.text || "{}";
       try {
@@ -429,6 +443,9 @@ pidiendo al usuario que sea mas especifico.`;
       return res.json({ text: responseText });
     } catch (error: any) {
       console.error("Gemini AI Insights Error:", error);
+      if (esErrorTimeout(error)) {
+        return res.status(504).json({ error: MENSAJE_TIMEOUT_PRAKO, code: 'timeout' });
+      }
       return res.status(500).json({ error: error.message || "Failed to process chat response from Gemini" });
     }
   });
