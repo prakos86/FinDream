@@ -9,6 +9,7 @@ import {
   calcularGMF,
   calcularGMFConCuentaExenta,
   estimarGMFDeMovimientos,
+  aplicarEntradaCalculadoraCOP,
   gmfTopeExentoCOP,
 } from '../impuestos';
 
@@ -26,10 +27,10 @@ const cop = (n: number) =>
 export const Gmf4x1000: React.FC<Gmf4x1000Props> = ({ transaccionesPeriodo, periodoLabel, hideBalances }) => {
   const [abierto, setAbierto] = useState(false);
   const [montoTexto, setMontoTexto] = useState('');
+  const [monto, setMonto] = useState(0);
   const [cuentaExenta, setCuentaExenta] = useState(false);
 
   const { base, gmf } = estimarGMFDeMovimientos(transaccionesPeriodo);
-  const monto = Number(montoTexto) || 0;
   const gmfCalculadora = calcularGMF(monto);
   const gmfPeriodoExenta = calcularGMFConCuentaExenta(base);
   const topeExento = gmfTopeExentoCOP();
@@ -85,10 +86,15 @@ export const Gmf4x1000: React.FC<Gmf4x1000Props> = ({ transaccionesPeriodo, peri
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-black text-sm">$</span>
               <input
                 type="text"
-                inputMode="numeric"
+                inputMode="decimal"
                 placeholder="0"
                 value={montoTexto}
-                onChange={e => setMontoTexto(e.target.value.replace(/[^0-9]/g, ''))}
+                autoComplete="off"
+                onChange={e => {
+                  const r = aplicarEntradaCalculadoraCOP(e.target.value, montoTexto);
+                  setMonto(r.monto);
+                  setMontoTexto(r.texto);
+                }}
                 className="w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 focus:border-amber-500 rounded-xl outline-none font-extrabold text-slate-800 text-sm"
               />
             </div>

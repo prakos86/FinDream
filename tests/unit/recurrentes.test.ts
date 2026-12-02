@@ -2,10 +2,12 @@ import { describe, it, expect } from 'vitest';
 import type { GastoRecurrente } from '../../src/types';
 import {
   DIAS_QUINCENA_DEFECTO,
+  alternarDiaPago,
   coincideDiaPago,
   crearTransaccionRecurrente,
   debeRegistrarseHoy,
   diaEfectivoEnMes,
+  diasPagoUnicos,
   factorMensual,
   fechaLocalISO,
   proximaFechaPago,
@@ -146,11 +148,33 @@ describe('crearTransaccionRecurrente', () => {
 });
 
 describe('totales mensuales', () => {
-  it('factor mensual por frecuencia', () => {
+  it('factor mensual por frecuencia (sin días: valor típico)', () => {
     expect(factorMensual('Quincenal')).toBe(2);
     expect(factorMensual('Mensual')).toBe(1);
     expect(factorMensual('Bimestral')).toBe(0.5);
     expect(factorMensual('Semanal')).toBe(4.33);
+  });
+
+  it('quincenal e mensual: el total es monto × días elegidos', () => {
+    expect(factorMensual('Quincenal', [15, 30])).toBe(2);
+    expect(factorMensual('Quincenal', [30])).toBe(1);
+    expect(factorMensual('Quincenal', [15])).toBe(1);
+    expect(factorMensual('Quincenal', [5, 15, 30])).toBe(3);
+    expect(factorMensual('Quincenal', [15, 15, 30])).toBe(2); // días repetidos
+    expect(factorMensual('Mensual', [5])).toBe(1);
+    expect(factorMensual('Mensual', [5, 20])).toBe(2);
+  });
+
+  it('un sueldo quincenal de 2.000.000 con solo el día 30 suma 2.000.000 al mes, no 4.000.000', () => {
+    const unDia = { ...sueldo, monto: 2_000_000, diasPago: [30] };
+    expect(totalMensualRecurrentes([unDia], 'Ingreso', 'COP')).toBe(2_000_000);
+    expect(totalMensualRecurrentes([{ ...unDia, diasPago: [15, 30] }], 'Ingreso', 'COP')).toBe(4_000_000);
+  });
+
+  it('lo mismo aplica a un gasto quincenal', () => {
+    const gasto = { ...base, frecuencia: 'Quincenal' as const, monto: 2_000_000, diasPago: [30] };
+    expect(totalMensualRecurrentes([gasto], 'Gasto', 'COP')).toBe(2_000_000);
+    expect(totalMensualRecurrentes([{ ...gasto, diasPago: [15, 30] }], 'Gasto', 'COP')).toBe(4_000_000);
   });
 
   it('separa gastos e ingresos y respeta país y estado', () => {
@@ -158,6 +182,25 @@ describe('totales mensuales', () => {
     expect(totalMensualRecurrentes(lista, 'Ingreso', 'COP')).toBe(6000000); // 3.000.000 x 2 quincenas
     expect(totalMensualRecurrentes(lista, 'Gasto', 'COP')).toBe(800000);
     expect(totalMensualRecurrentes(lista, 'Ingreso', 'CLP')).toBe(6000000);
+  });
+});
+
+describe('alternarDiaPago', () => {
+  it('quita uno de los dos días preseleccionados (15 y 30)', () => {
+    expect(alternarDiaPago([15, 30], 15)).toEqual([30]);
+    expect(alternarDiaPago([15, 30], 30)).toEqual([15]);
+  });
+
+  it('no deja la lista vacía: el último día no se puede quitar', () => {
+    expect(alternarDiaPago([30], 30)).toEqual([30]);
+    expect(alternarDiaPago([15], 15)).toEqual([15]);
+  });
+
+  it('agrega un día y lo deja ordenado; ignora días inválidos', () => {
+    expect(alternarDiaPago([15], 30)).toEqual([15, 30]);
+    expect(alternarDiaPago([30], 5)).toEqual([5, 30]);
+    expect(alternarDiaPago([15, 30], 0)).toEqual([15, 30]);
+    expect(diasPagoUnicos([30, 15, 15, 99])).toEqual([15, 30]);
   });
 });
 

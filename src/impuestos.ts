@@ -1,3 +1,5 @@
+import { normalizarMonto } from './documentParsing';
+
 /**
  * Constantes y cálculos fiscales de Colombia (GMF / "4x1000").
  *
@@ -63,4 +65,60 @@ export const estimarGMFDeMovimientos = (movs: MovimientoMinimo[]) => {
     .filter(m => m.tipo === 'Gasto' && esSalidaGravadaGMF(m.formaPago))
     .reduce((s, m) => s + Math.abs(m.monto || 0), 0);
   return { base, gmf: calcularGMF(base) };
+};
+
+/** Formato es-CO sin decimales: 1000000 → "1.000.000". */
+export const formatearMontoCalculadoraCOP = (monto: number): string => {
+  if (!Number.isFinite(monto) || monto <= 0) return '';
+  return Math.round(monto).toLocaleString('es-CO', { maximumFractionDigits: 0 });
+};
+
+/**
+ * Interpreta un monto en pesos colombianos para la calculadora 4x1000.
+ * Usa normalizarMonto (COP: el punto es miles, no decimal). Vacío o inválido → 0.
+ */
+export const parsearMontoCalculadoraCOP = (valor: string): number => {
+  if (!valor || !String(valor).trim()) return 0;
+  const n = normalizarMonto(valor, 'COP');
+  if (!Number.isFinite(n) || n <= 0) return 0;
+  return Math.round(n);
+};
+
+const pareceMontoCompletoCOP = (texto: string): boolean => {
+  const t = texto.trim();
+  if (!t) return false;
+  return /\d/.test(t) && /[$.,\s]/.test(t);
+};
+
+/**
+ * Actualiza el campo de la calculadora a partir de lo que el usuario escribió o pegó.
+ *
+ * - Vaciar el campo deja el monto en 0.
+ * - "1.000.000", "1000000" y "$ 1.000.000" valen lo mismo, y volver a parsear
+ *   el valor ya formateado no lo cambia (estable).
+ * - Si el campo ya muestra "1.000.000" y el usuario vuelve a escribir/pegar
+ *   un monto con puntos o "$" a continuación, se toma el texto nuevo (no se concatenan).
+ * - Al seguir tipeando dígito a dígito sobre un valor formateado ("1.000" + 0 → "1.0000")
+ *   se leen todos los dígitos, para no interpretar "1.0000" como 1,00.
+ */
+export const aplicarEntradaCalculadoraCOP = (
+  entradaNueva: string,
+  textoActual: string = ''
+): { monto: number; texto: string } => {
+  if (!entradaNueva || !entradaNueva.trim()) return { monto: 0, texto: '' };
+
+  let fuente = entradaNueva;
+  if (textoActual && entradaNueva.startsWith(textoActual)) {
+    const sufijo = entradaNueva.slice(textoActual.length);
+    if (pareceMontoCompletoCOP(sufijo)) {
+      fuente = sufijo;
+    } else if (sufijo) {
+      const digitos = entradaNueva.replace(/\D/g, '');
+      const monto = digitos ? parseInt(digitos, 10) : 0;
+      return { monto, texto: formatearMontoCalculadoraCOP(monto) };
+    }
+  }
+
+  const monto = parsearMontoCalculadoraCOP(fuente);
+  return { monto, texto: formatearMontoCalculadoraCOP(monto) };
 };

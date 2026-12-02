@@ -8,7 +8,10 @@ import {
   calcularGMFConCuentaExenta,
   esSalidaGravadaGMF,
   estimarGMFDeMovimientos,
+  aplicarEntradaCalculadoraCOP,
+  formatearMontoCalculadoraCOP,
   gmfTopeExentoCOP,
+  parsearMontoCalculadoraCOP,
 } from '../../src/impuestos';
 
 describe('constantes fiscales', () => {
@@ -79,5 +82,61 @@ describe('estimarGMFDeMovimientos', () => {
 
   it('lista vacía', () => {
     expect(estimarGMFDeMovimientos([])).toEqual({ base: 0, gmf: 0 });
+  });
+});
+
+describe('calculadora 4x1000: parseo y formato COP', () => {
+  it('entiende 1.000.000, 1000000 y $ 1.000.000 como un millón', () => {
+    for (const v of ['1.000.000', '1000000', '$ 1.000.000', '$1.000.000', '  1.000.000  ']) {
+      expect(parsearMontoCalculadoraCOP(v), v).toBe(1_000_000);
+    }
+  });
+
+  it('formatea con separador de miles es-CO y es estable al volver a parsear', () => {
+    const texto = formatearMontoCalculadoraCOP(1_000_000);
+    expect(texto).toBe('1.000.000');
+    expect(parsearMontoCalculadoraCOP(texto)).toBe(1_000_000);
+    expect(parsearMontoCalculadoraCOP(formatearMontoCalculadoraCOP(1_000_000))).toBe(1_000_000);
+  });
+
+  it('vacío, espacios o inválido dan 0', () => {
+    expect(parsearMontoCalculadoraCOP('')).toBe(0);
+    expect(parsearMontoCalculadoraCOP('   ')).toBe(0);
+    expect(aplicarEntradaCalculadoraCOP('')).toEqual({ monto: 0, texto: '' });
+    expect(aplicarEntradaCalculadoraCOP('   ', '1.000.000')).toEqual({ monto: 0, texto: '' });
+  });
+
+  it('pegar o escribir de cero 1.000.000 / 1000000 / $ 1.000.000 deja el campo formateado y el GMF en 4.000', () => {
+    for (const v of ['1.000.000', '1000000', '$ 1.000.000']) {
+      const r = aplicarEntradaCalculadoraCOP(v, '');
+      expect(r, v).toEqual({ monto: 1_000_000, texto: '1.000.000' });
+      expect(calcularGMF(r.monto), v).toBe(4_000);
+    }
+  });
+
+  it('volver a escribir 1.000.000 sobre el valor ya formateado no lo concatena ni lo malinterpreta', () => {
+    const primero = aplicarEntradaCalculadoraCOP('1.000.000', '');
+    expect(primero).toEqual({ monto: 1_000_000, texto: '1.000.000' });
+    // seleccionar todo y volver a pegar/escribir
+    expect(aplicarEntradaCalculadoraCOP('1.000.000', primero.texto)).toEqual({ monto: 1_000_000, texto: '1.000.000' });
+    expect(aplicarEntradaCalculadoraCOP('1000000', primero.texto)).toEqual({ monto: 1_000_000, texto: '1.000.000' });
+    expect(aplicarEntradaCalculadoraCOP('$ 1.000.000', primero.texto)).toEqual({ monto: 1_000_000, texto: '1.000.000' });
+    // escribir/pegar a continuación (sin borrar): no debe quedar 1.000.0001.000.000
+    expect(aplicarEntradaCalculadoraCOP('1.000.0001.000.000', primero.texto)).toEqual({ monto: 1_000_000, texto: '1.000.000' });
+    expect(aplicarEntradaCalculadoraCOP('1.000.000$ 1.000.000', primero.texto)).toEqual({ monto: 1_000_000, texto: '1.000.000' });
+  });
+
+  it('borrar y volver a escribir funciona', () => {
+    const a = aplicarEntradaCalculadoraCOP('1.000.000', '');
+    const b = aplicarEntradaCalculadoraCOP('', a.texto);
+    expect(b).toEqual({ monto: 0, texto: '' });
+    expect(aplicarEntradaCalculadoraCOP('1000000', b.texto)).toEqual({ monto: 1_000_000, texto: '1.000.000' });
+  });
+
+  it('seguir tipeando dígitos sobre un valor formateado no toma el punto como decimal', () => {
+    // "1.000" + "0" => "1.0000": no es 1,00 sino 10.000
+    const r = aplicarEntradaCalculadoraCOP('1.0000', '1.000');
+    expect(r).toEqual({ monto: 10_000, texto: '10.000' });
+    expect(aplicarEntradaCalculadoraCOP('1.000.0000', '1.000.000')).toEqual({ monto: 10_000_000, texto: '10.000.000' });
   });
 });

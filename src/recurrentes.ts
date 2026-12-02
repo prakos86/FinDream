@@ -63,13 +63,38 @@ export const crearTransaccionRecurrente = (g: GastoRecurrente, fechaISO: string)
   return tx;
 };
 
-/** Veces por mes que se repite una frecuencia (para normalizar a "mensual"). */
-export const factorMensual = (frecuencia: GastoRecurrente['frecuencia']): number => {
+/** Días de pago únicos y válidos (1–31), en orden. */
+export const diasPagoUnicos = (diasPago?: number[]): number[] =>
+  [...new Set((diasPago || []).filter(d => Number.isInteger(d) && d >= 1 && d <= 31))].sort((a, b) => a - b);
+
+/**
+ * Alterna un día en la lista de cobro/pago.
+ * Debe quedar al menos un día: si solo queda uno y se vuelve a tocar, no se quita.
+ */
+export const alternarDiaPago = (diasPago: number[] | undefined, dia: number): number[] => {
+  if (!Number.isInteger(dia) || dia < 1 || dia > 31) return diasPagoUnicos(diasPago);
+  const actual = diasPagoUnicos(diasPago);
+  if (actual.includes(dia)) {
+    if (actual.length === 1) return actual;
+    return actual.filter(d => d !== dia);
+  }
+  return [...actual, dia].sort((a, b) => a - b);
+};
+
+/**
+ * Veces por mes que se registra un recurrente (para normalizar el total mensual).
+ * En Mensual y Quincenal el factor es la cantidad de días elegidos: una quincena
+ * de $2.000.000 con solo el día 30 cuenta 1× ($2.000.000), no 2×.
+ * Si no hay días, se usa el valor típico de la frecuencia (quincenal = 2, mensual = 1).
+ * Semanal y bimestral siguen la frecuencia (no se basan en días del mes).
+ */
+export const factorMensual = (frecuencia: GastoRecurrente['frecuencia'], diasPago?: number[]): number => {
+  const dias = diasPagoUnicos(diasPago).length;
   switch (frecuencia) {
     case 'Semanal': return 4.33;
-    case 'Quincenal': return 2;
     case 'Bimestral': return 0.5;
-    default: return 1;
+    case 'Quincenal': return dias > 0 ? dias : 2;
+    default: return dias > 0 ? dias : 1;
   }
 };
 
@@ -81,7 +106,7 @@ export const totalMensualRecurrentes = (
 ): number =>
   lista
     .filter(g => g.activo && g.paisMoneda === moneda && tipoRecurrente(g) === tipo)
-    .reduce((sum, g) => sum + g.monto * factorMensual(g.frecuencia), 0);
+    .reduce((sum, g) => sum + g.monto * factorMensual(g.frecuencia, g.diasPago), 0);
 
 /** Día efectivo de pago en un mes: un día mayor al último del mes se recorta (30 → 28 en febrero). */
 export const diaEfectivoEnMes = (dia: number, anio: number, mes0: number): number =>

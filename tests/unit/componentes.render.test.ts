@@ -67,4 +67,14 @@ describe('componentes nuevos (render)', () => {
     expect(html).toMatch(/INGRESOS RECURRENTES \/ MES: \+\$\s?6\.000\.000/);
     expect(html).toMatch(/\$\s?900\.000/);
   });
+
+  it('un ingreso quincenal con un solo día suma el monto una vez, no dos', () => {
+    const unDia = { ...sueldo, monto: 2_000_000, diasPago: [30] };
+    const html = renderToStaticMarkup(h(GastosRecurrentes, {
+      gastosRecurrentes: [unDia], onSave: () => {}, todosLosGastos: [unDia],
+      transacciones: [], selectedLanguage: 'ES', effectiveCountry: 'CO',
+    }));
+    expect(html).toMatch(/INGRESOS RECURRENTES \/ MES: \+\$\s?2\.000\.000/);
+    expect(html).not.toMatch(/\+\$\s?4\.000\.000/);
+  });
 });

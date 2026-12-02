@@ -4,7 +4,7 @@ import {
   Plus, Edit2, Trash2, Calendar, Bell, Clock, Check, Pause, Play, X, Info, Tag, CreditCard, ChevronRight, AlertCircle
 } from 'lucide-react';
 import { GastoRecurrente, Transaccion, FrecuenciaRecurrente, TipoMovimiento } from '../types';
-import { DIAS_QUINCENA_DEFECTO, factorMensual, proximaFechaPago, tipoRecurrente } from '../recurrentes';
+import { DIAS_QUINCENA_DEFECTO, alternarDiaPago, factorMensual, proximaFechaPago, tipoRecurrente } from '../recurrentes';
 
 interface GastosRecurrentesProps {
   gastosRecurrentes: GastoRecurrente[]; // ya filtrados por pais
@@ -64,6 +64,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   });
 
   const [formMontoText, setFormMontoText] = useState('');
+  const [avisoDiaMinimo, setAvisoDiaMinimo] = useState(false);
 
   // Formateador de moneda
   const formatValue = (num: number) => {
@@ -78,7 +79,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   // Cálculos estadísticos
   const sumaMensual = (tipo: TipoMovimiento) => registradosEnPais().reduce((sum, g) => {
     if (!g.activo || tipoRecurrente(g) !== tipo) return sum;
-    return sum + (g.monto * factorMensual(g.frecuencia));
+    return sum + (g.monto * factorMensual(g.frecuencia, g.diasPago));
   }, 0);
   const totalComprometidoMensual = sumaMensual('Gasto');
   const totalIngresosMensual = sumaMensual('Ingreso');
@@ -118,6 +119,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
       avisoPrevio: false
     });
     setFormMontoText('');
+    setAvisoDiaMinimo(false);
     setShowForm(true);
   };
 
@@ -125,6 +127,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
     setEditando(g);
     setForm({ ...g, tipo: tipoRecurrente(g) });
     setFormMontoText(g.monto.toString());
+    setAvisoDiaMinimo(false);
     setShowForm(true);
   };
 
@@ -143,15 +146,18 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   };
 
   const handleToggleDay = (dayNum: number) => {
-    const currentDays = form.diasPago || [];
-    if (currentDays.includes(dayNum)) {
-      if (currentDays.length > 1) {
-        setForm({ ...form, diasPago: currentDays.filter(d => d !== dayNum) });
-      }
-    } else {
-      setForm({ ...form, diasPago: [...currentDays, dayNum].sort((a,b)=>a-b) });
+    const actual = form.diasPago || [];
+    const siguiente = alternarDiaPago(actual, dayNum);
+    if (actual.includes(dayNum) && siguiente.length === actual.length) {
+      setAvisoDiaMinimo(true);
+      return;
     }
+    setAvisoDiaMinimo(false);
+    setForm({ ...form, diasPago: siguiente });
   };
+
+  const vecesAlMes = factorMensual(form.frecuencia as FrecuenciaRecurrente || 'Mensual', form.diasPago);
+  const totalFormularioMensual = (parseFloat(formMontoText.replace(/[^0-9.]/g, '')) || 0) * vecesAlMes;
 
   const handleToggleNotification = (enabled: boolean) => {
     if (enabled && typeof Notification !== 'undefined') {
@@ -642,28 +648,41 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                   </label>
                   <p className="text-[9px] text-indigo-700 font-extrabold mb-2 uppercase leading-snug">
                     📌 {isES 
-                      ? 'Puedes elegir múltiples días (ej. 15 y 30 para quincena). Los días 29, 30 y 31 se registran el último día del mes si el mes es más corto.' 
-                      : 'You can select multiple days (e.g. 15 & 30 for biweekly). Days 29-31 fall on the last day of shorter months.'}
+                      ? 'Toca un día para quitarlo o agregarlo. Debe quedar al menos un día. En quincena, 15 y 30 vienen preseleccionados (puedes dejar solo uno). Los días 29, 30 y 31 se registran el último día del mes si el mes es más corto.' 
+                      : 'Tap a day to add or remove it. At least one day is required. For a biweekly salary, 15 and 30 start selected (you can leave just one). Days 29-31 fall on the last day of shorter months.'}
                   </p>
                   <div className="grid grid-cols-7 gap-1.5 p-2 bg-slate-100 rounded-2xl">
                     {Array.from({ length: 31 }, (_, i) => i + 1).map(day => {
                       const isSelected = (form.diasPago || []).includes(day);
+                      const esElUnico = isSelected && (form.diasPago || []).length === 1;
                       return (
                         <button
                           type="button"
                           key={`day-${day}`}
                           onClick={() => handleToggleDay(day)}
+                          title={esElUnico ? (isES ? 'Debe quedar al menos un día' : 'At least one day is required') : undefined}
+                          aria-pressed={isSelected}
                           className={`py-1.5 text-xs font-black rounded-lg transition cursor-pointer select-none ${
                             isSelected 
                               ? 'bg-teal-600 text-white shadow-xs scale-102 font-black' 
                               : 'bg-white hover:bg-slate-50 text-slate-700 font-semibold'
-                          }`}
+                          } ${esElUnico ? 'ring-2 ring-teal-300 ring-offset-1' : ''}`}
                         >
                           {day}
                         </button>
                       );
                     })}
                   </div>
+                  <p className="text-[10px] font-bold text-slate-600 mt-2">
+                    {isES
+                      ? `Se registrará ${vecesAlMes === 1 ? '1 vez' : `${vecesAlMes} veces`} al mes${totalFormularioMensual > 0 ? ` · total ${formatValue(totalFormularioMensual)}` : ''}`
+                      : `Recorded ${vecesAlMes === 1 ? 'once' : `${vecesAlMes} times`} a month${totalFormularioMensual > 0 ? ` · total ${formatValue(totalFormularioMensual)}` : ''}`}
+                  </p>
+                  {avisoDiaMinimo && (
+                    <p className="text-[10px] font-extrabold text-amber-700 mt-1">
+                      {isES ? 'Deja al menos un día seleccionado.' : 'Leave at least one day selected.'}
+                    </p>
+                  )}
                 </div>
 
                 {/* Toggles */}
