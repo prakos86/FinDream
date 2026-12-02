@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, startTransition } from 'react';
 import { UserProfile, Transaccion, Sueno, Categoria, Suscripcion, GastoRecurrente } from '../types';
 import { migrateLegacyEmailDoc } from '../userDoc';
 import { resolverCategoriasCargadas } from '../categorias';
+import { sanearAlertas, sanearPresupuestos, type Presupuesto } from '../presupuestos';
 
 export const useFirestore = (
   showSplash: boolean,
@@ -22,7 +23,12 @@ export const useFirestore = (
   setGastosRecurrentes: React.Dispatch<React.SetStateAction<GastoRecurrente[]>>,
   setNotchAlert: (alert: { text: string; subtext: string; isPositive: boolean } | null) => void,
   selectedLanguage: string,
-  selectedCountry: 'CO' | 'CL'
+  selectedCountry: 'CO' | 'CL',
+  // Presupuestos: `presupuestos` y `alertasPresupuesto` se guardan junto a las transacciones;
+  // `setDatosCargados(true)` avisa que ya llegó el primer snapshot (para no alertar por datos antiguos).
+  setPresupuestos: React.Dispatch<React.SetStateAction<Presupuesto[]>>,
+  setAlertasPresupuesto: React.Dispatch<React.SetStateAction<string[]>>,
+  setDatosCargados: (cargados: boolean) => void
 ) => {
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedTime, setLastSyncedTime] = useState<string | null>(null);
@@ -65,7 +71,9 @@ export const useFirestore = (
     updatedCategorias?: any[],
     updatedPaymentMethods?: string[],
     updatedSuscripciones?: Suscripcion[],
-    updatedGastosRecurrentes?: GastoRecurrente[]
+    updatedGastosRecurrentes?: GastoRecurrente[],
+    updatedPresupuestos?: Presupuesto[],
+    updatedAlertasPresupuesto?: string[]
   ) => {
     try {
       const { auth } = await import('../firebase');
@@ -102,6 +110,8 @@ export const useFirestore = (
         if (updatedPaymentMethods) payload.paymentMethods = updatedPaymentMethods;
         if (updatedSuscripciones) payload.suscripciones = updatedSuscripciones;
         if (updatedGastosRecurrentes) payload.gastosRecurrentes = updatedGastosRecurrentes.map(g => ({ ...g }));
+        if (updatedPresupuestos) payload.presupuestos = updatedPresupuestos;
+        if (updatedAlertasPresupuesto) payload.alertasPresupuesto = updatedAlertasPresupuesto;
         
         setIsSyncing(true);
         await setDoc(userDocRef, JSON.parse(JSON.stringify(payload)), { merge: true });
@@ -135,6 +145,8 @@ export const useFirestore = (
       if (updatedCategorias) financialPayload.categorias = updatedCategorias;
       if (updatedPaymentMethods) financialPayload.paymentMethods = updatedPaymentMethods;
       if (updatedSuscripciones) userPayload.suscripciones = updatedSuscripciones;
+      if (updatedPresupuestos) financialPayload.presupuestos = updatedPresupuestos;
+      if (updatedAlertasPresupuesto) financialPayload.alertasPresupuesto = updatedAlertasPresupuesto;
       if (updatedGastosRecurrentes) {
         userPayload.gastosRecurrentes = updatedGastosRecurrentes.map(g => ({ ...g }));
         financialPayload.gastosRecurrentes = updatedGastosRecurrentes
@@ -243,11 +255,16 @@ export const useFirestore = (
             const gastosRec = (data.gastosRecurrentes || [])
               .filter((g: GastoRecurrente) => g.paisMoneda === (selectedCountry === 'CL' ? 'CLP' : 'COP'));
             setGastosRecurrentes(gastosRec);
+            // Presupuestos: se guardan todos (de cada moneda) en el documento unico; la pantalla filtra por moneda
+            setPresupuestos(sanearPresupuestos(data.presupuestos));
+            setAlertasPresupuesto(sanearAlertas(data.alertasPresupuesto));
+            setDatosCargados(true);
             
             setLastSyncedTime(new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
             setIsSyncing(false);
           } else {
             // First login initialization
+            setDatosCargados(true);
             const payload = {
               nombre: userProfileRef.current.nombre || (user?.displayName) || 'Invitado',
               correo: userProfileRef.current.correo || (user?.email) || '',
@@ -346,11 +363,15 @@ export const useFirestore = (
               });
             const gastosRec = gastosRecFinancial.length > 0 ? gastosRecFinancial : gastosRecLegacy;
             setGastosRecurrentes(gastosRec);
+            setPresupuestos(sanearPresupuestos(financialData.presupuestos));
+            setAlertasPresupuesto(sanearAlertas(financialData.alertasPresupuesto));
+            setDatosCargados(true);
             
             setLastSyncedTime(new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
             setIsSyncing(false);
           });
         } else {
+          setDatosCargados(true);
           // First login initialization for this ecosystem
           const payloadFinancial: any = {
             productos: selectedCountry === 'CO' ? (userProfileRef.current.productos || []) : [],
@@ -396,6 +417,9 @@ export const useFirestore = (
     setCategorias([]);
     setGastosRecurrentes([]);
     setPaymentMethods([]);
+    setPresupuestos([]);
+    setAlertasPresupuesto([]);
+    setDatosCargados(false);
 
     let unsubscribe: (() => void) | null = null;
     const initAuthSync = async () => {

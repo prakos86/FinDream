@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import {
   assertFails,
   assertSucceeds,
@@ -168,5 +168,54 @@ describe('otras rutas: denegadas por defecto', () => {
     await assertFails(setDoc(doc(asAlice(), 'otra', 'cosa'), { x: 2 }));
     await assertFails(setDoc(doc(asAlice(), 'publico', 'nuevo'), { x: 2 }));
     await assertFails(getDoc(doc(anon(), 'otra', 'cosa')));
+  });
+});
+
+// Presupuestos y alertas: viven en users/{uid} (campos `presupuestos` y `alertasPresupuesto`)
+// y en users/{uid}/paises/{CO|CL}. No necesitan reglas nuevas: solo el dueño accede.
+describe('presupuestos (sin reglas nuevas, solo dueño)', () => {
+  const datos = {
+    presupuestos: [{ id: 'p1', moneda: 'COP', categoria: 'Alimentación', limite: 800000, creadoEn: '2026-12-01T00:00:00.000Z' }],
+    alertasPresupuesto: ['2026-12|COP|cat:alimentacion|80'],
+  };
+
+  it('el dueño guarda, lee, edita y borra presupuestos y alertas en su documento', async () => {
+    const ref = doc(asAlice(), 'users', ALICE);
+    await assertSucceeds(setDoc(ref, datos, { merge: true }));
+    const snap = await assertSucceeds(getDoc(ref));
+    expect(snap.data()?.presupuestos[0].limite).toBe(800000);
+    await assertSucceeds(updateDoc(ref, { 'presupuestos': [], alertasPresupuesto: [] }));
+    expect((await getDoc(ref)).data()?.presupuestos).toEqual([]);
+  });
+
+  it('el dueño guarda presupuestos en el documento de país (usuario con paises/CO y paises/CL)', async () => {
+    await assertSucceeds(setDoc(doc(asAlice(), 'users', ALICE, 'paises', 'CO'), datos, { merge: true }));
+    await assertSucceeds(setDoc(doc(asAlice(), 'users', ALICE, 'paises', 'CL'), { ...datos, presupuestos: [] }, { merge: true }));
+    await assertSucceeds(getDoc(doc(asAlice(), 'users', ALICE, 'paises', 'CL')));
+  });
+
+  it('otro usuario no puede leer ni escribir los presupuestos de Alice', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), 'users', ALICE), datos, { merge: true });
+    });
+    await assertFails(getDoc(doc(asBob(), 'users', ALICE)));
+    await assertFails(setDoc(doc(asBob(), 'users', ALICE), datos, { merge: true }));
+    await assertFails(updateDoc(doc(asBob(), 'users', ALICE), { presupuestos: [] }));
+    await assertFails(setDoc(doc(asBob(), 'users', ALICE, 'paises', 'CO'), datos, { merge: true }));
+    await assertFails(getDoc(doc(asBob(), 'users', ALICE, 'paises', 'CO')));
+  });
+
+  it('sin sesión o con sesión anónima no hay acceso a los presupuestos de nadie', async () => {
+    await assertFails(setDoc(doc(anon(), 'users', ALICE), datos, { merge: true }));
+    await assertFails(getDoc(doc(anon(), 'users', ALICE)));
+    await assertFails(setDoc(doc(anonymousSession(), 'users', ALICE), datos, { merge: true }));
+  });
+
+  it('un correo verificado no da acceso de escritura al documento de otro uid', async () => {
+    await assertFails(setDoc(doc(withEmail(BOB, ALICE_EMAIL, true), 'users', ALICE), datos, { merge: true }));
+  });
+
+  it('no se puede listar la colección users para encontrar presupuestos ajenos', async () => {
+    await assertFails(getDocs(collection(asBob(), 'users')));
   });
 });
