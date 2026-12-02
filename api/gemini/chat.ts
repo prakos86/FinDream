@@ -1,6 +1,17 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import {
+  CHAT_SERVER_TIMEOUT_MS,
+  MENSAJE_TIMEOUT_PRAKO,
+  conTimeout,
+  esErrorTimeout,
+  recortarContextoChat,
+  recortarHistorialChat,
+} from '../_lib/chatTimeout.js';
+
+export const config = { maxDuration: 120 };
+export const maxDuration = 120;
 
 const sanitizeInputVal = (str: any): string => {
   if (typeof str !== "string") return "";
@@ -16,10 +27,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (!authUser) return;
 
   try {
-    const { message, history, context } = req.body;
+    const { message, history: rawHistory, context: rawContext } = req.body;
     if (!message) {
       return res.status(400).json({ error: "Message is required" });
     }
+    const history = recortarHistorialChat(rawHistory);
+    const context = recortarContextoChat(rawContext);
 
     const cleanMessage = sanitizeInputVal(message);
     if (!cleanMessage) {
@@ -258,10 +271,12 @@ pidiendo al usuario que sea mas especifico.`;
 
     const contents = [...(history || []), { role: "user", parts: [{ text: cleanMessage }] }];
 
-    const response = await ai.models.generateContent({
+    const response = await conTimeout(
+      (signal) => ai.models.generateContent({
       model: "gemini-2.5-flash",
       contents,
       config: {
+        abortSignal: signal,
         systemInstruction: sysInstruction,
         responseMimeType: "application/json",
         responseSchema: {
@@ -310,7 +325,9 @@ pidiendo al usuario que sea mas especifico.`;
           required: ["text"]
         }
       }
-    });
+    }),
+      CHAT_SERVER_TIMEOUT_MS
+    );
 
     let responseText = response.text || "{}";
     try {
@@ -418,6 +435,9 @@ pidiendo al usuario que sea mas especifico.`;
     return res.json({ text: responseText });
   } catch (error: any) {
     console.error("Gemini AI Insights Error:", error);
+    if (esErrorTimeout(error)) {
+      return res.status(504).json({ error: MENSAJE_TIMEOUT_PRAKO, code: 'timeout' });
+    }
     return res.status(500).json({ error: error.message || "Failed to process chat response from Gemini" });
   }
 }

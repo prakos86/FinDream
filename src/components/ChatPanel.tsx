@@ -5,6 +5,13 @@ import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurre
 import { apiFetch } from '../apiClient';
 // pdfjs-dist se carga bajo demanda (import dinámico) dentro de extractPdfText, en documentParsing.ts
 import { spreadsheetToCsv, normalizarMonto, monedaDePais } from '../documentParsing';
+import {
+  CHAT_CLIENT_TIMEOUT_MS,
+  MAX_MENSAJES_HISTORIAL_CLIENTE,
+  MAX_TRANSACCIONES_CONTEXTO_CLIENTE,
+  interpretarRespuestaChat,
+  mensajeErrorCapturado,
+} from '../chatErrores';
 
 interface ChatPanelProps {
   selectedLanguage: string;
@@ -550,7 +557,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
     playTone('tap', isMuted);
 
     try {
-      const history = chatMessages.slice(1).map(m => ({
+      const history = chatMessages.slice(1).slice(-MAX_MENSAJES_HISTORIAL_CLIENTE).map(m => ({
         role: m.sender === 'user' ? 'user' : 'model',
         parts: [{ text: m.text }]
       }));
@@ -662,7 +669,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
 
           return rawExpandedTxs
             .sort((a, b) => new Date(b.fecha).getTime() - new Date(a.fecha).getTime())
-            .slice(0, 100)
+            .slice(0, MAX_TRANSACCIONES_CONTEXTO_CLIENTE)
             .map(t => ({
               id: t.id,
               tipo: t.tipo,
@@ -679,15 +686,34 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         })()
       };
 
-      const res = await apiFetch("/api/gemini/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: fullMessage, history, context })
-      });
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), CHAT_CLIENT_TIMEOUT_MS);
+      let res: Response;
+      try {
+        res = await apiFetch("/api/gemini/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: fullMessage, history, context }),
+          signal: controller.signal
+        });
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
 
-      if (!res.ok) throw new Error("HTTP error " + res.status);
+      const interpretado = await interpretarRespuestaChat(res, selectedLanguage);
+      if (interpretado.ok === false) {
+        const textoError = interpretado.message;
+        const errorMsg: ChatMessage = {
+          id: `chat-${Date.now()}-error`,
+          sender: 'model',
+          text: textoError,
+          timestamp: new Date().toISOString()
+        };
+        setChatMessages(prev => [...prev, errorMsg]);
+        return;
+      }
 
-      const data = await res.json();
+      const data = interpretado.data;
       let responseText = data.text;
       let actions: any[] = [];
       try {
@@ -905,7 +931,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
       const errorMsg: ChatMessage = {
         id: `chat-${Date.now()}-error`,
         sender: 'model',
-        text: selectedLanguage === 'ES' ? 'Lo siento, ocurrió un error al conectarse con el servidor de Gemini.' : 'Sorry, an error occurred while connecting to the Gemini server.',
+        text: mensajeErrorCapturado(error, selectedLanguage),
         timestamp: new Date().toISOString()
       };
       setChatMessages(prev => [...prev, errorMsg]);
