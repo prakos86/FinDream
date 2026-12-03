@@ -4,6 +4,7 @@ import { UserProfile, Transaccion, Sueno, Categoria, Suscripcion, GastoRecurrent
 import { migrateLegacyEmailDoc } from '../userDoc';
 import { resolverCategoriasCargadas } from '../categorias';
 import { sanearAlertas, sanearPresupuestos, type Presupuesto } from '../presupuestos';
+import { DURACION_AVISO_LOCAL_MS, type TriggerAviso } from '../components/AvisoGlobal';
 
 export const useFirestore = (
   showSplash: boolean,
@@ -21,7 +22,7 @@ export const useFirestore = (
   setSuscripciones: React.Dispatch<React.SetStateAction<Suscripcion[]>>,
   gastosRecurrentes: GastoRecurrente[],
   setGastosRecurrentes: React.Dispatch<React.SetStateAction<GastoRecurrente[]>>,
-  setNotchAlert: (alert: { text: string; subtext: string; isPositive: boolean } | null) => void,
+  triggerDynamicIsland: TriggerAviso,
   selectedLanguage: string,
   selectedCountry: 'CO' | 'CL',
   // Presupuestos: `presupuestos` y `alertasPresupuesto` se guardan junto a las transacciones;
@@ -178,12 +179,12 @@ export const useFirestore = (
         setIsSyncing(false);
         setIsLocalMode(true);
         setTimeout(() => {
-          setNotchAlert({
-            text: selectedLanguage === 'ES' ? 'Modo Local Activo' : 'Local Mode Active',
-            subtext: selectedLanguage === 'ES' ? 'Tus datos no se respaldan en la nube. Inicia sesión con Google o con tu correo y contraseña para sincronizar.' : 'Your data is only stored locally. Sign in with Google or email and password to sync.',
-            isPositive: false
-          });
-          setTimeout(() => setNotchAlert(null), 8000);
+          triggerDynamicIsland(
+            selectedLanguage === 'ES' ? 'Modo Local Activo' : 'Local Mode Active',
+            selectedLanguage === 'ES' ? 'Tus datos no se respaldan en la nube. Inicia sesión con Google o con tu correo y contraseña para sincronizar.' : 'Your data is only stored locally. Sign in with Google or email and password to sync.',
+            false,
+            DURACION_AVISO_LOCAL_MS
+          );
         }, 2000);
         return; 
       }

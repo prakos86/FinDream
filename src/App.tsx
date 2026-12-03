@@ -81,6 +81,7 @@ import { CATEGORIAS_POR_DEFECTO } from './categorias';
 import { Gmf4x1000 } from './components/Gmf4x1000';
 import { TendenciaMensual } from './components/TendenciaMensual';
 import { Presupuestos, BannerPresupuestos, ToastsPresupuesto } from './components/Presupuestos';
+import { CapaAvisos, useAvisoGlobal } from './components/AvisoGlobal';
 import {
   eliminarPresupuesto,
   avanzarAlertas,
@@ -1621,8 +1622,8 @@ export default function App() {
   const [copiedLink, setCopiedLink] = useState(false);
 
 
-  // Dynamic Notch Alert / Dynamic Island Active Notification
-  const [notchAlert, setNotchAlert] = useState<{ text: string; subtext: string; isPositive: boolean } | null>(null);
+  // Avisos globales (Dynamic Island): estado + temporizador; se pintan en <CapaAvisos />.
+  const { aviso: notchAlert, triggerDynamicIsland, cerrar: cerrarAvisoGlobal } = useAvisoGlobal();
 
   // Speech Recognition hook states
   const [isUploadingDocument, setIsUploadingDocument] = useState(false);
@@ -1685,7 +1686,7 @@ export default function App() {
     paymentMethods, setPaymentMethods,
     suscripciones, setSuscripciones,
     gastosRecurrentes, setGastosRecurrentes,
-    setNotchAlert,
+    triggerDynamicIsland,
     selectedLanguage,
     effectiveCountry,
     setPresupuestos,
@@ -1819,15 +1820,15 @@ export default function App() {
       setTransacciones(txActualizadas);
       pushToFirestore(undefined, txActualizadas);
       saveGastosRecurrentes(gastosActualizados);
-      setNotchAlert({
-        text: selectedLanguage === 'ES'
+      triggerDynamicIsland(
+        selectedLanguage === 'ES'
           ? `Se registraron ${nuevasTx.length} movimiento(s) recurrente(s) automáticamente`
           : `Automatically registered ${nuevasTx.length} recurring transaction(s)`,
-        subtext: selectedLanguage === 'ES'
+        selectedLanguage === 'ES'
           ? `Se han creado los registros en tu balance`
           : `They have been registered in your balance`,
-        isPositive: true
-      });
+        true
+      );
     }
   }, [showSplash, effectiveCountry, gastosRecurrentes, selectedLanguage]);
 
@@ -2430,14 +2431,6 @@ export default function App() {
   }, []);
 
 
-
-  // Dynamic Island Alert timeout
-  const triggerDynamicIsland = (text: string, subtext: string, isPositive: boolean) => {
-    setNotchAlert({ text, subtext, isPositive });
-    let notchTimeout: any; if (notchTimeout) clearTimeout(notchTimeout); notchTimeout = setTimeout(() => {
-      setNotchAlert(null);
-    }, 4500);
-  };
 
   const {
     isListening: isListeningCustomProduct,
@@ -3080,13 +3073,6 @@ export default function App() {
 
     return (
       <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-905 overflow-hidden relative">
-      <ToastsPresupuesto
-        alertas={toastsPresupuesto}
-        idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
-        hideBalances={hideBalances}
-        traducirCategoria={translateCategory}
-        onCerrar={(id) => setToastsPresupuesto(prev => prev.filter(x => x.id !== id))}
-      />
       {/* iOS App Top Bar Style */}
       <div className="flex justify-between items-center px-5 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
         <div className="flex items-center gap-2.5">
@@ -6630,6 +6616,20 @@ export default function App() {
             </button>
           </div>
         )}
+        <CapaAvisos
+          aviso={notchAlert}
+          onCerrarAviso={cerrarAvisoGlobal}
+          etiquetaCerrar={selectedLanguage === 'ES' ? 'Cerrar' : 'Close'}
+        >
+          <ToastsPresupuesto
+            alertas={toastsPresupuesto}
+            idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+            hideBalances={hideBalances}
+            traducirCategoria={translateCategory}
+            onCerrar={(id) => setToastsPresupuesto(prev => prev.filter(x => x.id !== id))}
+            embebido
+          />
+        </CapaAvisos>
         {renderAppContent()}
       </div>
 
