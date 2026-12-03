@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { errorMontoMovimiento } from '../validaciones';
 import { motion } from 'motion/react';
 import { Mic, MicOff, DollarSign } from 'lucide-react';
 import { TipoMovimiento, Categoria, Transaccion } from '../types';
@@ -61,6 +62,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   
   const [isListening, setIsListening] = useState(false);
   const [recognitionError, setRecognitionError] = useState<string | null>(null);
+  const [errorMonto, setErrorMonto] = useState<string | null>(null);
   const [isSyncing, setIsSyncing] = useState(false);
   const [revisionAlert, setRevisionAlert] = useState<{
     isOpen: boolean;
@@ -149,8 +151,14 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
   const handleGuardarMovimiento = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    const error = errorMontoMovimiento(popupMonto, selectedLanguage === 'EN' ? 'EN' : 'ES');
+    if (error) {
+      setErrorMonto(error);
+      document.getElementById('input-monto')?.focus();
+      return;
+    }
+    setErrorMonto(null);
     const num = parseFloat(popupMonto);
-    if (!num || num <= 0) return;
 
     setIsSyncing(true);
     // Usar categoria seleccionada o 'Otros' como placeholder inmediato
@@ -245,7 +253,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
   return (
     <>
-      <form onSubmit={handleGuardarMovimiento} className="flex-1 flex flex-col overflow-hidden min-h-0 text-left">
+      <form onSubmit={handleGuardarMovimiento} noValidate className="flex-1 flex flex-col overflow-hidden min-h-0 text-left">
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 no-scrollbar pb-3">
         <div>
           <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Tipo de Flujo</label>
@@ -305,10 +313,12 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             <input
               id="input-monto"
               type="number"
-              required
+              inputMode="decimal"
               placeholder="0"
               value={popupMonto}
-              onChange={(e) => setPopupMonto(e.target.value)}
+              aria-invalid={errorMonto ? true : undefined}
+              aria-describedby={errorMonto ? 'error-monto' : undefined}
+              onChange={(e) => { setPopupMonto(e.target.value); if (errorMonto) setErrorMonto(null); }}
               className="w-full bg-slate-50 border border-slate-300 rounded-xl py-3 pl-10 pr-12 text-lg font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
 
@@ -355,6 +365,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                 {selectedLanguage === 'ES' ? 'Finalizar Audio' : 'Stop Audio'}
               </button>
             </motion.div>
+          )}
+          {errorMonto && (
+            <p id="error-monto" role="alert" className="text-[11px] text-rose-600 mt-1 font-bold">{errorMonto}</p>
           )}
           {recognitionError && (
             <p className="text-[10px] text-rose-500 mt-1 font-semibold">{recognitionError}</p>

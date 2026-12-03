@@ -17,7 +17,7 @@ import {
 } from '../presupuestos';
 import type { SoporteNotificaciones } from '../notificacionesPresupuesto';
 import type { EstadoPush } from '../pushServidor';
-import { formatoMoneda, mensajeAlerta, textoPresupuesto, type ClaveTextoPresupuesto, type Idioma } from '../presupuestosTextos';
+import { formatoMoneda, mensajeAlerta, textoPresupuesto, MENSAJES_NOTIF_OK, type ClaveTextoPresupuesto, type Idioma } from '../presupuestosTextos';
 
 /** Colores del progreso: verde menos de 80%, ámbar 80-99%, rojo 100% o más. */
 export const COLOR_NIVEL: Record<NivelPresupuesto, { barra: string; texto: string; fondo: string }> = {
@@ -96,7 +96,12 @@ export const PanelNotificaciones: React.FC<PanelNotificacionesProps & { idioma: 
       {!bloqueado && soporte === 'ios-instalar' && !mensaje && (
         <p className="text-[10px] font-medium text-slate-500 pl-5">{tx('notifIosInstalar')}</p>
       )}
-      {mensaje && <p role="status" data-testid="notif-mensaje" className="text-[10px] font-bold text-amber-700 pl-5">{tx(mensaje)}</p>}
+      {mensaje && (
+        <p role="status" aria-live="polite" data-testid="notif-mensaje" data-ok={MENSAJES_NOTIF_OK.includes(mensaje) ? 'si' : 'no'}
+          className={`text-[10px] font-bold pl-5 ${MENSAJES_NOTIF_OK.includes(mensaje) ? 'text-emerald-700' : 'text-amber-700'}`}>
+          {tx(mensaje)}
+        </p>
+      )}
       {activa && (
         <p data-testid="notif-nota" data-push={push ?? 'inactivo'} className="text-[9px] text-slate-400 font-medium pl-5">
           {push === 'activo' ? tx('notifPushActivo') : tx('notifNota')}
@@ -357,7 +362,20 @@ interface ToastsProps {
   embebido?: boolean;
 }
 
-const SEGUNDOS_VISIBLE = 12;
+/** Segundos que un aviso de presupuesto queda visible (antes 12: se acumulaban y tapaban la cabecera). */
+export const SEGUNDOS_TOAST_PRESUPUESTO = 7;
+const SEGUNDOS_VISIBLE = SEGUNDOS_TOAST_PRESUPUESTO;
+/** Máximo de avisos de presupuesto apilados a la vez. */
+export const MAX_TOASTS_PRESUPUESTO = 2;
+
+/**
+ * Agrega avisos nuevos: reemplaza el de la misma alerta (misma clave) en vez de duplicarlo
+ * y deja solo los más recientes (QA M6).
+ */
+export const agregarToastsPresupuesto = <T extends { id: string; clave: string }>(previos: T[], nuevos: T[]): T[] => {
+  const clavesNuevas = new Set(nuevos.map(n => n.clave));
+  return [...previos.filter(p => !clavesNuevas.has(p.clave)), ...nuevos].slice(-MAX_TOASTS_PRESUPUESTO);
+};
 
 const ToastItem: React.FC<{ alerta: AlertaPresupuesto & { id: string }; idioma: Idioma; hideBalances: boolean; traducirCategoria: (n: string) => string; onCerrar: (id: string) => void }> = ({
   alerta, idioma, hideBalances, traducirCategoria, onCerrar,
@@ -391,7 +409,7 @@ const ToastItem: React.FC<{ alerta: AlertaPresupuesto & { id: string }; idioma: 
   );
 };
 
-/** Avisos emergentes de presupuesto (se cierran solos a los 12 s o con la X). */
+/** Avisos emergentes de presupuesto (se cierran solos a los pocos segundos o con la X). */
 export const ToastsPresupuesto: React.FC<ToastsProps> = ({ alertas, idioma, hideBalances, traducirCategoria, onCerrar, embebido }) => {
   if (alertas.length === 0) return null;
   const lista = (

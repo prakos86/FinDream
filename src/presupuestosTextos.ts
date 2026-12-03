@@ -61,6 +61,9 @@ const TEXTOS = {
     notifNoSoportado: 'Este navegador no permite notificaciones; seguirás viendo los avisos dentro de la app.',
     notifPendiente: 'No diste permiso, así que las notificaciones siguen desactivadas.',
     notifError: 'No se pudo mostrar la notificación de prueba.',
+    notifPruebaEnviada: 'Prueba enviada. Si no la ves, revisa que el navegador y el sistema (modo No molestar) permitan notificaciones.',
+    notifEnviando: 'Enviando prueba…',
+    notifDesactivadas: 'Notificaciones desactivadas en este dispositivo.',
     notifNota: 'Solo avisa mientras la app esté abierta o en segundo plano.',
     notifPushActivo: 'También te avisamos con la app cerrada (revisión una vez al día).',
   },
@@ -120,6 +123,9 @@ const TEXTOS = {
     notifNoSoportado: "This browser doesn't support notifications; you'll keep seeing in-app alerts.",
     notifPendiente: "You didn't grant permission, so notifications stay off.",
     notifError: "Couldn't show the test notification.",
+    notifPruebaEnviada: "Test sent. If you don't see it, check that your browser and system (Do Not Disturb) allow notifications.",
+    notifEnviando: 'Sending test…',
+    notifDesactivadas: 'Notifications turned off on this device.',
     notifNota: 'Only alerts while the app is open or in the background.',
     notifPushActivo: "We'll also alert you with the app closed (checked once a day).",
   },
@@ -136,6 +142,9 @@ export const textoPresupuesto = (
   clave: ClaveTextoPresupuesto,
   valores?: Record<string, string | number>
 ): string => llenar(TEXTOS[idioma === 'EN' ? 'EN' : 'ES'][clave] || TEXTOS.ES[clave], valores);
+
+/** Mensajes de estado que son confirmaciones (se pintan en verde, no en ámbar). */
+export const MENSAJES_NOTIF_OK: ClaveTextoPresupuesto[] = ['notifPruebaEnviada', 'notifEnviando', 'notifDesactivadas'];
 
 export const CLAVES_TEXTO_PRESUPUESTO = Object.keys(TEXTOS.ES) as ClaveTextoPresupuesto[];
 export const TEXTOS_PRESUPUESTO = TEXTOS;

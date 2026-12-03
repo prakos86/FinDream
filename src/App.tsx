@@ -80,7 +80,7 @@ import { ufACLP } from './uf';
 import { CATEGORIAS_POR_DEFECTO } from './categorias';
 import { Gmf4x1000 } from './components/Gmf4x1000';
 import { TendenciaMensual } from './components/TendenciaMensual';
-import { Presupuestos, BannerPresupuestos, ToastsPresupuesto } from './components/Presupuestos';
+import { Presupuestos, BannerPresupuestos, ToastsPresupuesto, agregarToastsPresupuesto, SEGUNDOS_TOAST_PRESUPUESTO } from './components/Presupuestos';
 import { useNotificacionesPresupuesto } from './hooks/useNotificacionesPresupuesto';
 import { MENSAJE_ABRIR_BALANCE, limpiarParametroAbrir, pideAbrirBalance } from './notificacionesPresupuesto';
 import { CapaAvisos, useAvisoGlobal } from './components/AvisoGlobal';
@@ -97,6 +97,7 @@ import {
 import { textoPresupuesto } from './presupuestosTextos';
 import { fechaLocalISO, debeRegistrarseHoy, crearTransaccionRecurrente, tipoRecurrente } from './recurrentes';
 import { separarMovimientosPorPais } from './movimientos';
+import { errorActivoPortafolio } from './validaciones';
 import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
 import { TransactionForm } from './components/TransactionForm';
@@ -1765,6 +1766,28 @@ export default function App() {
     );
   };
 
+  // Debe ir ANTES del efecto de alertas: al cargar datos, ese efecto tiene que ver las alertas ya mostradas
+  // que llegaron de Firestore (si no, repetía los avisos de presupuesto en cada recarga; QA M6).
+  useEffect(() => { alertasPresupuestoRef.current = alertasPresupuesto; }, [alertasPresupuesto]);
+
+  // Los avisos de presupuesto se cierran solos aunque el componente se vuelva a montar (QA M6).
+  const timersToastsRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  useEffect(() => {
+    const timers = timersToastsRef.current;
+    const vivos = new Set(toastsPresupuesto.map(t => t.id));
+    for (const t of toastsPresupuesto) {
+      if (timers.has(t.id)) continue;
+      timers.set(t.id, setTimeout(() => {
+        timers.delete(t.id);
+        setToastsPresupuesto(prev => prev.filter(x => x.id !== t.id));
+      }, SEGUNDOS_TOAST_PRESUPUESTO * 1000));
+    }
+    for (const [id, timer] of timers) {
+      if (!vivos.has(id)) { clearTimeout(timer); timers.delete(id); }
+    }
+  }, [toastsPresupuesto]);
+  useEffect(() => () => { timersToastsRef.current.forEach(clearTimeout); timersToastsRef.current.clear(); }, []);
+
   // Alertas: cada vez que cambian los gastos o los presupuestos (gasto manual, importado o recurrente).
   // La primera evaluacion tras cargar los datos es silenciosa (solo marca lo que ya estaba cumplido).
   const baseDeAlertasListaRef = useRef<string | null>(null); // moneda cuya primera evaluacion ya paso
@@ -1776,10 +1799,7 @@ export default function App() {
     baseDeAlertasListaRef.current = monedaPresupuesto;
     if (paso.mostrar.length > 0) {
       const marca = Date.now();
-      setToastsPresupuesto(prev => [
-        ...prev,
-        ...paso.mostrar.map(a => ({ ...a, id: `${a.clave}@${marca}` })),
-      ].slice(-3));
+      setToastsPresupuesto(prev => agregarToastsPresupuesto(prev, paso.mostrar.map(a => ({ ...a, id: `${a.clave}@${marca}` }))));
       playTone('delete', isMuted);
       // Ademas del aviso interno, notificacion del sistema si el usuario la activo y la app no esta a la vista.
       // Lo que no llegue (app en segundo plano sin notificacion local) queda pendiente para el push del servidor.
@@ -1794,7 +1814,6 @@ export default function App() {
     }
   }, [datosCargados, isLocalMode, presupuestos, transacciones, monedaPresupuesto]);
 
-  useEffect(() => { alertasPresupuestoRef.current = alertasPresupuesto; }, [alertasPresupuesto]);
 
   // Tocar una notificacion de presupuesto abre Balance y baja a la tarjeta de presupuestos.
   // Llega por la URL (app cerrada: /?abrir=balance) o por mensaje del service worker (app ya abierta).
@@ -2840,17 +2859,13 @@ export default function App() {
     playTone('tap', isMuted);
   };
 
+  const [errorPortafolio, setErrorPortafolio] = useState<string | null>(null);
   const handleAddPortafolio = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!nuevoPortafolio.nombre || !nuevoPortafolio.valor || !nuevoPortafolio.plataforma) {
-      triggerDynamicIsland("Error", selectedLanguage === 'ES' ? "Todos los campos son obligatorios" : "All fields are required", false);
-      return;
-    }
-    const val = parseFloat(nuevoPortafolio.valor.replace(/,/g, ''));
-    if (isNaN(val) || val <= 0) {
-      triggerDynamicIsland("Error", selectedLanguage === 'ES' ? "Valor inválido" : "Invalid value", false);
-      return;
-    }
+    const errorActivo = errorActivoPortafolio(nuevoPortafolio, selectedLanguage, monedaDePais(effectiveCountry));
+    setErrorPortafolio(errorActivo);
+    if (errorActivo) return;
+    const val = normalizarMonto(nuevoPortafolio.valor, monedaDePais(effectiveCountry));
     
     const newActivo = {
       id: `portafolio-${Date.now()}`,
@@ -5385,7 +5400,7 @@ export default function App() {
             {/* Add Form */}
             <div className="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4 mb-4 shrink-0">
               <h3 className="text-[11px] font-black uppercase tracking-widest text-slate-800 flex items-center gap-2"><Plus className="w-4 h-4 text-[#00897B]" /> {selectedLanguage === 'ES' ? 'Agregar Activo' : 'Add Asset'}</h3>
-              <form onSubmit={handleAddPortafolio} className="space-y-3">
+              <form onSubmit={handleAddPortafolio} noValidate className="space-y-3">
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Nombre del activo' : 'Asset Name'}</label>
                   <input type="text" value={nuevoPortafolio.nombre} onChange={e => setNuevoPortafolio({...nuevoPortafolio, nombre: e.target.value})} placeholder={selectedLanguage === 'ES' ? "Ej. Bitcoin, Acciones..." : "e.g. Bitcoin, Stocks..."} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
@@ -5398,6 +5413,9 @@ export default function App() {
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Plataforma' : 'Platform'}</label>
                   <input type="text" value={nuevoPortafolio.plataforma} onChange={e => setNuevoPortafolio({...nuevoPortafolio, plataforma: e.target.value})} placeholder={selectedLanguage === 'ES' ? "Ej. Binance, Trii..." : "e.g. Binance, Trii..."} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
                 </div>
+                {errorPortafolio && (
+                  <p role="alert" className="text-[11px] font-bold text-rose-600">{errorPortafolio}</p>
+                )}
                 <button type="submit" className="w-full py-3 bg-[#00897B] text-white font-black text-xs uppercase tracking-widest rounded-xl hover:bg-[#00796B] transition cursor-pointer active:scale-97 shadow-sm mt-2">
                   {selectedLanguage === 'ES' ? 'Guardar Activo' : 'Save Asset'}
                 </button>
