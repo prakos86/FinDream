@@ -6,6 +6,7 @@ import { DreamSavingsInsights } from './DreamSavingsInsights';
 import { apiFetch } from '../apiClient';
 import { MetaEnUF } from './MetaEnUF';
 import { ValorUF, formatearUF } from '../uf';
+import { ahorroDelPlan, mesesParaMeta, movimientosDeMoneda, restanteSueno, textoDuracion } from '../suenos';
 
 interface DreamComplianceChartProps {
   suenos: Sueno[];
@@ -127,10 +128,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   // --- INICIO DE DETECTORES Y CÁLCULOS DETERMINISTAS (FASE 1) ---
+  // Solo los movimientos del país activo (antes mezclaba COP y CLP en el superávit)
+  const transaccionesPais = movimientosDeMoneda(transacciones || [], selectedCountry === 'CL' ? 'CLP' : 'COP');
+
   const getMonthsOfHistoryDet = () => {
-    if (!transacciones || transacciones.length === 0) return 0;
+    if (transaccionesPais.length === 0) return 0;
     const uniqueMonths = new Set<string>();
-    transacciones.forEach(t => {
+    transaccionesPais.forEach(t => {
       if (t.fecha) {
         const yyyymm = t.fecha.substring(0, 7);
         if (yyyymm && yyyymm.length === 7) {
@@ -149,7 +153,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
     const monthlyGastos: { [month: string]: number } = {};
     const categoryTotals: { [category: string]: number } = {};
 
-    transacciones.forEach(t => {
+    transaccionesPais.forEach(t => {
       const date = t.fecha || new Date().toISOString().split('T')[0];
       const month = date.substring(0, 7);
       
@@ -624,11 +628,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   }
 
   // Calculated active savings rate
-  const activeAhorroNeto = activeSueno.usarReal ? Math.max(0, realAhorroNeto) : activeSueno.ahorroManual;
+  const activeAhorroNeto = ahorroDelPlan(activeSueno, realAhorroNeto);
 
   // Month of compliance
-  const activeRemainingMeta = Math.max(0, activeSueno.meta - (activeSueno.ahorroAcumulado || 0));
+  const activeRemainingMeta = restanteSueno(activeSueno);
   const mesCumplimientoReal = activeAhorroNeto > 0 ? activeRemainingMeta / activeAhorroNeto : 0;
+  // Meses enteros (hacia arriba) que se muestran en textos: misma regla que la tarjeta y la IA (src/suenos.ts)
+  const mesesPlanActivo = mesesParaMeta(activeRemainingMeta, activeAhorroNeto) ?? 0;
 
   // Dimensions of SVG Chart representation
   const width = 340;
@@ -1088,6 +1094,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   transacciones={transacciones}
                   selectedLanguage={selectedLanguage === 'ES' ? 'ES' : 'EN'}
                   ahorroPotencial={ahorroPotencialSueno}
+                  ahorroPlan={sAhorro}
                 />
               </div>
             );
@@ -1317,6 +1324,22 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
               <p className="text-[11.5px] text-slate-700 leading-relaxed font-bold">
                 {descText}
               </p>
+              {activeSueno && monthsToAchieve > 0 && (() => {
+                // Comparación explícita con el plan actual del sueño (QA M3: la sugerencia parecía ignorarlo)
+                const planActual = ahorroDelPlan(activeSueno, realAhorroNeto);
+                const mesesPlan = mesesParaMeta(remainingMeta, planActual);
+                return (
+                  <p data-testid="comparacion-plan" className="text-[11px] text-slate-600 leading-relaxed font-semibold bg-white/70 border border-indigo-100 rounded-xl px-3 py-2">
+                    {mesesPlan === null
+                      ? (isEs
+                          ? `Tu plan actual es de $0/mes, así que no alcanza la meta. Con la cuota sugerida la logras en ${monthsToAchieve} meses.`
+                          : `Your current plan is $0/mo, so it never reaches the goal. With the suggested amount you get there in ${monthsToAchieve} months.`)
+                      : (isEs
+                          ? `Con tu plan actual de $${Math.round(planActual).toLocaleString('es-CO')}/mes la logras en ${mesesPlan} ${mesesPlan === 1 ? 'mes' : 'meses'}; con la cuota sugerida, en ${monthsToAchieve}.`
+                          : `With your current plan of $${Math.round(planActual).toLocaleString('en-US')}/mo you get there in ${mesesPlan} ${mesesPlan === 1 ? 'month' : 'months'}; with the suggested amount, in ${monthsToAchieve}.`)}
+                  </p>
+                );
+              })()}
 
               {intel.historicalMonthsCount > 0 && intel.monthlyAverageForMaxCat > 0 && monthsToAchieve > 1 && (
                 <div className="p-3 bg-teal-50/60 border border-teal-150 rounded-2xl flex items-start gap-2">
@@ -1668,16 +1691,16 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
               {isFulfilledInChart ? (
                 <div className="space-y-1">
                   <span className="text-[13px] text-indigo-850 font-black block uppercase tracking-wide">
-                    ¡CUMPLIDO: Mes {Math.round(mesCumplimientoReal)}!
+                    ¡CUMPLIDO: Mes {mesesPlanActivo}!
                   </span>
                   
                   <p className="text-xs text-slate-800 font-bold leading-relaxed">
-                    Con tu plan de ahorro mensual de <strong className="text-indigo-700">${formatMoney(activeAhorroNeto)}</strong> lograrás el sueño de <strong className="text-slate-900">"{activeSueno.nombre}"</strong> en el mes <strong className="text-indigo-700">{Math.round(mesCumplimientoReal)}</strong>.
+                    Con tu plan de ahorro mensual de <strong className="text-indigo-700">${formatMoney(activeAhorroNeto)}</strong> lograrás el sueño de <strong className="text-slate-900">"{activeSueno.nombre}"</strong> en el mes <strong className="text-indigo-700">{mesesPlanActivo}</strong>.
                   </p>
 
                   <div className="flex items-center justify-center gap-1.5 mt-2 bg-indigo-50 px-3 py-2 rounded-xl text-[11px] text-indigo-700 font-black max-w-[260px] mx-auto border border-indigo-150">
                     <Trophy className="w-3.5 h-3.5 text-indigo-650 animate-bounce" />
-                    Completo en {Math.floor(mesCumplimientoReal / 12)} {Math.floor(mesCumplimientoReal / 12) === 1 ? 'año' : 'años'} y {Math.round(mesCumplimientoReal % 12)} {Math.round(mesCumplimientoReal % 12) === 1 ? 'mes' : 'meses'}
+                    Completo en {textoDuracion(mesesPlanActivo, 'ES')}
                   </div>
                 </div>
               ) : (
@@ -1686,7 +1709,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     Tomará más tiempo del esperado
                   </span>
                   <p className="text-[11px] text-slate-805 max-w-[280px] mx-auto leading-relaxed font-bold">
-                    Al ritmo actual de <strong className="text-slate-900">${formatMoney(activeAhorroNeto)}/mes</strong>, lograrás reunir el remanente en <strong className="text-amber-700">{Math.round(mesCumplimientoReal)} meses</strong>.
+                    Al ritmo actual de <strong className="text-slate-900">${formatMoney(activeAhorroNeto)}/mes</strong>, lograrás reunir el remanente en <strong className="text-amber-700">{mesesPlanActivo} meses</strong>.
                   </p>
                   <p className="text-[10.5px] text-[#008B81] font-bold leading-relaxed bg-teal-50 p-2.5 rounded-xl border border-teal-150">
                     💡 <strong>Prueba esto:</strong> Aumenta tu cuota a <strong className="text-[#008B81]">${formatMoney(Math.round((activeSueno.meta - (activeSueno.ahorroAcumulado || 0)) / 12))} al mes</strong> para completarlo exactamente en 1 año.

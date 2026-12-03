@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formasDePagoRecurrentes } from '../pais';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Plus, Edit2, Trash2, Calendar, Bell, Clock, Check, Pause, Play, X, Info, Tag, CreditCard, ChevronRight, AlertCircle
@@ -26,9 +27,6 @@ const CATEGORIES_PRESETS = [
   { value: 'Suscripciones', labelES: '🔄 Suscripciones', labelEN: '🔄 Subscriptions' },
 ];
 
-const PAYMENT_METHODS_PRESETS = [
-  'Efectivo', 'Tarjeta de Crédito', 'Tarjeta de Débito', 'Transferencia Bancaria', 'PSE', 'Nequi', 'Daviplata', 'Sencillito', 'Webpay'
-];
 
 // Próximo pago/cobro (incluye hoy y respeta el fin de mes: día 30 en febrero => 28/29)
 export const proximoPago = (g: GastoRecurrente): Date => proximaFechaPago(g.diasPago);
@@ -597,7 +595,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       onChange={e => setForm({ ...form, metodoPago: e.target.value })}
                       className="w-full px-4 py-3 bg-slate-50 border border-slate-250 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
                     >
-                      {PAYMENT_METHODS_PRESETS.map(m => (
+                      {formasDePagoRecurrentes(effectiveCountry).map(m => (
                         <option key={m} value={m}>{m}</option>
                       ))}
                     </select>

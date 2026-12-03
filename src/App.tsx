@@ -96,6 +96,7 @@ import {
 } from './presupuestos';
 import { textoPresupuesto } from './presupuestosTextos';
 import { fechaLocalISO, debeRegistrarseHoy, crearTransaccionRecurrente, tipoRecurrente } from './recurrentes';
+import { formasDePagoPorDefecto, formatearSaldo, progresoGasto, etiquetaFiltro } from './pais';
 import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
 import { TransactionForm } from './components/TransactionForm';
@@ -1372,7 +1373,7 @@ export default function App() {
   };
 
   const getMergedPaymentMethods = (): string[] => {
-    const defaults = ['Efectivo', 'Tarjeta de Débito', 'Tarjeta de Crédito', 'PSE / Débito', 'Transferencia Bancaria'];
+    const defaults = formasDePagoPorDefecto(effectiveCountry);
     if (userProfile.productos && userProfile.productos.length > 0) {
       const bankProducts = userProfile.productos.map(p => {
         const aliasStr = p.alias ? ` (${p.alias})` : '';
@@ -3217,7 +3218,7 @@ export default function App() {
                           transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                         />
                       )}
-                      {f === 'Personalizado' ? (selectedLanguage === 'ES' ? 'Rango' : 'Range') : f}
+                      {etiquetaFiltro(f, selectedLanguage)}
                     </button>
                   );
                 })}
@@ -3285,10 +3286,10 @@ export default function App() {
             </div>
             <div className="mt-2.5">
               <span className="text-2xl font-extrabold block">
-                {hideBalances ? "******" : `$${totalActivos.toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+                {hideBalances ? "******" : formatearSaldo(totalActivos, effectiveCountry)}
               </span>
               <span className="text-[10px] text-emerald-100 flex items-center gap-1 mt-1">
-                <TrendingUp className="w-3 h-3" /> ingresos vigentes
+                <TrendingUp className="w-3 h-3" /> {selectedLanguage === 'ES' ? 'ingresos vigentes' : 'current income'}
               </span>
             </div>
           </motion.div>
@@ -3315,7 +3316,7 @@ export default function App() {
             </div>
             <div className="mt-2.5">
               <span className="text-2xl font-extrabold block">
-                {hideBalances ? "******" : `$${totalPasivos.toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+                {hideBalances ? "******" : formatearSaldo(totalPasivos, effectiveCountry)}
               </span>
               <span className="text-[10px] text-red-100 flex items-center gap-1 mt-1">
                 <TrendingDown className="w-3 h-3" /> {selectedLanguage === 'ES' ? 'egresos calculados' : 'calculated expenses'}
@@ -3339,7 +3340,7 @@ export default function App() {
         <div id="balance-resumen" className="bg-white p-4 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-gray-100">
           <div className="flex justify-between items-center text-xs text-gray-500 mb-1">
             <div className="flex items-center gap-1.5">
-              <span>Balance de Operaciones ({filtroSeleccionado})</span>
+              <span>{selectedLanguage === 'ES' ? 'Balance de Operaciones' : 'Operating balance'} ({etiquetaFiltro(filtroSeleccionado, selectedLanguage)})</span>
               <button 
                 onClick={(e) => { e.stopPropagation(); handleTap(); setHideBalances(!hideBalances); }}
                 className="p-0.5 text-slate-400 hover:text-slate-600 rounded-md transition cursor-pointer"
@@ -3348,20 +3349,20 @@ export default function App() {
                 {hideBalances ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               </button>
             </div>
-            <span className="font-semibold text-gray-700">Progreso Gasto</span>
+            <span className="font-semibold text-gray-700">{selectedLanguage === 'ES' ? 'Progreso Gasto' : 'Spending progress'}</span>
           </div>
           <div className="flex justify-between items-baseline mb-2">
             <span className={`text-2xl font-black ${totalActivos - totalPasivos >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
-              {hideBalances ? "******" : `$${(totalActivos - totalPasivos).toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+              {hideBalances ? "******" : formatearSaldo(totalActivos - totalPasivos, effectiveCountry)}
             </span>
             <span className="text-xs font-semibold text-rose-600">
-              {totalActivos > 0 ? `${Math.min(Math.round((totalPasivos / totalActivos) * 100), 100)}%` : '0%'}
+              {progresoGasto(totalActivos, totalPasivos, selectedLanguage).texto}
             </span>
           </div>
           <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
             <div 
               className={`h-full rounded-full transition-all duration-500 ${totalActivos - totalPasivos >= 0 ? 'bg-indigo-600' : 'bg-rose-500'}`}
-              style={{ width: `${totalActivos > 0 ? Math.min((totalPasivos / totalActivos) * 100, 100) : 0}%` }}
+              style={{ width: `${progresoGasto(totalActivos, totalPasivos, selectedLanguage).porcentaje}%` }}
             />
           </div>
         </div>
@@ -3402,8 +3403,9 @@ export default function App() {
           transacciones={transacciones}
           moneda={effectiveCountry === 'CL' ? 'CLP' : 'COP'}
           hideBalances={hideBalances}
+          idioma={selectedLanguage}
           onExportResultado={(ok, mensaje) => {
-            triggerDynamicIsland(ok ? "Exportación lista" : "Error al exportar", mensaje, ok);
+            triggerDynamicIsland(ok ? (selectedLanguage === 'ES' ? "Exportación lista" : "Export ready") : (selectedLanguage === 'ES' ? "Error al exportar" : "Export failed"), mensaje, ok);
             playTone(ok ? 'success' : 'delete', isMuted);
           }}
         />
@@ -4123,7 +4125,7 @@ export default function App() {
             <div className="space-y-3 pt-2">
           <div className="flex flex-col gap-3">
             <div className="flex justify-between items-center">
-              <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">Historial de Movimientos</h3>
+              <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">{selectedLanguage === 'ES' ? 'Historial de Movimientos' : 'Transaction history'}</h3>
               {transacciones.length > 0 && (
                 <button 
                   id="btn-clear-all"
