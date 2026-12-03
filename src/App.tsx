@@ -81,6 +81,8 @@ import { CATEGORIAS_POR_DEFECTO } from './categorias';
 import { Gmf4x1000 } from './components/Gmf4x1000';
 import { TendenciaMensual } from './components/TendenciaMensual';
 import { Presupuestos, BannerPresupuestos, ToastsPresupuesto } from './components/Presupuestos';
+import { useNotificacionesPresupuesto } from './hooks/useNotificacionesPresupuesto';
+import { MENSAJE_ABRIR_BALANCE, limpiarParametroAbrir, pideAbrirBalance } from './notificacionesPresupuesto';
 import { CapaAvisos, useAvisoGlobal } from './components/AvisoGlobal';
 import {
   eliminarPresupuesto,
@@ -1651,6 +1653,8 @@ export default function App() {
   const alertasPresupuestoRef = useRef<string[]>([]);
   const [datosCargados, setDatosCargados] = useState(false);
   const [toastsPresupuesto, setToastsPresupuesto] = useState<Array<AlertaPresupuesto & { id: string }>>([]);
+  // Notificaciones del sistema para las alertas (opt-in por dispositivo; ver src/notificacionesPresupuesto.ts).
+  const notifPresupuesto = useNotificacionesPresupuesto(user?.uid);
 
   const { rates, loading: exchangeLoading, convertir } = useExchangeRate();
   const totalSuscripcionesMes = useMemo(() => {
@@ -1754,6 +1758,11 @@ export default function App() {
         ...paso.mostrar.map(a => ({ ...a, id: `${a.clave}@${marca}` })),
       ].slice(-3));
       playTone('delete', isMuted);
+      // Ademas del aviso interno, notificacion del sistema si el usuario la activo y la app no esta a la vista.
+      notifPresupuesto.notificar(paso.mostrar, selectedLanguage === 'EN' ? 'EN' : 'ES', a => ({
+        nombreCategoria: a.estado.presupuesto.categoria === null ? undefined : translateCategory(a.estado.presupuesto.categoria),
+        ocultar: hideBalances,
+      }));
     }
     if (paso.guardadas !== previas) {
       guardarAlertasPresupuesto(paso.guardadas);
@@ -1762,6 +1771,32 @@ export default function App() {
   }, [datosCargados, isLocalMode, presupuestos, transacciones, monedaPresupuesto]);
 
   useEffect(() => { alertasPresupuestoRef.current = alertasPresupuesto; }, [alertasPresupuesto]);
+
+  // Tocar una notificacion de presupuesto abre Balance y baja a la tarjeta de presupuestos.
+  // Llega por la URL (app cerrada: /?abrir=balance) o por mensaje del service worker (app ya abierta).
+  useEffect(() => {
+    const irAPresupuestos = () => {
+      setActiveTab('finance');
+      setActiveBalanceSubTab('movimientos');
+      let intentos = 0;
+      const buscar = () => {
+        const el = document.getElementById('presupuestos');
+        if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+        if (++intentos < 20) setTimeout(buscar, 250);
+      };
+      setTimeout(buscar, 150);
+    };
+    if (pideAbrirBalance(window.location.search)) {
+      irAPresupuestos();
+      try {
+        window.history.replaceState(null, '', `${window.location.pathname}${limpiarParametroAbrir(window.location.search)}${window.location.hash}`);
+      } catch { /* sin history API */ }
+    }
+    if (!('serviceWorker' in navigator)) return;
+    const alMensaje = (ev: MessageEvent) => { if (ev.data?.type === MENSAJE_ABRIR_BALANCE) irAPresupuestos(); };
+    navigator.serviceWorker.addEventListener('message', alMensaje);
+    return () => navigator.serviceWorker.removeEventListener('message', alMensaje);
+  }, []);
 
   useEffect(() => {
     if (!showSplash && availableCountries) {
@@ -3333,6 +3368,14 @@ export default function App() {
           traducirCategoria={translateCategory}
           onGuardar={handleGuardarPresupuesto}
           onEliminar={handleEliminarPresupuesto}
+          notificaciones={{
+            soporte: notifPresupuesto.soporte,
+            activa: notifPresupuesto.activa,
+            mensaje: notifPresupuesto.mensaje,
+            onActivar: () => { void notifPresupuesto.activar(); },
+            onDesactivar: notifPresupuesto.desactivar,
+            onProbar: () => { void notifPresupuesto.probar(selectedLanguage === 'EN' ? 'EN' : 'ES'); },
+          }}
         />
 
         {/* --- 4x1000 (GMF): solo Colombia --- */}
