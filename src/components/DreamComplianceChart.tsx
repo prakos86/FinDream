@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatearMilesEntrada, leerMontoEntero } from '../montoEntero';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Trophy, Calendar, TrendingUp, Plus, Trash2, Check, ArrowRight, X, MoreHorizontal, Expand, History, PlusCircle } from 'lucide-react';
 import { Sueno, Transaccion, HistoricoAvance, UserProfile } from '../types';
@@ -105,8 +106,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   const [aporteInputs, setAporteInputs] = useState<{ [key: string]: string }>({});
   const [showHistoryId, setShowHistoryId] = useState<string | null>(null);
   const [newDreamName, setNewDreamName] = useState('');
-  const [newDreamMeta, setNewDreamMeta] = useState<number>(10000);
-  const [newDreamRate, setNewDreamRate] = useState<number>(800);
+  const [newDreamMeta, setNewDreamMeta] = useState<number>(0); // sin valores precargados (QA B7)
+  const [newDreamRate, setNewDreamRate] = useState<number>(0);
   const [newDreamUseReal, setNewDreamUseReal] = useState<boolean>(false);
   // Chile: meta en UF (null = la meta se escribe en pesos)
   const [newDreamMetaUF, setNewDreamMetaUF] = useState<number | null>(null);
@@ -391,8 +392,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
           <form 
             onSubmit={(e) => {
               e.preventDefault();
-              if (!newDreamName.trim()) return;
-              onAddSueno(newDreamName.trim(), newDreamMeta || 10000, newDreamRate || 800, newDreamUseReal, metaUFNueva);
+              if (!newDreamName.trim() || !(newDreamMeta > 0)) return;
+              onAddSueno(newDreamName.trim(), newDreamMeta, newDreamRate || 0, newDreamUseReal, metaUFNueva);
               setNewDreamName('');
               setNewDreamMetaUF(null);
             }}
@@ -418,12 +419,14 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   <label className="text-[10.5px] font-black text-slate-800 uppercase tracking-wide block">Meta Total ($)</label>
                 </div>
                 <input
-                  type="number"
-                  min="100"
+                  type="text"
+                  inputMode="numeric"
                   required
-                  value={newDreamMeta}
+                  placeholder="Ej: 5.000.000"
+                  aria-label="Meta total"
+                  value={formatearMilesEntrada(newDreamMeta)}
                   readOnly={metaUFNueva !== undefined}
-                  onChange={(e) => setNewDreamMeta(Number(e.target.value))}
+                  onChange={(e) => setNewDreamMeta(leerMontoEntero(e.target.value))}
                   className="w-full bg-slate-50 border border-slate-400 rounded-xl p-3 text-xs font-black text-slate-950 focus:outline-[#008B81] focus:ring-1 focus:ring-[#008B81] transition-all"
                 />
               </div>
@@ -447,11 +450,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   </button>
                 </div>
                 <input
-                  type="number"
-                  min="0"
+                  type="text"
+                  inputMode="numeric"
                   required
-                  value={newDreamRate}
-                  onChange={(e) => setNewDreamRate(Number(e.target.value))}
+                  placeholder="Ej: 300.000"
+                  aria-label="Ahorro mensual"
+                  value={formatearMilesEntrada(newDreamRate)}
+                  onChange={(e) => setNewDreamRate(leerMontoEntero(e.target.value))}
                   className="w-full bg-slate-50 border border-slate-400 rounded-xl p-3 text-xs font-black text-slate-950 focus:outline-[#008B81] focus:ring-1 focus:ring-[#008B81] transition-all"
                 />
               </div>
@@ -721,8 +726,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
 
   const handleCreateDreamSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newDreamName.trim()) return;
-    onAddSueno(newDreamName.trim(), newDreamMeta, newDreamRate, newDreamUseReal, metaUFNueva);
+    if (!newDreamName.trim() || !(newDreamMeta > 0)) return;
+    onAddSueno(newDreamName.trim(), newDreamMeta, newDreamRate || 0, newDreamUseReal, metaUFNueva);
     setNewDreamName('');
     setNewDreamMetaUF(null);
     setShowAddForm(false);
@@ -1038,10 +1043,12 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                           <div className="space-y-1">
                             <label className={`text-[10px] font-black uppercase tracking-wide ${isSelected ? 'text-indigo-200' : 'text-slate-500'}`}>Meta Total ($)</label>
                             <input
-                              type="number"
-                              value={s.meta || ''}
+                              type="text"
+                              inputMode="numeric"
+                              aria-label="Meta total"
+                              value={formatearMilesEntrada(s.meta)}
                               readOnly={esChile && s.metaUF !== undefined}
-                              onChange={(e) => onUpdateSueno({ ...s, meta: Math.max(1, Number(e.target.value)) })}
+                              onChange={(e) => onUpdateSueno({ ...s, meta: Math.max(1, leerMontoEntero(e.target.value)) })}
                               className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none transition-colors shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${isSelected ? 'bg-indigo-900/40 text-white placeholder:text-indigo-300 border-indigo-400/30 border' : 'bg-white text-slate-800 border border-slate-300 focus:border-indigo-400'}`}
                             />
                             <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-200/70' : 'text-slate-450'}`}>Monto total a acumular</p>
@@ -1049,9 +1056,11 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                           <div className="space-y-1">
                             <label className={`text-[10px] font-black uppercase tracking-wide ${isSelected ? 'text-indigo-200' : 'text-slate-500'}`}>Ahorro / Mes ($)</label>
                             <input
-                              type="number"
-                              value={s.ahorroManual || ''}
-                              onChange={(e) => onUpdateSueno({ ...s, ahorroManual: Math.max(1, Number(e.target.value)) })}
+                              type="text"
+                              inputMode="numeric"
+                              aria-label="Ahorro por mes"
+                              value={formatearMilesEntrada(s.ahorroManual)}
+                              onChange={(e) => onUpdateSueno({ ...s, ahorroManual: Math.max(1, leerMontoEntero(e.target.value)) })}
                               className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none transition-colors shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${isSelected ? 'bg-indigo-900/40 text-white placeholder:text-indigo-300 border-indigo-400/30 border' : 'bg-white text-slate-800 border border-slate-300 focus:border-indigo-400'}`}
                             />
                             <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-200/70' : 'text-slate-450'}`}>Tu cuota mensual planificada</p>
@@ -1144,13 +1153,14 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                 <div className="space-y-1.5">
                   <label className="text-xs font-black text-slate-950 block">🎯 Meta de Ahorro ($)</label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     required
-                    min={1}
                     placeholder="Total a juntar"
-                    value={newDreamMeta || ''}
+                    aria-label="Meta de ahorro"
+                    value={formatearMilesEntrada(newDreamMeta)}
                     readOnly={metaUFNueva !== undefined}
-                    onChange={(e) => setNewDreamMeta(Math.max(1, Number(e.target.value)))}
+                    onChange={(e) => setNewDreamMeta(leerMontoEntero(e.target.value))}
                     className="w-full bg-slate-50 rounded-xl border-2 border-slate-200 p-3 text-sm font-black text-slate-950 focus:outline-none focus:border-[#008B81] focus:ring-2 focus:ring-[#008B81]/20 shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-all"
                   />
                   <p className="text-[9.5px] text-slate-500 font-medium px-1">Monto total de dinero requerido.</p>
@@ -1159,12 +1169,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                 <div className="space-y-1.5">
                   <label className="text-xs font-black text-slate-950 block">📅 Al Mes ($)</label>
                   <input
-                    type="number"
+                    type="text"
+                    inputMode="numeric"
                     required
-                    min={1}
                     placeholder="Dinero por mes"
-                    value={newDreamRate || ''}
-                    onChange={(e) => setNewDreamRate(Math.max(1, Number(e.target.value)))}
+                    aria-label="Ahorro al mes"
+                    value={formatearMilesEntrada(newDreamRate)}
+                    onChange={(e) => setNewDreamRate(leerMontoEntero(e.target.value))}
                     className="w-full bg-slate-50 rounded-xl border-2 border-slate-200 p-3 text-sm font-black text-slate-950 focus:outline-[#008B81]/60 focus:ring-2 focus:ring-[#008B81]/20 shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-all"
                   />
                   <p className="text-[9.5px] text-slate-500 font-medium px-1">El monto que vas a apartar cada mes.</p>

@@ -4,6 +4,7 @@ import { motion } from 'motion/react';
 import { Mic, MicOff, DollarSign } from 'lucide-react';
 import { TipoMovimiento, Categoria, Transaccion } from '../types';
 import { apiFetch } from '../apiClient';
+import { CATEGORIA_POR_DEFECTO, descripcionPorDefecto, etiquetaNombreMovimiento } from '../formularioMovimiento';
 
 interface TransactionFormProps {
   onSave: (t: Omit<Transaccion, "id">) => void;
@@ -33,7 +34,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 }) => {
   const [popupTipo, setPopupTipo] = useState<TipoMovimiento>(initialTransaction?.tipo || 'Gasto');
   const [popupMonto, setPopupMonto] = useState(initialTransaction?.monto?.toString() || '');
-  const [popupCategoria, setPopupCategoria] = useState(initialTransaction?.categoria || (categorias.length > 0 ? categorias[0].nombre : 'Otros'));
+  const [popupCategoria, setPopupCategoria] = useState(initialTransaction?.categoria || CATEGORIA_POR_DEFECTO);
   const [popupDescripcion, setPopupDescripcion] = useState(initialTransaction?.descripcion || '');
   // Si el usuario elige la categoria a mano, no la sobrescribimos al escribir el nombre
   const categoriaManualRef = useRef<boolean>(false);
@@ -171,7 +172,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         monto: num,
         categoria: popupTipo === 'Gasto' ? cat : undefined,
         fecha: popupFecha || formatLocalYYYYMMDD(new Date()),
-        descripcion: popupDescripcion.trim() || (popupTipo === 'Gasto' ? `Gasto en ${cat}` : 'Ingreso manual'),
+        descripcion: popupDescripcion.trim() || descripcionPorDefecto(popupTipo, cat),
         formaPago: popupFormaPago || (popupTipo === 'Ingreso' ? 'Efectivo' : getMergedPaymentMethods()[0]) || 'Efectivo',
         cuotasTotal: popupTipo === 'Gasto' ? popupCuotasTotal : undefined,
         esAutomatica: popupTipo === 'Gasto' && popupCuotasTotal !== undefined && popupCuotasTotal > 1 ? true : undefined,
@@ -189,7 +190,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       // reset form inside
       setPopupMonto('');
       setPopupDescripcion('');
-      setPopupCategoria(categorias.length > 0 ? categorias[0].nombre : 'Otros');
+      setPopupCategoria(CATEGORIA_POR_DEFECTO);
       setPopupFecha(new Date().toISOString().substring(0, 10));
       setPopupCuotasTotal(undefined);
     };
@@ -287,7 +288,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
         <div>
           <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
-            {selectedLanguage === 'ES' ? 'Nombre del Gasto' : 'Expense Name'}
+            {etiquetaNombreMovimiento(popupTipo, selectedLanguage)}
           </label>
           <input
             id="input-descripcion"
@@ -378,7 +379,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           <div>
             <div className="flex justify-between items-baseline mb-1">
               <label className="text-[10px] font-extrabold uppercase tracking-wider text-black block">
-                {selectedLanguage === 'ES' ? 'Modificar Categoría' : 'Modify Category'}
+                {initialTransaction
+                  ? (selectedLanguage === 'ES' ? 'Modificar categoría' : 'Change category')
+                  : (selectedLanguage === 'ES' ? 'Categoría' : 'Category')}
               </label>
               <span className="text-[9px] text-teal-700 font-bold bg-teal-50 px-1 rounded animate-pulse">✨ Deja vacío/Otros para usar IA</span>
             </div>
