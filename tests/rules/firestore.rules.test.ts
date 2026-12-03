@@ -8,6 +8,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
+  arrayUnion,
   collection,
   deleteDoc,
   doc,
@@ -217,5 +218,31 @@ describe('presupuestos (sin reglas nuevas, solo dueño)', () => {
 
   it('no se puede listar la colección users para encontrar presupuestos ajenos', async () => {
     await assertFails(getDocs(collection(asBob(), 'users')));
+  });
+});
+
+// Notificaciones push del servidor: las suscripciones viven en la colección de nivel superior
+// `pushSuscripciones`, que solo usa el servidor con Firebase Admin (que no pasa por las reglas).
+// Los clientes no pueden leerla ni escribirla (cae en el "deny" por defecto), sin reglas nuevas.
+describe('push del servidor (sin reglas nuevas)', () => {
+  it('ningún cliente puede leer, listar ni escribir pushSuscripciones', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), 'pushSuscripciones', 'abc'), { uid: ALICE, endpoint: 'https://push.example/x' });
+    });
+    await assertFails(getDoc(doc(asAlice(), 'pushSuscripciones', 'abc')));
+    await assertFails(getDocs(collection(asAlice(), 'pushSuscripciones')));
+    await assertFails(setDoc(doc(asAlice(), 'pushSuscripciones', 'nueva'), { uid: ALICE }));
+    await assertFails(deleteDoc(doc(asAlice(), 'pushSuscripciones', 'abc')));
+    await assertFails(getDoc(doc(anon(), 'pushSuscripciones', 'abc')));
+  });
+
+  it('el dueño marca alertas pendientes de push (arrayUnion) en su documento y en el de país', async () => {
+    await assertSucceeds(setDoc(doc(asAlice(), 'users', ALICE), { alertasPendientesPush: arrayUnion('2026-12|COP|cat:alimentacion|80') }, { merge: true }));
+    await assertSucceeds(setDoc(doc(asAlice(), 'users', ALICE, 'paises', 'CO'), { alertasPendientesPush: arrayUnion('2026-12|COP|global|100') }, { merge: true }));
+    expect((await getDoc(doc(asAlice(), 'users', ALICE))).data()?.alertasPendientesPush).toEqual(['2026-12|COP|cat:alimentacion|80']);
+  });
+
+  it('otro usuario no puede marcar alertas pendientes en el documento de Alice', async () => {
+    await assertFails(setDoc(doc(asBob(), 'users', ALICE), { alertasPendientesPush: arrayUnion('x') }, { merge: true }));
   });
 });

@@ -1654,7 +1654,6 @@ export default function App() {
   const [datosCargados, setDatosCargados] = useState(false);
   const [toastsPresupuesto, setToastsPresupuesto] = useState<Array<AlertaPresupuesto & { id: string }>>([]);
   // Notificaciones del sistema para las alertas (opt-in por dispositivo; ver src/notificacionesPresupuesto.ts).
-  const notifPresupuesto = useNotificacionesPresupuesto(user?.uid);
 
   const { rates, loading: exchangeLoading, convertir } = useExchangeRate();
   const totalSuscripcionesMes = useMemo(() => {
@@ -1681,7 +1680,7 @@ export default function App() {
     }
   }, [gastosRecurrentes, effectiveCountry, filtroSeleccionado]);
 
-  const { isSyncing, lastSyncedTime, pushToFirestore, isLocalMode, availableCountries } = useFirestore(
+  const { isSyncing, lastSyncedTime, pushToFirestore, isLocalMode, availableCountries, marcarAlertasPendientesPush } = useFirestore(
     showSplash,
     userProfile, setUserProfile,
     transacciones, setTransacciones,
@@ -1759,10 +1758,11 @@ export default function App() {
       ].slice(-3));
       playTone('delete', isMuted);
       // Ademas del aviso interno, notificacion del sistema si el usuario la activo y la app no esta a la vista.
-      notifPresupuesto.notificar(paso.mostrar, selectedLanguage === 'EN' ? 'EN' : 'ES', a => ({
+      // Lo que no llegue (app en segundo plano sin notificacion local) queda pendiente para el push del servidor.
+      void notifPresupuestoRef.current.notificar(paso.mostrar, selectedLanguage === 'EN' ? 'EN' : 'ES', a => ({
         nombreCategoria: a.estado.presupuesto.categoria === null ? undefined : translateCategory(a.estado.presupuesto.categoria),
         ocultar: hideBalances,
-      }));
+      })).then(pendientes => { if (pendientes.length > 0) void marcarAlertasPendientesPush(pendientes); });
     }
     if (paso.guardadas !== previas) {
       guardarAlertasPresupuesto(paso.guardadas);
@@ -1880,6 +1880,15 @@ export default function App() {
       return true;
     }
   });
+
+  // Notificaciones del sistema para las alertas (opt-in por dispositivo; ver src/notificacionesPresupuesto.ts
+  // y src/pushServidor.ts para las que llegan con la app cerrada).
+  const notifPresupuesto = useNotificacionesPresupuesto(user?.uid, {
+    idioma: selectedLanguage === 'EN' ? 'EN' : 'ES',
+    ocultarMontos: hideBalances,
+  });
+  const notifPresupuestoRef = useRef(notifPresupuesto);
+  notifPresupuestoRef.current = notifPresupuesto;
 
   useEffect(() => {
     try {
@@ -3375,6 +3384,7 @@ export default function App() {
             onActivar: () => { void notifPresupuesto.activar(); },
             onDesactivar: notifPresupuesto.desactivar,
             onProbar: () => { void notifPresupuesto.probar(selectedLanguage === 'EN' ? 'EN' : 'ES'); },
+            push: notifPresupuesto.push,
           }}
         />
 

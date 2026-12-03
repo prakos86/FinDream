@@ -14,6 +14,7 @@ import {
   type PermisoNotificacion,
   type SoporteNotificaciones,
 } from '../notificacionesPresupuesto';
+import { darDeBajaPush, depsPushNavegador, sincronizarPush, type EstadoPush } from '../pushServidor';
 
 const almacenLocal = (): Storage | null => {
   try { return typeof localStorage === 'undefined' ? null : localStorage; } catch { return null; }
@@ -30,23 +31,44 @@ export interface NotificacionesPresupuesto {
   activar: () => Promise<void>;
   desactivar: () => void;
   probar: (idioma: Idioma) => Promise<void>;
-  /** Muestra notificación del sistema para alertas nuevas (solo si está activa y la app no está a la vista). */
-  notificar: (alertas: AlertaPresupuesto[], idioma: Idioma, opcionesDe: (a: AlertaPresupuesto) => OpcionesTextoAlerta) => void;
+  /**
+   * Muestra notificación del sistema para alertas nuevas (solo si está activa y la app no está a la vista).
+   * Devuelve las claves que NO llegaron al usuario (app en segundo plano y sin notificación local), para
+   * que el servidor las entregue por push.
+   */
+  notificar: (alertas: AlertaPresupuesto[], idioma: Idioma, opcionesDe: (a: AlertaPresupuesto) => OpcionesTextoAlerta) => Promise<string[]>;
+  /** Estado de las notificaciones con la app cerrada (push del servidor). */
+  push: EstadoPush;
 }
 
 /**
  * Estado y acciones de las notificaciones de presupuesto de este dispositivo.
  * La preferencia se guarda en localStorage por usuario; el permiso lo maneja el navegador.
  */
-export const useNotificacionesPresupuesto = (uid: string | null | undefined): NotificacionesPresupuesto => {
+export const useNotificacionesPresupuesto = (
+  uid: string | null | undefined,
+  preferencias: { idioma: Idioma; ocultarMontos: boolean } = { idioma: 'ES', ocultarMontos: true }
+): NotificacionesPresupuesto => {
   const [preferencia, setPreferencia] = useState<boolean>(() => leerPreferencia(almacenLocal(), uid));
   const [permiso, setPermiso] = useState<PermisoNotificacion | null>(() => entornoDelNavegador().permiso);
   const [soporte, setSoporte] = useState<SoporteNotificaciones>(() => soporteNotificaciones(entornoDelNavegador()));
   const [mensaje, setMensaje] = useState<ClaveTextoPresupuesto | null>(null);
 
+  const [push, setPush] = useState<EstadoPush>('inactivo');
+
   const activaRef = useRef(false);
   const activa = preferencia && permiso === 'granted';
   activaRef.current = activa;
+
+  // Push del servidor: se (re)sincroniza al activar, al iniciar sesión y si cambian idioma u ocultar montos.
+  // Solo con sesión (el endpoint exige ID token). Sin llave / sin soporte / servidor sin configurar => solo local.
+  const { idioma, ocultarMontos } = preferencias;
+  useEffect(() => {
+    if (!activa || !uid) { setPush('inactivo'); return; }
+    let cancelado = false;
+    void sincronizarPush(depsPushNavegador(), { idioma, ocultarMontos }).then(e => { if (!cancelado) setPush(e); });
+    return () => { cancelado = true; };
+  }, [activa, uid, idioma, ocultarMontos]);
 
   // Al cambiar de usuario se lee su preferencia.
   useEffect(() => { setPreferencia(leerPreferencia(almacenLocal(), uid)); setMensaje(null); }, [uid]);
@@ -82,6 +104,7 @@ export const useNotificacionesPresupuesto = (uid: string | null | undefined): No
   }, [uid]);
 
   const desactivar = useCallback(() => {
+    void darDeBajaPush(depsPushNavegador());
     guardarPreferencia(almacenLocal(), uid, false);
     setPreferencia(false);
     setMensaje(null);
@@ -92,14 +115,16 @@ export const useNotificacionesPresupuesto = (uid: string | null | undefined): No
     setMensaje(ok ? null : 'notifError');
   }, []);
 
-  const notificar = useCallback<NotificacionesPresupuesto['notificar']>((alertas, idioma, opcionesDe) => {
-    if (alertas.length === 0) return;
+  const notificar = useCallback<NotificacionesPresupuesto['notificar']>(async (alertas, idioma, opcionesDe) => {
+    if (alertas.length === 0) return [];
     const e = entornoDelNavegador();
-    if (!debeNotificarSistema(activaRef.current, e.permiso, e.visibilidad)) return;
-    for (const a of alertas) {
-      void mostrarNotificacion(e, construirNotificacion(a, idioma, opcionesDe(a)));
-    }
+    if (e.visibilidad === 'visible') return []; // el aviso interno ya se ve en pantalla
+    if (!debeNotificarSistema(activaRef.current, e.permiso, e.visibilidad)) return alertas.map(a => a.clave);
+    const resultados = await Promise.all(
+      alertas.map(a => mostrarNotificacion(e, construirNotificacion(a, idioma, opcionesDe(a))))
+    );
+    return alertas.filter((_, i) => !resultados[i]).map(a => a.clave);
   }, []);
 
-  return { soporte, activa, mensaje, activar, desactivar, probar, notificar };
+  return { soporte, activa, mensaje, activar, desactivar, probar, notificar, push };
 };
