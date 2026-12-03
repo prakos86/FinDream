@@ -16,6 +16,7 @@ import {
   type Presupuesto,
 } from '../presupuestos';
 import type { SoporteNotificaciones } from '../notificacionesPresupuesto';
+import type { EstadoPush } from '../pushServidor';
 import { formatoMoneda, mensajeAlerta, textoPresupuesto, type ClaveTextoPresupuesto, type Idioma } from '../presupuestosTextos';
 
 /** Colores del progreso: verde menos de 80%, ámbar 80-99%, rojo 100% o más. */
@@ -47,11 +48,13 @@ export interface PanelNotificacionesProps {
   onActivar: () => void;
   onDesactivar: () => void;
   onProbar: () => void;
+  /** Estado del push del servidor (con la app cerrada). Opcional: sin él solo se habla de notificaciones locales. */
+  push?: EstadoPush;
 }
 
 /** Interruptor de notificaciones del sistema (pide el permiso solo al tocar "Activar"). */
 export const PanelNotificaciones: React.FC<PanelNotificacionesProps & { idioma: Idioma }> = ({
-  soporte, activa, mensaje, onActivar, onDesactivar, onProbar, idioma,
+  soporte, activa, mensaje, onActivar, onDesactivar, onProbar, idioma, push,
 }) => {
   const tx = (clave: ClaveTextoPresupuesto) => textoPresupuesto(idioma, clave);
   // Sin soporte real (navegador sin la API): solo se explica; en iPhone sin instalar se deja pulsar para ver cómo.
@@ -94,7 +97,11 @@ export const PanelNotificaciones: React.FC<PanelNotificacionesProps & { idioma: 
         <p className="text-[10px] font-medium text-slate-500 pl-5">{tx('notifIosInstalar')}</p>
       )}
       {mensaje && <p role="status" data-testid="notif-mensaje" className="text-[10px] font-bold text-amber-700 pl-5">{tx(mensaje)}</p>}
-      {activa && <p className="text-[9px] text-slate-400 font-medium pl-5">{tx('notifNota')}</p>}
+      {activa && (
+        <p data-testid="notif-nota" data-push={push ?? 'inactivo'} className="text-[9px] text-slate-400 font-medium pl-5">
+          {push === 'activo' ? tx('notifPushActivo') : tx('notifNota')}
+        </p>
+      )}
     </div>
   );
 };

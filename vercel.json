@@ -9,5 +9,11 @@
     "api/**/*.ts": {
       "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/push/cron",
+      "schedule": "0 23 * * *"
+    }
+  ]
 }

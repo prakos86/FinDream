@@ -62,6 +62,7 @@ const TEXTOS = {
     notifPendiente: 'No diste permiso, así que las notificaciones siguen desactivadas.',
     notifError: 'No se pudo mostrar la notificación de prueba.',
     notifNota: 'Solo avisa mientras la app esté abierta o en segundo plano.',
+    notifPushActivo: 'También te avisamos con la app cerrada (revisión una vez al día).',
   },
   EN: {
     titulo: 'Monthly budgets',
@@ -120,6 +121,7 @@ const TEXTOS = {
     notifPendiente: "You didn't grant permission, so notifications stay off.",
     notifError: "Couldn't show the test notification.",
     notifNota: 'Only alerts while the app is open or in the background.',
+    notifPushActivo: "We'll also alert you with the app closed (checked once a day).",
   },
 } as const;
 

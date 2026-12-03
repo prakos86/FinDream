@@ -1,8 +1,8 @@
 import type { Transaccion } from './types';
-import { claveMes, expandirCuotasLegacy, monedaDeTransaccion, type MonedaPais } from './movimientos';
-import { normalizarNombreCategoria } from './categorias';
-import { normalizarMonto } from './documentParsing';
-import { ultimoDiaDelMes } from './recurrentes';
+import { claveMes, expandirCuotasLegacy, monedaDeTransaccion, type MonedaPais } from './movimientos.js';
+import { normalizarNombreCategoria } from './categorias.js';
+import { normalizarMonto } from './documentParsing.js';
+import { ultimoDiaDelMes } from './recurrentes.js';
 
 /**
  * Presupuestos mensuales con alertas.

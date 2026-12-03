@@ -1,4 +1,4 @@
-const CACHE_NAME = 'findream-cache-v6';
+const CACHE_NAME = 'findream-cache-v7';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -91,6 +91,26 @@ self.addEventListener('notificationclick', event => {
         });
       }
       return self.clients.openWindow(destino);
+    })
+  );
+});
+
+// --- Push del servidor (cron diario, ver api/push/cron.ts) ---
+// El servidor manda { titulo, cuerpo, tag, url, clave, lang }. Usa la misma etiqueta que la notificación
+// local de la app, así si ambas llegaran el sistema muestra solo una.
+self.addEventListener('push', event => {
+  let datos = {};
+  try { datos = event.data ? event.data.json() : {}; } catch (e) { datos = {}; }
+  const titulo = typeof datos.titulo === 'string' && datos.titulo ? datos.titulo : 'FinDream';
+  const url = typeof datos.url === 'string' && datos.url.startsWith('/') ? datos.url : '/?abrir=balance';
+  event.waitUntil(
+    self.registration.showNotification(titulo, {
+      body: typeof datos.cuerpo === 'string' ? datos.cuerpo : 'Revisa tus presupuestos del mes.',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      lang: datos.lang === 'en' ? 'en' : 'es',
+      tag: typeof datos.tag === 'string' && datos.tag ? datos.tag : 'findream-presupuesto',
+      data: { url, clave: typeof datos.clave === 'string' ? datos.clave : '' },
     })
   );
 });

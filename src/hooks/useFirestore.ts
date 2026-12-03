@@ -441,5 +441,26 @@ export const useFirestore = (
     };
   }, [showSplash, selectedCountry]);
 
-  return { isSyncing, lastSyncedTime, pushToFirestore, isLocalMode, availableCountries };
+  /**
+   * Marca alertas de presupuesto que la app no pudo mostrar (app en segundo plano y sin notificación local)
+   * para que el cron del servidor las entregue por push. Se guarda junto a `alertasPresupuesto`, con arrayUnion
+   * para no pisar lo que el servidor haya escrito.
+   */
+  const marcarAlertasPendientesPush = async (claves: string[]) => {
+    if (claves.length === 0) return;
+    try {
+      const { auth, db } = await import('../firebase');
+      const user = auth.currentUser;
+      const userRefId = resolveUserId(user);
+      if (!userRefId) return;
+      const { doc, setDoc, arrayUnion } = await import('firebase/firestore');
+      const esAdmin = Boolean(userProfileRef.current?.correo?.toLowerCase().trim() === 'prakos@gmail.com' || (user?.email && user.email.toLowerCase().trim() === 'prakos@gmail.com'));
+      const ref = esAdmin ? doc(db, 'users', userRefId, 'paises', selectedCountry) : doc(db, 'users', userRefId);
+      await setDoc(ref, { alertasPendientesPush: arrayUnion(...claves) }, { merge: true });
+    } catch (e) {
+      console.warn('No se pudieron marcar alertas pendientes de push', e);
+    }
+  };
+
+  return { isSyncing, lastSyncedTime, pushToFirestore, isLocalMode, availableCountries, marcarAlertasPendientesPush };
 };
