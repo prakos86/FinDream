@@ -3,7 +3,7 @@ import { getFirebaseProjectId } from '../_lib/security.js';
 import { leerConfigPush } from '../_lib/push/config.js';
 import { secretoValido } from '../_lib/push/logica.js';
 import { ejecutarCron } from '../_lib/push/cron.js';
-import { depsReales } from '../_lib/push/servicios.js';
+import { depsReales, recordarTokenOidc } from '../_lib/push/servicios.js';
 
 /**
  * Cron diario (vercel.json): revisa los presupuestos de los usuarios con notificaciones push y envía las alertas
@@ -20,9 +20,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
   const auth = Array.isArray(req.headers.authorization) ? req.headers.authorization[0] : req.headers.authorization;
   if (!secretoValido(auth, config.cronSecret)) return res.status(401).json({ error: 'No autorizado' });
-  if (!config.vapid || !config.cuentaServicio) {
+  if (!config.vapid || !config.credencial) {
     return res.status(200).json({ ok: false, deshabilitado: 'Faltan variables', faltantes: config.faltantes });
   }
+  recordarTokenOidc(req.headers);
   try {
     const resumen = await ejecutarCron(await depsReales(config, getFirebaseProjectId(), new Date()));
     console.log('[push-cron]', JSON.stringify(resumen));

@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
-import { leerConfigPush, leerCuentaServicio } from '../../api/_lib/push/config';
+import { audienciaProveedor, leerConfigGcp, leerConfigPush, leerCuentaServicio, urlSuplantacion } from '../../api/_lib/push/config';
+import { crearClienteGcp } from '../../api/_lib/push/servicios';
 import {
   CAMPO_ALERTAS,
   CAMPO_PENDIENTES,
@@ -52,6 +53,89 @@ describe('configuración (todo opcional)', () => {
     expect(leerCuentaServicio('{"x":1}')).toBeNull();
     expect(leerCuentaServicio('no-json')).toBeNull();
     expect(leerConfigPush({ CRON_SECRET: 'corto' }).cronSecret).toBeNull();
+  });
+});
+
+const GCP_ENV = {
+  GCP_PROJECT_NUMBER: '123456789012',
+  GCP_WORKLOAD_IDENTITY_POOL_ID: 'vercel',
+  GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID: 'vercel-findream',
+  GCP_SERVICE_ACCOUNT_EMAIL: 'findream-push@project-08353d86-fe8c-46ce-957.iam.gserviceaccount.com',
+};
+const BASE_ENV = { VAPID_PUBLIC_KEY: PUB, VAPID_PRIVATE_KEY: 'x', VAPID_SUBJECT: 'mailto:a@b.co', CRON_SECRET: 'a'.repeat(32) };
+
+describe('federación OIDC de Vercel -> Google (sin llaves)', () => {
+  it('con las 4 variables GCP_* queda lista, sin FIREBASE_SERVICE_ACCOUNT', () => {
+    const c = leerConfigPush({ ...BASE_ENV, ...GCP_ENV });
+    expect(c.faltantes).toEqual([]);
+    expect(c.credencial).toBe('gcp');
+    expect(c.cuentaServicio).toBeNull();
+    expect(c.gcp).toMatchObject({ numeroProyecto: '123456789012', poolId: 'vercel', proveedorId: 'vercel-findream', audiencia: null });
+  });
+  it('tiene prioridad sobre la llave JSON si están las dos', () => {
+    const c = leerConfigPush({ ...BASE_ENV, ...GCP_ENV, FIREBASE_SERVICE_ACCOUNT: JSON.stringify(SA) });
+    expect(c.credencial).toBe('gcp');
+  });
+  it('sin GCP_* pero con llave JSON: usa la llave (alternativa)', () => {
+    expect(leerConfigPush({ ...BASE_ENV, FIREBASE_SERVICE_ACCOUNT: JSON.stringify(SA) }).credencial).toBe('cuenta');
+  });
+  it('configuración parcial o inválida: deshabilitado y dice qué falta', () => {
+    const parcial = leerConfigPush({ ...BASE_ENV, GCP_PROJECT_NUMBER: '123456789012' });
+    expect(parcial.credencial).toBeNull();
+    expect(parcial.faltantes.join(' ')).toMatch(/GCP_WORKLOAD_IDENTITY_POOL_ID.*GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID.*GCP_SERVICE_ACCOUNT_EMAIL/);
+    expect(leerConfigGcp({ ...GCP_ENV, GCP_PROJECT_NUMBER: 'project-08353d86-fe8c' }).gcp).toBeNull(); // el ID no sirve: se necesita el número
+    expect(leerConfigGcp({ ...GCP_ENV, GCP_SERVICE_ACCOUNT_EMAIL: 'otro@gmail.com' }).gcp).toBeNull();
+    expect(leerConfigGcp({}).faltantes).toEqual([]);
+  });
+  it('audiencia opcional (Default audience del proveedor)', () => {
+    const aud = 'https://iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/vercel/providers/vercel-findream';
+    expect(leerConfigGcp({ ...GCP_ENV, GCP_OIDC_AUDIENCE: aud }).gcp?.audiencia).toBe(aud);
+  });
+  it('audiencia del proveedor y URL de suplantación con el formato de Google', () => {
+    const g = leerConfigGcp(GCP_ENV).gcp!;
+    expect(audienciaProveedor(g)).toBe('//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/vercel/providers/vercel-findream');
+    expect(urlSuplantacion(g.cuentaServicioEmail)).toBe(`https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/${GCP_ENV.GCP_SERVICE_ACCOUNT_EMAIL}:generateAccessToken`);
+  });
+  it('el cliente de cuenta externa pide el token OIDC de Vercel y lo cambia en STS + suplantación', async () => {
+    const g = leerConfigGcp({ ...GCP_ENV, GCP_OIDC_AUDIENCE: 'https://aud.example' }).gcp!;
+    const tokenOidc = vi.fn(async (_aud: string | null) => 'jwt-de-vercel');
+    const llamadas: Array<{ url: string; body: string }> = [];
+    const transporter: any = { interceptors: { request: { add() {} }, response: { add() {} } }, defaults: {} };
+    transporter.request = vi.fn(async (opts: any) => {
+      const u = String(opts.url);
+      llamadas.push({ url: u, body: typeof opts.data === 'string' ? opts.data : opts.data instanceof URLSearchParams ? opts.data.toString() : JSON.stringify(opts.data ?? opts.body ?? '') });
+      const data = u.startsWith('https://sts.googleapis.com')
+        ? { access_token: 'sts-token', token_type: 'Bearer', expires_in: 3600, issued_token_type: 'urn:ietf:params:oauth:token-type:access_token' }
+        : { accessToken: 'token-cuenta-servicio', expireTime: new Date(Date.now() + 3600_000).toISOString() };
+      return { data, status: 200, headers: new Headers(), config: opts };
+    });
+    const cliente: any = await crearClienteGcp(g, tokenOidc, transporter);
+    cliente.stsCredential.transporter = transporter; // la librería no le pasa el transporte al intercambio STS
+    const t = await cliente.getAccessToken();
+    expect(t.token).toBe('token-cuenta-servicio');
+    expect(tokenOidc).toHaveBeenCalledWith('https://aud.example');
+    const sts = llamadas.find(l => l.url.startsWith('https://sts.googleapis.com'))!;
+    expect(sts.body).toContain('jwt-de-vercel');
+    expect(decodeURIComponent(sts.body)).toContain('//iam.googleapis.com/projects/123456789012/locations/global/workloadIdentityPools/vercel/providers/vercel-findream');
+    const imp = llamadas.find(l => l.url.includes('generateAccessToken'))!;
+    expect(imp.url).toContain(encodeURI(GCP_ENV.GCP_SERVICE_ACCOUNT_EMAIL));
+  });
+  it('firestoreServidor crea Firestore con el cliente de cuenta externa (authClient), sin llaves', async () => {
+    const { firestoreServidor } = await import('../../api/_lib/push/servicios');
+    const { Firestore } = await import('@google-cloud/firestore');
+    const config = leerConfigPush({ ...BASE_ENV, ...GCP_ENV });
+    const db: any = await firestoreServidor(config, 'project-08353d86-fe8c-46ce-957');
+    expect(db).toBeInstanceOf(Firestore);
+    expect(db._settings.projectId).toBe('project-08353d86-fe8c-46ce-957');
+    expect(db._settings.authClient).toBeDefined();
+    expect(db._settings.credentials).toBeUndefined();
+    expect(await firestoreServidor(config, 'project-08353d86-fe8c-46ce-957')).toBe(db); // se reutiliza
+  });
+  it('firestoreServidor con llave JSON usa credentials; sin nada lanza un error claro', async () => {
+    const { firestoreServidor } = await import('../../api/_lib/push/servicios');
+    const db: any = await firestoreServidor(leerConfigPush({ ...BASE_ENV, FIREBASE_SERVICE_ACCOUNT: JSON.stringify(SA) }), 'p2');
+    expect(db._settings.credentials.client_email).toBe(SA.client_email);
+    await expect(firestoreServidor(leerConfigPush({}), 'p')).rejects.toThrow(/sin credenciales/);
   });
 });
 

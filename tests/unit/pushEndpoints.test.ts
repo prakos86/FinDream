@@ -29,7 +29,8 @@ vi.mock('../../api/_lib/security.js', () => ({
   getFirebaseProjectId: () => 'p',
 }));
 vi.mock('../../api/_lib/push/servicios.js', () => ({
-  firestoreAdmin: async () => h.db,
+  firestoreServidor: async () => h.db,
+  recordarTokenOidc: () => {},
   depsReales: async () => ({}),
 }));
 vi.mock('../../api/_lib/push/cron.js', () => ({ ejecutarCron: (d: unknown) => h.ejecutar(d) }));
@@ -42,12 +43,18 @@ const resFalsa = () => {
   r.end = () => r;
   return r;
 };
-const ENV = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT', 'FIREBASE_SERVICE_ACCOUNT', 'CRON_SECRET'];
+const ENV = ['VAPID_PUBLIC_KEY', 'VAPID_PRIVATE_KEY', 'VAPID_SUBJECT', 'FIREBASE_SERVICE_ACCOUNT', 'CRON_SECRET', 'GCP_PROJECT_NUMBER', 'GCP_WORKLOAD_IDENTITY_POOL_ID', 'GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID', 'GCP_SERVICE_ACCOUNT_EMAIL', 'GCP_OIDC_AUDIENCE'];
 const guardado: Record<string, string | undefined> = {};
-const configurar = (todo = true) => {
-  if (!todo) return;
+const configurar = (modo: 'llave' | 'gcp' = 'llave') => {
   process.env.VAPID_PUBLIC_KEY = PUB; process.env.VAPID_PRIVATE_KEY = 'x'; process.env.VAPID_SUBJECT = 'mailto:a@b.co';
-  process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify(SA); process.env.CRON_SECRET = 's'.repeat(32);
+  process.env.CRON_SECRET = 's'.repeat(32);
+  if (modo === 'llave') process.env.FIREBASE_SERVICE_ACCOUNT = JSON.stringify(SA);
+  else {
+    process.env.GCP_PROJECT_NUMBER = '123456789012';
+    process.env.GCP_WORKLOAD_IDENTITY_POOL_ID = 'vercel';
+    process.env.GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID = 'vercel-findream';
+    process.env.GCP_SERVICE_ACCOUNT_EMAIL = 'findream-push@p.iam.gserviceaccount.com';
+  }
 };
 
 describe('endpoints /api/push/*', () => {
@@ -94,6 +101,20 @@ describe('endpoints /api/push/*', () => {
     await handler({ method: 'POST', headers: {}, body: { endpoint: sub.endpoint } } as any, res2);
     expect(res2.body).toEqual({ ok: true, borrada: true });
   });
+  it('subscribe con federación OIDC (sin llave JSON) también funciona', async () => {
+    configurar('gcp');
+    const { default: handler } = await import('../../api/push/subscribe');
+    const res = resFalsa();
+    await handler({ method: 'POST', headers: {}, body: { subscription: sub } } as any, res);
+    expect(res.code).toBe(200);
+  });
+  it('solo VAPID sin credenciales de Google: 503 deshabilitado', async () => {
+    configurar('llave'); delete process.env.FIREBASE_SERVICE_ACCOUNT;
+    const { default: handler } = await import('../../api/push/subscribe');
+    const res = resFalsa();
+    await handler({ method: 'POST', headers: {}, body: { subscription: sub } } as any, res);
+    expect(res.code).toBe(503);
+  });
   it('cron sin CRON_SECRET: no hace nada (200 deshabilitado)', async () => {
     const { default: handler } = await import('../../api/push/cron');
     const res = resFalsa();
@@ -115,7 +136,7 @@ describe('endpoints /api/push/*', () => {
     const { default: handler } = await import('../../api/push/cron');
     const res = resFalsa();
     await handler({ method: 'GET', headers: { authorization: `Bearer ${'s'.repeat(32)}` } } as any, res);
-    expect(res.body.faltantes).toContain('FIREBASE_SERVICE_ACCOUNT');
+    expect(res.body.faltantes.join(' ')).toMatch(/FIREBASE_SERVICE_ACCOUNT.*GCP_PROJECT_NUMBER/);
     expect(h.ejecutar).not.toHaveBeenCalled();
   });
   it('cron configurado y autorizado: ejecuta', async () => {

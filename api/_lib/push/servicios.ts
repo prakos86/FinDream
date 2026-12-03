@@ -1,28 +1,86 @@
 // Conexiones reales: Firebase Admin (Firestore) y Web Push. Se cargan solo cuando hay configuración.
-import type { ConfigPush, CuentaServicio } from './config.js';
+import type { Firestore } from '@google-cloud/firestore';
+import { audienciaProveedor, urlSuplantacion, type ConfigGcp, type ConfigPush } from './config.js';
 import type { DocSuscripcion, PayloadPush, PlanDocumento } from './logica.js';
 import { COLECCION_SUSCRIPCIONES } from './logica.js';
 import type { DepsCron } from './cron.js';
 import type { AlertaPresupuesto } from '../../../src/presupuestos.js';
 
-const NOMBRE_APP = 'findream-push';
-
-/** Firestore con credenciales de la cuenta de servicio (app con nombre propio, se crea una sola vez). */
-export const firestoreAdmin = async (cuenta: CuentaServicio, projectIdEnv?: string) => {
-  const { initializeApp, getApps, cert } = await import('firebase-admin/app');
-  const { getFirestore } = await import('firebase-admin/firestore');
-  const existente = getApps().find(a => a.name === NOMBRE_APP);
-  const app = existente ?? initializeApp(
-    {
-      credential: cert({ projectId: cuenta.project_id || projectIdEnv, clientEmail: cuenta.client_email, privateKey: cuenta.private_key }),
-      projectId: cuenta.project_id || projectIdEnv,
-    },
-    NOMBRE_APP
-  );
-  return getFirestore(app);
+// Token OIDC que Vercel entrega a cada petición (cabecera x-vercel-oidc-token). `getVercelOidcToken` ya lo lee del
+// contexto de la petición; esta copia es solo un respaldo para llamadas hechas fuera de ese contexto.
+let ultimoTokenOidc: string | undefined;
+export const recordarTokenOidc = (headers: Record<string, string | string[] | undefined> | undefined): void => {
+  const h = headers?.['x-vercel-oidc-token'];
+  const v = Array.isArray(h) ? h[0] : h;
+  if (v) ultimoTokenOidc = v;
 };
 
-export type FirestoreAdmin = Awaited<ReturnType<typeof firestoreAdmin>>;
+/** Entrega el token OIDC de Vercel (con la audiencia personalizada si se configuró). */
+export const obtenerTokenOidc = async (audiencia: string | null): Promise<string> => {
+  const { getVercelOidcToken } = await import('@vercel/oidc');
+  try {
+    return audiencia ? await getVercelOidcToken({ audience: audiencia }) : await getVercelOidcToken();
+  } catch (e) {
+    if (!audiencia && ultimoTokenOidc) return ultimoTokenOidc;
+    throw e;
+  }
+};
+
+/**
+ * Cliente de cuenta externa de google-auth-library: cambia el token OIDC de Vercel por un token de acceso de
+ * la cuenta de servicio (Workload Identity Federation + suplantación). No hay llaves guardadas en ninguna parte.
+ */
+export const crearClienteGcp = async (
+  g: ConfigGcp,
+  tokenOidc: (audiencia: string | null) => Promise<string> = obtenerTokenOidc,
+  /** Solo para pruebas: transporte HTTP alterno. */
+  transporter?: any
+) => {
+  const { IdentityPoolClient } = await import('google-auth-library');
+  const client = new IdentityPoolClient({
+    type: 'external_account',
+    audience: audienciaProveedor(g),
+    subject_token_type: 'urn:ietf:params:oauth:token-type:jwt',
+    token_url: 'https://sts.googleapis.com/v1/token',
+    service_account_impersonation_url: urlSuplantacion(g.cuentaServicioEmail),
+    subject_token_supplier: { getSubjectToken: () => tokenOidc(g.audiencia) },
+    ...(transporter ? { transporter } : {}),
+  } as any);
+  return client;
+};
+
+let firestoreEnCache: { clave: string; db: Firestore } | null = null;
+
+/**
+ * Firestore (cliente de Google Cloud, sin firebase-admin). Las reglas de seguridad no aplican a este cliente: solo
+ * lo usa el servidor. Autenticación: federación OIDC (preferida) o llave JSON como alternativa.
+ */
+export const firestoreServidor = async (config: ConfigPush, projectIdEnv?: string): Promise<Firestore> => {
+  const { Firestore } = await import('@google-cloud/firestore');
+  if (config.gcp) {
+    const g = config.gcp;
+    const clave = `gcp:${g.numeroProyecto}:${g.poolId}:${g.proveedorId}:${g.cuentaServicioEmail}:${projectIdEnv}`;
+    if (firestoreEnCache?.clave === clave) return firestoreEnCache.db;
+    const authClient = await crearClienteGcp(g);
+    const db = new Firestore({ projectId: projectIdEnv, authClient });
+    firestoreEnCache = { clave, db };
+    return db;
+  }
+  if (config.cuentaServicio) {
+    const c = config.cuentaServicio;
+    const clave = `cuenta:${c.client_email}:${projectIdEnv}`;
+    if (firestoreEnCache?.clave === clave) return firestoreEnCache.db;
+    const db = new Firestore({
+      projectId: c.project_id || projectIdEnv,
+      credentials: { client_email: c.client_email, private_key: c.private_key },
+    });
+    firestoreEnCache = { clave, db };
+    return db;
+  }
+  throw new Error('Push de servidor sin credenciales de Google configuradas');
+};
+
+export type FirestoreAdmin = Firestore;
 
 export const crearEnviador = async (vapid: NonNullable<ConfigPush['vapid']>) => {
   const webpush = (await import('web-push')).default;
@@ -45,7 +103,7 @@ export const crearEnviador = async (vapid: NonNullable<ConfigPush['vapid']>) => 
 
 /** Dependencias reales del cron sobre Firestore (Admin) y Web Push. */
 export const depsReales = async (config: ConfigPush, projectIdEnv: string | undefined, hoy: Date): Promise<DepsCron> => {
-  const db = await firestoreAdmin(config.cuentaServicio!, projectIdEnv);
+  const db = await firestoreServidor(config, projectIdEnv);
   const enviar = await crearEnviador(config.vapid!);
   return {
     hoy,
