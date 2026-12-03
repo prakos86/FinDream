@@ -1,4 +1,4 @@
-const CACHE_NAME = 'findream-cache-v5';
+const CACHE_NAME = 'findream-cache-v6';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -72,5 +72,25 @@ self.addEventListener('fetch', event => {
           }
         });
       })
+  );
+});
+
+// --- Notificaciones de presupuesto ---
+// Las notificaciones las muestra la app con registration.showNotification (ver src/notificacionesPresupuesto.ts).
+// Al tocarlas se enfoca la app abierta (y se le pide ir a Balance) o se abre una ventana nueva en /?abrir=balance.
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const destino = typeof data.url === 'string' && data.url.startsWith('/') ? data.url : '/?abrir=balance';
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(clientes => {
+      const abierta = clientes.find(c => 'focus' in c);
+      if (abierta) {
+        return abierta.focus().then(c => {
+          (c || abierta).postMessage({ type: 'findream:abrir-balance' });
+        });
+      }
+      return self.clients.openWindow(destino);
+    })
   );
 });

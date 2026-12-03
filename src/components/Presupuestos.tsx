@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, BellRing, Pencil, PiggyBank, Plus, Trash2, X } from 'lucide-react';
+import { AlertTriangle, Bell, BellOff, BellRing, Pencil, PiggyBank, Plus, Trash2, X } from 'lucide-react';
 import type { Transaccion } from '../types';
 import type { MonedaPais } from '../movimientos';
 import {
@@ -15,6 +15,7 @@ import {
   type NivelPresupuesto,
   type Presupuesto,
 } from '../presupuestos';
+import type { SoporteNotificaciones } from '../notificacionesPresupuesto';
 import { formatoMoneda, mensajeAlerta, textoPresupuesto, type ClaveTextoPresupuesto, type Idioma } from '../presupuestosTextos';
 
 /** Colores del progreso: verde menos de 80%, ámbar 80-99%, rojo 100% o más. */
@@ -35,7 +36,68 @@ interface PresupuestosProps {
   traducirCategoria: (nombre: string) => string;
   onGuardar: (entrada: EntradaPresupuesto) => void;
   onEliminar: (presupuesto: Presupuesto) => void;
+  /** Opcional: si se pasa, muestra el interruptor de notificaciones del sistema al pie de la tarjeta. */
+  notificaciones?: PanelNotificacionesProps;
 }
+
+export interface PanelNotificacionesProps {
+  soporte: SoporteNotificaciones;
+  activa: boolean;
+  mensaje: ClaveTextoPresupuesto | null;
+  onActivar: () => void;
+  onDesactivar: () => void;
+  onProbar: () => void;
+}
+
+/** Interruptor de notificaciones del sistema (pide el permiso solo al tocar "Activar"). */
+export const PanelNotificaciones: React.FC<PanelNotificacionesProps & { idioma: Idioma }> = ({
+  soporte, activa, mensaje, onActivar, onDesactivar, onProbar, idioma,
+}) => {
+  const tx = (clave: ClaveTextoPresupuesto) => textoPresupuesto(idioma, clave);
+  // Sin soporte real (navegador sin la API): solo se explica; en iPhone sin instalar se deja pulsar para ver cómo.
+  const bloqueado = soporte === 'no-soportado';
+  return (
+    <div data-testid="notificaciones-presupuesto" data-soporte={soporte} data-activa={activa ? 'si' : 'no'} className="border-t border-gray-100 pt-3 space-y-2">
+      <div className="flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-black text-slate-700 flex items-center gap-1.5">
+            {activa ? <Bell className="w-3.5 h-3.5 text-emerald-600" /> : <BellOff className="w-3.5 h-3.5 text-slate-400" />}
+            {tx('notifTitulo')}
+          </p>
+          <p className="text-[10px] text-slate-400 font-medium mt-0.5 pl-5">
+            {activa ? tx('notifActivas') : tx('notifDescripcion')}
+          </p>
+        </div>
+        {activa ? (
+          <div className="flex gap-1 shrink-0">
+            <button type="button" data-testid="notif-probar" onClick={onProbar} className="px-2 py-1.5 text-[10px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">
+              {tx('notifProbar')}
+            </button>
+            <button type="button" data-testid="notif-desactivar" onClick={onDesactivar} className="px-2 py-1.5 text-[10px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">
+              {tx('notifDesactivar')}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            data-testid="notif-activar"
+            onClick={onActivar}
+            disabled={bloqueado}
+            className="px-2.5 py-1.5 text-[10px] font-black rounded-lg bg-[#312E81] text-white cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+          >
+            {tx('notifActivar')}
+          </button>
+        )}
+      </div>
+      {bloqueado && <p className="text-[10px] font-medium text-slate-500 pl-5">{tx('notifNoSoportado')}</p>}
+      {!bloqueado && soporte === 'ios-instalar' && !mensaje && (
+        <p className="text-[10px] font-medium text-slate-500 pl-5">{tx('notifIosInstalar')}</p>
+      )}
+      {mensaje && <p role="status" data-testid="notif-mensaje" className="text-[10px] font-bold text-amber-700 pl-5">{tx(mensaje)}</p>}
+      {activa && <p className="text-[9px] text-slate-400 font-medium pl-5">{tx('notifNota')}</p>}
+    </div>
+  );
+};
 
 const BarraProgreso: React.FC<{ estado: EstadoPresupuesto }> = ({ estado }) => (
   <div
@@ -55,7 +117,7 @@ const BarraProgreso: React.FC<{ estado: EstadoPresupuesto }> = ({ estado }) => (
 
 /** Tarjeta "Presupuestos del mes": progreso por categoría, alta, edición y borrado. */
 export const Presupuestos: React.FC<PresupuestosProps> = ({
-  presupuestos, transacciones, moneda, categorias, idioma, hideBalances, traducirCategoria, onGuardar, onEliminar,
+  presupuestos, transacciones, moneda, categorias, idioma, hideBalances, traducirCategoria, onGuardar, onEliminar, notificaciones,
 }) => {
   const tx = (clave: ClaveTextoPresupuesto, v?: Record<string, string | number>) => textoPresupuesto(idioma, clave, v);
   const f = (n: number) => formatoMoneda(n, moneda, hideBalances);
@@ -234,6 +296,8 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
           );
         })}
       </ul>
+
+      {notificaciones && <PanelNotificaciones {...notificaciones} idioma={idioma} />}
     </div>
   );
 };
