@@ -100,6 +100,7 @@ import { textoPresupuesto } from './presupuestosTextos';
 import { fechaLocalISO, debeRegistrarseHoy, crearTransaccionRecurrente, tipoRecurrente } from './recurrentes';
 import { separarMovimientosPorPais } from './movimientos';
 import { errorActivoPortafolio } from './validaciones';
+import { formasDePagoPorDefecto } from './pais';
 import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
 import { TransactionForm } from './components/TransactionForm';
@@ -1398,7 +1399,7 @@ export default function App() {
   };
 
   const getMergedPaymentMethods = (): string[] => {
-    const defaults = ['Efectivo', 'Tarjeta de Débito', 'Tarjeta de Crédito', 'PSE / Débito', 'Transferencia Bancaria'];
+    const defaults = formasDePagoPorDefecto(effectiveCountry);
     if (userProfile.productos && userProfile.productos.length > 0) {
       const bankProducts = userProfile.productos.map(p => {
         const aliasStr = p.alias ? ` (${p.alias})` : '';
@@ -2804,7 +2805,7 @@ export default function App() {
         playTone('delete', isMuted);
         triggerDynamicIsland(
           "Movimiento Borrado", 
-          `${tipo === 'Ingreso' ? '-' : '+'}$${monto.toLocaleString('es-ES')}`, 
+          `${tipo === 'Ingreso' ? '-' : '+'}$${monto.toLocaleString('es-CO')}`, 
           true
         );
       }
@@ -3165,7 +3166,7 @@ export default function App() {
                     placeholder={selectedLanguage === 'ES' ? 'Ingresa tu PIN / Clave' : 'Enter your key'}
                     value={lockPasswordInput}
                     onChange={(e) => setLockPasswordInput(e.target.value)}
-                    className="w-full bg-slate-900/90 border border-slate-750 rounded-xl py-3 pl-10 pr-4 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-teal-550 focus:border-transparent text-center"
+                    className="w-full bg-slate-900/90 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent text-center"
                   />
                 </div>
               </div>
@@ -3173,7 +3174,7 @@ export default function App() {
               {lockStatus.text && (
                 <div className={`p-2.5 rounded-lg border text-center text-[10.5px] font-bold ${
                   lockStatus.type === 'success' 
-                    ? 'bg-teal-950/40 border-teal-850 text-teal-400' 
+                    ? 'bg-teal-950/40 border-teal-900 text-teal-400' 
                     : 'bg-rose-950/40 border-rose-950 text-rose-400'
                 }`}>
                   {lockStatus.text}
@@ -3214,7 +3215,7 @@ export default function App() {
                   );
                 }, 1400);
               }}
-              className="w-full py-3 bg-slate-905 hover:bg-slate-850 border border-slate-800 hover:border-teal-500/50 rounded-xl text-xs font-black text-teal-400 flex items-center justify-center gap-2.5 transition active:scale-97 cursor-pointer group"
+              className="w-full py-3 bg-slate-900 hover:bg-slate-900 border border-slate-800 hover:border-teal-500/50 rounded-xl text-xs font-black text-teal-400 flex items-center justify-center gap-2.5 transition active:scale-97 cursor-pointer group"
             >
               <div className="relative">
                 <Fingerprint className="w-5 h-5 text-teal-400 group-hover:scale-110 transition-all animate-pulse" />
@@ -3233,7 +3234,7 @@ export default function App() {
     }
 
     return (
-      <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-905 overflow-hidden relative">
+      <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-950 overflow-hidden relative">
       {/* iOS App Top Bar Style */}
       <div className="flex justify-between items-center gap-2 px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -3264,11 +3265,11 @@ export default function App() {
         </div>
 
         {/* --- COUNTRY, LANGUAGE AND USER PROFILE SECTION --- */}
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
           {MULTIPAIS_HABILITADO && (
             <div className="relative flex items-center bg-slate-50 hover:bg-slate-100 border border-slate-200/60 rounded-xl px-1.5 py-1 gap-1 shadow-2xs transition-colors">
-              <span className="text-[10px] font-black text-slate-700 flex items-center gap-0.5">
-                {selectedCountry === 'CO' ? '🇨🇴  COP' : '🇨🇱  CLP'}
+              <span className="text-[10px] font-black text-slate-700 flex items-center gap-1 whitespace-nowrap">
+                {selectedCountry === 'CO' ? '🇨🇴 COP' : '🇨🇱 CLP'}
               </span>
               <select
                 value={selectedCountry}
@@ -3282,7 +3283,7 @@ export default function App() {
           )}
 
           {/* Language Selection Dropdown */}
-          <div className="relative flex items-center bg-slate-50 hover:bg-slate-150 border border-slate-200/60 rounded-xl px-2 py-1 gap-1 shadow-2xs transition-colors">
+          <div className="relative flex items-center bg-slate-50 hover:bg-slate-200 border border-slate-200/60 rounded-xl px-2 py-1 gap-1 shadow-2xs transition-colors">
             <span className="text-[10px] font-black text-slate-700">
               {selectedLanguage === 'ES' ? '🌐 ES' : '🌐 EN'}
             </span>
@@ -3299,13 +3300,15 @@ export default function App() {
           {/* --- MI CUENTA BUTTON --- */}
           <button
             id="btn-mi-cuenta"
+            aria-label={t('mi_cuenta')}
+            title={t('mi_cuenta')}
             onClick={() => { handleTap(); setIsCuentaOpen(true); }}
             className="flex items-center gap-1 px-2 py-1 bg-gradient-to-tr from-[#00897B]/5 to-[#00897B]/15 hover:from-[#00897B]/15 hover:to-[#00897B]/25 text-[#00796B] rounded-xl text-[10.5px] font-black tracking-tight transition-all cursor-pointer border border-[#00897B]/20 active:scale-95 shadow-sm"
           >
             <div className="w-4.5 h-4.5 rounded-full bg-[#00897B] text-white flex items-center justify-center font-bold text-[9px]">
               {userProfile.nombre ? userProfile.nombre.charAt(0).toUpperCase() : 'P'}
             </div>
-            <span className="font-extrabold whitespace-nowrap">{t('mi_cuenta')}</span>
+            <span className="font-extrabold whitespace-nowrap hidden min-[430px]:inline">{t('mi_cuenta')}</span>
           </button>
         </div>
       </div>
@@ -3385,7 +3388,7 @@ export default function App() {
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-emerald-550 glass-card p-4 rounded-2xl shadow-sm text-white flex flex-col justify-between"
+            className="bg-emerald-600 glass-card p-4 rounded-2xl shadow-sm text-white flex flex-col justify-between"
             style={{ backgroundImage: 'linear-gradient(135deg, #10B981, #059669)' }}
           >
             <div className="flex justify-between items-center w-full">
@@ -3402,7 +3405,7 @@ export default function App() {
             </div>
             <div className="mt-2.5">
               <span className="text-2xl font-extrabold block">
-                {hideBalances ? "******" : `$${totalActivos.toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+                {hideBalances ? "******" : `$${totalActivos.toLocaleString('es-CO', { minimumFractionDigits: 0 })}`}
               </span>
               <span className="text-[10px] text-emerald-100 flex items-center gap-1 mt-1">
                 <TrendingUp className="w-3 h-3" /> ingresos vigentes
@@ -3415,7 +3418,7 @@ export default function App() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="bg-red-550 glass-card p-4 rounded-2xl shadow-sm text-white flex flex-col justify-between"
+            className="bg-red-600 glass-card p-4 rounded-2xl shadow-sm text-white flex flex-col justify-between"
             style={{ backgroundImage: 'linear-gradient(135deg, #EF4444, #DC2626)' }}
           >
             <div className="flex justify-between items-center w-full">
@@ -3432,7 +3435,7 @@ export default function App() {
             </div>
             <div className="mt-2.5">
               <span className="text-2xl font-extrabold block">
-                {hideBalances ? "******" : `$${totalPasivos.toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+                {hideBalances ? "******" : `$${totalPasivos.toLocaleString('es-CO', { minimumFractionDigits: 0 })}`}
               </span>
               <span className="text-[10px] text-red-100 flex items-center gap-1 mt-1">
                 <TrendingDown className="w-3 h-3" /> {selectedLanguage === 'ES' ? 'egresos calculados' : 'calculated expenses'}
@@ -3443,7 +3446,7 @@ export default function App() {
                     <Repeat className="w-2.5 h-2.5" />
                     {selectedLanguage === 'ES' ? 'Recurrentes: ' : 'Recurring: '}
                     <span className="font-black text-white">
-                      {hideBalances ? "***" : `$${totalRecurrentesPeriodo.toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+                      {hideBalances ? "***" : `$${totalRecurrentesPeriodo.toLocaleString('es-CO', { minimumFractionDigits: 0 })}`}
                     </span>
                   </span>
                 </div>
@@ -3469,7 +3472,7 @@ export default function App() {
           </div>
           <div className="flex justify-between items-baseline mb-2">
             <span className={`text-2xl font-black ${totalActivos - totalPasivos >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
-              {hideBalances ? "******" : `$${(totalActivos - totalPasivos).toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+              {hideBalances ? "******" : `$${(totalActivos - totalPasivos).toLocaleString('es-CO', { minimumFractionDigits: 0 })}`}
             </span>
             <span className="text-xs font-semibold text-rose-600">
               {totalActivos > 0 ? `${Math.min(Math.round((totalPasivos / totalActivos) * 100), 100)}%` : '0%'}
@@ -3544,7 +3547,7 @@ export default function App() {
           }).filter(s => s.monto > 0);
 
           return (
-            <div className="bg-white rounded-2xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-gray-105 space-y-4 text-left">
+            <div className="bg-white rounded-2xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 space-y-4 text-left">
               <div className="flex flex-col text-left">
                 <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">Análisis de Gastos</h3>
                 <span className="text-[10px] text-slate-400 font-semibold mt-0.5">Distribución porcentual por categoría ({filtroSeleccionado})</span>
@@ -3627,7 +3630,7 @@ export default function App() {
                         ${(hoveredSlice 
                           ? getCategoriaMonto(hoveredSlice) 
                           : totalGastosFiltrados
-                        ).toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                        ).toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                       </span>
                     </div>
                   </div>
@@ -3657,9 +3660,9 @@ export default function App() {
                           </div>
                           <div className="flex items-center gap-1.5 text-right flex-shrink-0">
                             <span className="text-[10.5px] font-black text-slate-800">
-                              ${slice.monto.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                              ${slice.monto.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                             </span>
-                            <span className="text-[9px] font-black text-slate-450 bg-slate-100 px-1.5 py-0.2 rounded-full min-w-8 text-center block">
+                            <span className="text-[9px] font-black text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded-full min-w-8 text-center block">
                               {Math.round(slice.percentage)}%
                             </span>
                           </div>
@@ -3727,7 +3730,7 @@ export default function App() {
                         {selectedLanguage === 'ES' ? 'Monto' : 'Amount'}
                       </span>
                       <span className="text-[15px] font-black text-slate-800">
-                        ${val.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                        ${val.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                       </span>
                     </div>
 
@@ -3959,7 +3962,7 @@ export default function App() {
                     {selectedLanguage === 'ES' ? 'Total compras' : 'Total purchases'}
                   </p>
                   <p className="text-[12px] font-black text-slate-800 leading-tight">
-                    {sumaTotal.toLocaleString('es-ES', { maximumFractionDigits: 0 })}
+                    {sumaTotal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                   </p>
                 </div>
                 <div className="bg-violet-50 rounded-2xl p-3 text-center shadow-sm border border-violet-200">
@@ -3967,7 +3970,7 @@ export default function App() {
                     {selectedLanguage === 'ES' ? 'Cuota este mes' : 'This month'}
                   </p>
                   <p className="text-[12px] font-black text-violet-700 leading-tight">
-                    {sumaMes.toLocaleString('es-ES', { maximumFractionDigits: 0 })}
+                    {sumaMes.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                   </p>
                 </div>
                 <div className="bg-emerald-50 rounded-2xl p-3 text-center shadow-sm border border-emerald-200">
@@ -3975,7 +3978,7 @@ export default function App() {
                     {selectedLanguage === 'ES' ? 'Pagado' : 'Paid'}
                   </p>
                   <p className="text-[12px] font-black text-emerald-700 leading-tight">
-                    {sumaPagado.toLocaleString('es-ES', { maximumFractionDigits: 0 })}
+                    {sumaPagado.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                   </p>
                 </div>
                 <div className="bg-rose-50 rounded-2xl p-3 text-center shadow-sm border border-rose-200">
@@ -3983,7 +3986,7 @@ export default function App() {
                     {selectedLanguage === 'ES' ? 'Pendiente' : 'Pending'}
                   </p>
                   <p className="text-[12px] font-black text-rose-600 leading-tight">
-                    {sumaPendiente.toLocaleString('es-ES', { maximumFractionDigits: 0 })}
+                    {sumaPendiente.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                   </p>
                 </div>
               </div>
@@ -4049,10 +4052,10 @@ export default function App() {
                         <div className="flex items-start gap-1.5 shrink-0">
                           <div className="text-right">
                             <p className="text-sm font-black text-rose-500">
-                              -${primera.monto.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                              -${primera.monto.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                             </p>
                             <p className="text-[10px] text-slate-400 mt-0.5">
-                              Total {montoTotal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                              Total {montoTotal.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                             </p>
                           </div>
                           <button
@@ -4121,7 +4124,7 @@ export default function App() {
                                 {selectedLanguage === 'ES' ? 'Cuota' : 'Installment'}
                               </p>
                               <p className="text-xs font-black text-rose-500">
-                                -{primera.monto.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                -{primera.monto.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                               </p>
                             </div>
                             <div className="bg-slate-50 rounded-xl p-2.5 text-center">
@@ -4129,7 +4132,7 @@ export default function App() {
                                 {selectedLanguage === 'ES' ? 'Total' : 'Total'}
                               </p>
                               <p className="text-xs font-black text-slate-600">
-                                {montoTotal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                {montoTotal.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                               </p>
                             </div>
                             <div className="bg-slate-50 rounded-xl p-2.5 text-center">
@@ -4137,7 +4140,7 @@ export default function App() {
                                 {selectedLanguage === 'ES' ? 'Por pagar' : 'Remaining'}
                               </p>
                               <p className="text-xs font-black text-indigo-600">
-                                {montoPendiente.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                {montoPendiente.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                               </p>
                             </div>
                           </div>
@@ -4200,7 +4203,7 @@ export default function App() {
                                         : esPagada ? 'text-indigo-500'
                                         : 'text-slate-300'
                                     }`}>
-                                      -{montoVal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                      -{montoVal.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                                     </p>
                                     {(() => {
                                       const txReal = esNueva ? cuotas.find(t => (t.cuotaActual ?? 1) === idx + 1) : primera;
@@ -4406,7 +4409,7 @@ export default function App() {
                                     {selectedLanguage === 'ES' ? 'INGRESO' : 'INCOME'}
                                   </span>
                                   {t.formaPago && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-emerald-50 text-emerald-950 border border-emerald-150 uppercase tracking-tight">
+                                    <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-emerald-50 text-emerald-950 border border-emerald-200 uppercase tracking-tight">
                                       💰 {t.formaPago}
                                     </span>
                                   )}
@@ -4422,7 +4425,7 @@ export default function App() {
                         {/* Right amount and delete operations */}
                         <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
                           <span className={`text-sm font-black max-w-[100px] truncate ${isExpense ? 'text-rose-700' : 'text-emerald-700'}`}>
-                            {isExpense ? '-' : '+'}${t.monto.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                            {isExpense ? '-' : '+'}${t.monto.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                           </span>
 
                           {/* Edit Transaction Trigger */}
@@ -4480,7 +4483,7 @@ export default function App() {
                                 </span>
                                 <div className="flex items-center gap-2">
                                   <span className="text-[10px] font-black text-rose-500">
-                                    -{valorCuota.toLocaleString('es-ES')}
+                                    -{valorCuota.toLocaleString('es-CO')}
                                   </span>
                                   <span className="text-[9px] text-slate-400 font-bold">
                                     {estaExpandida ? '▲' : '▼'}
@@ -4488,7 +4491,7 @@ export default function App() {
                                 </div>
                               </div>
                               <div className="text-[9px] text-slate-400 font-bold mb-1.5 text-right">
-                                {selectedLanguage === 'ES' ? 'Total' : 'Total'} {montoTotal.toLocaleString('es-ES')}
+                                {selectedLanguage === 'ES' ? 'Total' : 'Total'} {montoTotal.toLocaleString('es-CO')}
                               </div>
                               <div className="relative h-1.5 bg-slate-100 rounded-full">
                                 <div
@@ -4508,7 +4511,7 @@ export default function App() {
                                       {selectedLanguage === 'ES' ? 'Cuota' : 'Installment'}
                                     </p>
                                     <p className="text-[11px] font-black text-rose-500">
-                                      -{valorCuota.toLocaleString('es-ES')}
+                                      -{valorCuota.toLocaleString('es-CO')}
                                     </p>
                                   </div>
                                   <div className="bg-slate-50 rounded-xl p-2 text-center">
@@ -4516,7 +4519,7 @@ export default function App() {
                                       {selectedLanguage === 'ES' ? 'Total' : 'Total'}
                                     </p>
                                     <p className="text-[11px] font-black text-slate-600">
-                                      {montoTotal.toLocaleString('es-ES')}
+                                      {montoTotal.toLocaleString('es-CO')}
                                     </p>
                                   </div>
                                   <div className="bg-slate-50 rounded-xl p-2 text-center">
@@ -4524,7 +4527,7 @@ export default function App() {
                                       {selectedLanguage === 'ES' ? 'Por pagar' : 'Remaining'}
                                     </p>
                                     <p className="text-[11px] font-black text-indigo-600">
-                                      {montoPendiente.toLocaleString('es-ES')}
+                                      {montoPendiente.toLocaleString('es-CO')}
                                     </p>
                                   </div>
                                 </div>
@@ -4586,7 +4589,7 @@ export default function App() {
                                             : esPagada ? 'text-indigo-500'
                                             : 'text-slate-300'
                                         }`}>
-                                          -{valorCuota.toLocaleString('es-ES')}
+                                          -{valorCuota.toLocaleString('es-CO')}
                                         </p>
                                       </div>
                                     );
@@ -4711,11 +4714,11 @@ export default function App() {
                           <div className="flex justify-between items-center text-xs">
                             <div className="flex flex-col text-left">
                               <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Consumido / Deuda</span>
-                              <span className="font-extrabold text-[#F1F5F9]">${totalConsumido.toLocaleString('es-ES', { minimumFractionDigits: 0 })}</span>
+                              <span className="font-extrabold text-[#F1F5F9]">${totalConsumido.toLocaleString('es-CO', { minimumFractionDigits: 0 })}</span>
                             </div>
                             <div className="flex flex-col text-right">
                               <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Cupo / Límite Total</span>
-                              <span className="font-extrabold text-[#F1F5F9]">${totalCupo.toLocaleString('es-ES', { minimumFractionDigits: 0 })}</span>
+                              <span className="font-extrabold text-[#F1F5F9]">${totalCupo.toLocaleString('es-CO', { minimumFractionDigits: 0 })}</span>
                             </div>
                           </div>
                         </div>
@@ -4750,7 +4753,7 @@ export default function App() {
                       {showAddProductTab && (
                         <form
                           key={editingProducto ? `edit-${editingProducto.id}` : 'new-prod'}
-                          className="bg-white rounded-2xl border border-slate-350 p-4 space-y-4 shadow-sm"
+                          className="bg-white rounded-2xl border border-slate-400 p-4 space-y-4 shadow-sm"
                           onSubmit={(e) => {
                             e.preventDefault();
                             const bankSel = (document.getElementById('prod-tab-bank-select') as HTMLSelectElement)?.value || activeBanks[0];
@@ -4811,7 +4814,7 @@ export default function App() {
                             const franchiseEl = document.getElementById('prod-tab-franchise-select') as HTMLSelectElement;
                             if (franchiseEl) franchiseEl.value = activeFranchises[0];
                           }}>
-                        <div className="bg-slate-100/90 p-4 rounded-xl border border-slate-350 space-y-3 text-left">
+                        <div className="bg-slate-100/90 p-4 rounded-xl border border-slate-400 space-y-3 text-left">
                           <span className="text-[10px] font-black uppercase text-[#004D40] tracking-wider block">
                             {editingProducto 
                               ? (selectedLanguage === 'ES' ? 'Editar Producto' : 'Edit Product')
@@ -4939,7 +4942,7 @@ export default function App() {
                           ) : (
                             <div className="space-y-3">
                               {filteredList.map((prod) => (
-                                <div key={prod.id} className="p-4 bg-white hover:bg-slate-50 rounded-2xl border border-slate-350 shadow-xs transition-all flex flex-col space-y-3">
+                                <div key={prod.id} className="p-4 bg-white hover:bg-slate-50 rounded-2xl border border-slate-400 shadow-xs transition-all flex flex-col space-y-3">
                                   <div className="flex justify-between items-center w-full">
                                     <div className="flex items-center gap-2.5">
                                       <div className="p-1.5 bg-teal-50 rounded-lg text-[#00897B] flex-shrink-0 border border-teal-100/50">
@@ -5001,11 +5004,11 @@ export default function App() {
                                         <span className="font-bold text-slate-700">
                                           {selectedLanguage === 'ES' ? 'Utilizado/Pagado: ' : 'Used/Paid: '}
                                           <strong className="text-slate-900 font-extrabold">
-                                            ${getProductUtilizado(prod).toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                            ${getProductUtilizado(prod).toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                                           </strong>
                                           <span className="mx-1 text-slate-400">/</span>
                                           <strong className="text-[#00897B] font-extrabold">
-                                            ${prod.montoTotal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                            ${prod.montoTotal.toLocaleString('es-CO', { minimumFractionDigits: 0 })}
                                           </strong>
                                         </span>
                                         <span className="font-black text-[#00897B] bg-teal-50 px-1.5 py-0.2 rounded-md border border-teal-100/65">
@@ -5075,7 +5078,7 @@ export default function App() {
                           <h3 className="text-sm font-black text-slate-900 mt-1">
                             {selectedLanguage === 'ES' ? '¿Qué producto financiero buscas?' : 'What financial product are you seeking?'}
                           </h3>
-                          <p className="text-[10px] text-slate-450 font-medium leading-relaxed">
+                          <p className="text-[10px] text-slate-600 font-medium leading-relaxed">
                             {selectedLanguage === 'ES' 
                               ? 'Dile a la IA tus necesidades específicas (bajas tasas, sin costo, cashback) en tu país y te sugerirá las mejores opciones.' 
                               : 'Specify your needs (low rates, no fees, cashback) in your country and the AI will recommend prime choices.'}
@@ -5102,7 +5105,7 @@ export default function App() {
                                   setCustomProductQuery(tag.query);
                                   handleCustomProductSearch(tag.query);
                                 }}
-                                className="px-2.5 py-1 text-[10px] font-extrabold text-slate-900 bg-slate-200 hover:bg-slate-300 hover:text-teal-950 rounded-lg transition-all cursor-pointer border border-slate-450 hover:border-teal-400 shadow-xs"
+                                className="px-2.5 py-1 text-[10px] font-extrabold text-slate-900 bg-slate-200 hover:bg-slate-300 hover:text-teal-950 rounded-lg transition-all cursor-pointer border border-slate-500 hover:border-teal-400 shadow-xs"
                               >
                                 {tag.label}
                               </button>
@@ -5193,7 +5196,7 @@ export default function App() {
 
                           <div className="space-y-3.5">
                             {customProductRecommendations.length === 0 ? (
-                              <div className="p-8 text-center bg-white rounded-3xl border border-dashed border-slate-350 text-xs font-semibold text-slate-500">
+                              <div className="p-8 text-center bg-white rounded-3xl border border-dashed border-slate-400 text-xs font-semibold text-slate-500">
                                 {selectedLanguage === 'ES' ? 'No se encontraron ofertas viables para esta consulta. Intenta cambiar de palabras clave.' : 'No matches found. Try broadening your criteria.'}
                               </div>
                             ) : (
@@ -5222,20 +5225,20 @@ export default function App() {
                                       </div>
 
                                       {/* Cost card */}
-                                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150 flex justify-between items-center text-xs">
+                                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex justify-between items-center text-xs">
                                         <span className="text-slate-500 font-bold">{selectedLanguage === 'ES' ? 'Costo de Manejo:' : 'Handling Fee:'}</span>
                                         <strong className="text-indigo-900 font-black">{rec.costoMensual}</strong>
                                       </div>
 
                                       {/* AI explanation */}
-                                      <p className="text-[10.5px] text-slate-600 bg-indigo-50/25 p-3 rounded-xl border border-indigo-150/10 italic leading-normal">
+                                      <p className="text-[10.5px] text-slate-600 bg-indigo-50/25 p-3 rounded-xl border border-indigo-200/10 italic leading-normal">
                                         💡 <strong>AI Reason:</strong> {rec.razon}
                                       </p>
 
                                       {/* Benefits list */}
                                       <div className="space-y-1.5">
                                         <span className="text-[9.5px] font-black uppercase text-slate-400 tracking-widest block">{t('beneficios')}</span>
-                                        <ul className="space-y-1 text-[11px] text-slate-705">
+                                        <ul className="space-y-1 text-[11px] text-slate-800">
                                           {rec.beneficios.map((ben, bIdx) => (
                                             <li key={bIdx} className="flex items-start gap-1.5">
                                               <span className="text-[#00897B] mt-0.5 flex-shrink-0">✓</span>
@@ -5251,7 +5254,7 @@ export default function App() {
                                           <button
                                             type="button"
                                             disabled
-                                            className="w-full py-2 bg-emerald-50 text-emerald-700 border border-emerald-250 font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-not-allowed flex items-center justify-center gap-1"
+                                            className="w-full py-2 bg-emerald-50 text-emerald-700 border border-emerald-300 font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-not-allowed flex items-center justify-center gap-1"
                                           >
                                             <Check className="w-3.5 h-3.5 stroke-[3px]" />
                                             <span>{selectedLanguage === 'ES' ? 'Vinculado al Portafolio ✅' : 'Linked to active portfolio ✅'}</span>
@@ -5320,20 +5323,20 @@ export default function App() {
                                 </div>
 
                                 {/* Dynamic Cost info */}
-                                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150 flex justify-between items-center text-xs">
+                                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex justify-between items-center text-xs">
                                   <span className="text-slate-500 font-bold">{t('costo_mensual')}:</span>
                                   <strong className="text-indigo-900 font-black">{rec.costoMensual}</strong>
                                 </div>
 
                                 {/* Reason based on expenses */}
-                                <p className="text-[10.5px] text-slate-600 bg-teal-50/20 p-3 rounded-xl border border-teal-150/10 italic leading-normal">
+                                <p className="text-[10.5px] text-slate-600 bg-teal-50/20 p-3 rounded-xl border border-teal-200/10 italic leading-normal">
                                   💡 <strong>AI Insights:</strong> {rec.razon}
                                 </p>
 
                                 {/* Bullet Benefits list */}
                                 <div className="space-y-1.5">
                                   <span className="text-[9.5px] font-black uppercase text-slate-400 tracking-widest block">{t('beneficios')}</span>
-                                  <ul className="space-y-1 text-[11px] text-slate-705">
+                                  <ul className="space-y-1 text-[11px] text-slate-800">
                                     {rec.beneficios.map((ben, bIdx) => (
                                       <li key={bIdx} className="flex items-start gap-1.5">
                                         <span className="text-[#00897B] mt-0.5 flex-shrink-0">✓</span>
@@ -5349,7 +5352,7 @@ export default function App() {
                                     <button
                                       type="button"
                                       disabled
-                                      className="w-full py-2 bg-emerald-50 text-emerald-700 border border-emerald-250 font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-not-allowed flex items-center justify-center gap-1"
+                                      className="w-full py-2 bg-emerald-50 text-emerald-700 border border-emerald-300 font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-not-allowed flex items-center justify-center gap-1"
                                     >
                                       <Check className="w-3.5 h-3.5 stroke-[3px]" />
                                       <span>{selectedLanguage === 'ES' ? 'Vinculado al Portafolio ✅' : 'Linked to active portfolio ✅'}</span>
@@ -5863,7 +5866,7 @@ export default function App() {
         </div>
       )}
 
-      <div id="bottom-nav-scroll" className="absolute bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-gray-150 grid grid-cols-8 items-center justify-items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] px-1 overflow-hidden">
+      <div id="bottom-nav-scroll" className="absolute bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-gray-200 grid grid-cols-8 items-center justify-items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] px-1 overflow-hidden">
         {tabOrder.slice(0, 3).map((tabId) => {
           const tab = ALL_TABS.find(t => t.id === tabId);
           if (!tab) return null;
@@ -6015,7 +6018,7 @@ export default function App() {
                 </h4>
                 <div className="grid grid-cols-1 gap-2 max-h-[220px] overflow-y-auto pr-1">
                   {categorias.map((c) => (
-                    <div key={c.nombre} className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-150 rounded-xl">
+                    <div key={c.nombre} className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
                       <div 
                         className="flex items-center gap-2.5 cursor-pointer flex-1"
                         onClick={() => {
@@ -6086,7 +6089,7 @@ export default function App() {
                           className={`p-2.5 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition-all cursor-pointer ${
                             yaExiste
                               ? 'border-emerald-100 bg-emerald-50 text-emerald-700 font-extrabold cursor-default opacity-85'
-                              : 'border-slate-150 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 active:scale-95 shadow-3xs'
+                              : 'border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 active:scale-95 shadow-3xs'
                           }`}
                         >
                           <span className="text-base shrink-0 mb-1">
@@ -6107,7 +6110,7 @@ export default function App() {
                 </div>
 
                 {/* 2. SECCIÓN DE CREACIÓN PERSONALIZADA */}
-                <div className="border-t border-dashed border-slate-150 pt-4 space-y-3.5">
+                <div className="border-t border-dashed border-slate-200 pt-4 space-y-3.5">
                   <h4 className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                     {selectedLanguage === 'ES' ? '2. O crea una Personalizada' : '2. Or Create Custom Category'}
                   </h4>
@@ -6156,7 +6159,7 @@ export default function App() {
                             className={`p-2 rounded-xl border text-base font-bold flex flex-col items-center justify-center transition-all cursor-pointer ${
                               isSelected
                                 ? 'border-[#312E81] bg-indigo-50 leading-none shadow-3xs ring-2 ring-[#312E81]/30 scale-102'
-                                : 'border-slate-150 hover:bg-slate-50 hover:border-slate-300'
+                                : 'border-slate-200 hover:bg-slate-50 hover:border-slate-300'
                             }`}
                           >
                             <span>{iconData.label}</span>
@@ -6192,7 +6195,7 @@ export default function App() {
                             type="button"
                             onClick={() => { handleTap(); setNewCatColor(col); }}
                             className={`w-6 h-6 rounded-full border transition-all cursor-pointer flex items-center justify-center ${
-                              isSel ? 'ring-2 ring-indigo-650 scale-110 shadow-3xs border-white' : 'border-transparent hover:scale-105'
+                              isSel ? 'ring-2 ring-indigo-700 scale-110 shadow-3xs border-white' : 'border-transparent hover:scale-105'
                             }`}
                             style={{ backgroundColor: col }}
                           >
@@ -6391,7 +6394,7 @@ export default function App() {
                     id="btn-choice-cancel"
                     type="button"
                     onClick={() => setIsAddingOpen(false)}
-                    className="w-full py-2.5 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-150 rounded-xl cursor-pointer mt-2"
+                    className="w-full py-2.5 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer mt-2"
                   >
                     Cerrar
                   </button>
@@ -6608,7 +6611,7 @@ export default function App() {
 
                   setQuickAddOpen(false);
                   playTone('success', isMuted);
-                  triggerDynamicIsland("Gasto Registrado", `Monto: $${valueFloat.toLocaleString()}`, true);
+                  triggerDynamicIsland((selectedLanguage === 'ES' ? "Gasto registrado" : "Expense recorded"), (selectedLanguage === 'ES' ? `Monto: $${valueFloat.toLocaleString('es-CO')}` : `Amount: $${valueFloat.toLocaleString('es-CO')}`), true);
                 }}
                 className="space-y-4 pt-1 pb-4"
               >
@@ -6738,7 +6741,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setEditingPortafolio(null)}
-                    className="flex-1 py-3 text-xs font-black text-slate-600 bg-slate-100 hover:bg-slate-250 rounded-xl cursor-pointer text-center border border-slate-200"
+                    className="flex-1 py-3 text-xs font-black text-slate-600 bg-slate-100 hover:bg-slate-300 rounded-xl cursor-pointer text-center border border-slate-200"
                   >
                     {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
                   </button>
@@ -6852,7 +6855,7 @@ export default function App() {
                 exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 350 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[270px] w-full text-center shadow-2xl border border-gray-150 overflow-hidden"
+                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[270px] w-full text-center shadow-2xl border border-gray-200 overflow-hidden"
               >
                 <div className="p-5">
                   <h4 className="text-[16px] font-extrabold text-slate-900 leading-tight">
@@ -6938,7 +6941,7 @@ export default function App() {
                 exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 350 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[280px] w-full text-center shadow-2xl border border-gray-150 overflow-hidden"
+                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[280px] w-full text-center shadow-2xl border border-gray-200 overflow-hidden"
               >
                 <div className="p-5 pb-4">
                   <div className="text-3xl mb-2">💳</div>
@@ -7079,7 +7082,7 @@ export default function App() {
                 exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 350 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[270px] w-full text-center shadow-2xl border border-gray-150 overflow-hidden"
+                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[270px] w-full text-center shadow-2xl border border-gray-200 overflow-hidden"
               >
                 <div className="p-5">
                   <div className="text-3xl mb-2">⚠️</div>
@@ -7195,7 +7198,7 @@ export default function App() {
                 </div>
 
                 {/* Try redirect fallback */}
-                <div className="mt-4 pt-3 border-t border-slate-850 flex flex-col gap-2">
+                <div className="mt-4 pt-3 border-t border-slate-900 flex flex-col gap-2">
                   <p className="text-[10px] text-slate-400 text-center leading-normal">
                     ¿Problemas con el modo privado y la pantalla de carga?
                   </p>
@@ -7209,7 +7212,7 @@ export default function App() {
                         alert("Error al intentar redirección: " + String(e));
                       }
                     }}
-                    className="w-full py-1.5 bg-slate-800 hover:bg-slate-755 text-slate-400 hover:text-white rounded-lg text-[10px] font-semibold transition-colors cursor-pointer"
+                    className="w-full py-1.5 bg-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg text-[10px] font-semibold transition-colors cursor-pointer"
                   >
                     Intentar redirección de Google
                   </button>
@@ -7368,7 +7371,7 @@ export default function App() {
                   setPdfPasswordModalOpen(false);
                   if (pdfPasswordReject) pdfPasswordReject(new Error('User cancelled password prompt'));
                 }}
-                className="flex-1 py-3 bg-slate-100 text-slate-600 text-xs font-black rounded-2xl hover:bg-slate-150 transition-colors"
+                className="flex-1 py-3 bg-slate-100 text-slate-600 text-xs font-black rounded-2xl hover:bg-slate-200 transition-colors"
               >
                 Cancelar
               </button>

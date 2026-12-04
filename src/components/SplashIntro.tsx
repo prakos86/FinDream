@@ -805,7 +805,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 150, opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-              className="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-150 text-left flex flex-col max-h-[90vh]"
+              className="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-200 text-left flex flex-col max-h-[90vh]"
             >
               <div className="p-6 overflow-y-auto no-scrollbar space-y-5 relative">
                 {isBiometricScanning && (
@@ -820,7 +820,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                       <div className="absolute h-0.5 w-16 bg-[#008B81] rounded-full top-[42%] left-[16%] animate-bounce shadow-glow" />
                     </div>
                     <div className="text-center space-y-1">
-                      <p className="text-xs font-black text-slate-805 uppercase tracking-wide">
+                      <p className="text-xs font-black text-slate-900 uppercase tracking-wide">
                         {selectedLanguage === 'ES' ? 'Escaneando Biometría' : 'Scanning Biometrics'}
                       </p>
                       <p className="text-[10px] text-slate-400 font-bold">
@@ -839,7 +839,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                   </h3>
                   <button
                     onClick={() => { playClickSound(); setShowAuthModal(false); setLoginMethod(null); setStatusMsg({ type: '', text: '' }); }}
-                    className="p-1 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-500 hover:text-slate-705 transition"
+                    className="p-1 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-500 hover:text-slate-800 transition"
                   >
                     ✕
                   </button>
@@ -850,7 +850,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                     <div className={`p-3.5 rounded-xl text-xs font-bold leading-relaxed ${
                       statusMsg.type === 'error' ? 'bg-rose-50 text-rose-800 border border-rose-100' :
                       statusMsg.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-100' :
-                      'bg-teal-50 text-teal-850 border border-teal-100'
+                      'bg-teal-50 text-teal-900 border border-teal-100'
                     }`}>
                       {statusMsg.text}
                     </div>
@@ -929,7 +929,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             animate={{ opacity: 1, y: 0 }}
                             className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3 shadow-inner"
                           >
-                            <p className="text-[9.5px] font-black uppercase text-teal-750 tracking-wider">
+                            <p className="text-[9.5px] font-black uppercase text-teal-800 tracking-wider">
                               {selectedLanguage === 'ES' ? 'Detalles Cuenta Google' : 'Google Account Details'}
                             </p>
                             
@@ -1016,7 +1016,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             <button
                               type="button"
                               onClick={() => { playClickSound(); handleQuickLogin('google'); }}
-                              className="py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-755 flex items-center justify-center gap-2 active:scale-98 transition shadow-xs cursor-pointer w-full"
+                              className="py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 flex items-center justify-center gap-2 active:scale-98 transition shadow-xs cursor-pointer w-full"
                             >
                               <svg className="w-4 h-4" viewBox="0 0 24 24">
                                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -1148,7 +1148,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             <button
                               type="button"
                               onClick={() => { playClickSound(); handleQuickLogin('google'); }}
-                              className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-755 flex items-center justify-center gap-3 active:scale-98 transition shadow-xs cursor-pointer"
+                              className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 flex items-center justify-center gap-3 active:scale-98 transition shadow-xs cursor-pointer"
                             >
                               <svg className="w-4 h-4" viewBox="0 0 24 24">
                                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -1231,7 +1231,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               <button
                                 type="button"
                                 onClick={() => { playClickSound(); setLoginMethod(null); }}
-                                className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-650 rounded-xl text-xs font-bold transition uppercase tracking-wider"
+                                className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition uppercase tracking-wider"
                               >
                                 Volver
                               </button>

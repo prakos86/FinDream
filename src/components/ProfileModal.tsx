@@ -270,7 +270,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className={`p-2.5 rounded-xl text-[10.5px] font-bold ${
                   biometricEnrollMsg.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-100' :
                   biometricEnrollMsg.type === 'error' ? 'bg-rose-50 text-rose-800 border border-rose-100' :
-                  'bg-teal-50 text-teal-805 border border-teal-100'
+                  'bg-teal-50 text-teal-900 border border-teal-100'
                 }`}>
                   {biometricEnrollMsg.text}
                 </div>
@@ -409,7 +409,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             {/* --- SOPORTE TÉCNICO VINCULADO AL CHAT CON IA --- */}
             <div id="soporte-ia-card" className="bg-gradient-to-tr from-slate-50 to-indigo-50/50 rounded-2xl p-4 border border-indigo-100 shadow-2xs space-y-3 text-left">
               <div className="flex items-center gap-2">
-                <div className="p-2 bg-indigo-50 text-indigo-750 rounded-xl">
+                <div className="p-2 bg-indigo-50 text-indigo-800 rounded-xl">
                   <MessageSquare className="w-4 h-4 text-indigo-600 animate-pulse" />
                 </div>
                 <div>
@@ -437,7 +437,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     setIsCuentaOpen(false);
                     setActiveTab('insights');
                   }}
-                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-750 text-white font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-pointer transition active:scale-97 flex items-center justify-center gap-1.5 shadow-sm hover:shadow-indigo-200"
+                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-800 text-white font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-pointer transition active:scale-97 flex items-center justify-center gap-1.5 shadow-sm hover:shadow-indigo-200"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-indigo-200" />
                   <span>{selectedLanguage === 'ES' ? 'Chatear con Soporte IA' : 'Chat with AI Support'}</span>
@@ -446,7 +446,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
 
             {/* Colombia fintech products registry */}
-            <div className="bg-white rounded-2xl border border-slate-150 p-4 space-y-4 shadow-sm">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex flex-col text-left">
                   <span className="text-[10px] font-black text-slate-800 tracking-wider uppercase">
@@ -622,7 +622,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 ) : (
                   <div className="space-y-2.5">
                     {userProfile.productos.map((prod) => (
-                      <div key={prod.id} className="p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-150 transition-colors flex flex-col space-y-2 text-left">
+                      <div key={prod.id} className="p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors flex flex-col space-y-2 text-left">
                         <div className="flex justify-between items-center w-full">
                           <div className="flex items-center gap-2">
                             <CreditCard className="w-3.5 h-3.5 text-teal-600 animate-pulse flex-shrink-0" />
@@ -691,7 +691,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                           <div className="pt-1.5 border-t border-slate-200/50 w-full space-y-1">
                             <div className="flex justify-between items-baseline text-[9px]">
                               <span className="text-slate-500 font-bold">
-                                ${getProductUtilizado(prod).toLocaleString('es-ES', { minimumFractionDigits: 0 })} / <span className="text-[#00796B]">${prod.montoTotal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}</span>
+                                ${getProductUtilizado(prod).toLocaleString('es-CO', { minimumFractionDigits: 0 })} / <span className="text-[#00796B]">${prod.montoTotal.toLocaleString('es-CO', { minimumFractionDigits: 0 })}</span>
                               </span>
                               <span className="font-black text-[#00796B]">
                                 {Math.min(Math.round((getProductUtilizado(prod) / prod.montoTotal) * 100), 100)}%

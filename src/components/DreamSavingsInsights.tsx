@@ -1,11 +1,15 @@
 import React from 'react';
 import { Sueno, Transaccion } from '../types';
+import { mesesParaMeta, restanteSueno } from '../suenos';
 
 interface DreamSavingsInsightsProps {
   dream: Sueno;
   transacciones: Transaccion[];
   selectedLanguage: 'ES' | 'EN';
+  /** Ahorro mensual disponible estimado (promedio histórico × % destinado a este sueño). */
   ahorroPotencial: number;
+  /** Ahorro mensual del plan del sueño (cuota manual o ahorro real). La proyección usa ESTE valor. */
+  ahorroPlan: number;
 }
 
 export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
@@ -13,23 +17,20 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
   transacciones,
   selectedLanguage,
   ahorroPotencial,
+  ahorroPlan,
 }) => {
-  // 2. Proyectar fecha para alcanzar objetivo
-  const objetivo = dream.meta;
-  const ahorrado = dream.ahorroAcumulado || 0;
-  const faltaAhorrar = Math.max(0, objetivo - ahorrado);
-
-  const mesesFaltantes = ahorroPotencial > 0 
-    ? Math.ceil(faltaAhorrar / ahorroPotencial) 
-    : 999;
+  // Proyección con el PLAN del sueño (misma regla que la curva y la recomendación; ver src/suenos.ts)
+  const meses = mesesParaMeta(restanteSueno(dream), ahorroPlan);
+  const mesesFaltantes = meses === null ? 999 : meses;
 
   const fechaProyectada = new Date();
   if (mesesFaltantes !== 999) {
     fechaProyectada.setMonth(fechaProyectada.getMonth() + mesesFaltantes);
   }
 
-  // 3. Evaluar si esta en buen camino
-  const estaEnBuenCamino = ahorroPotencial > 0 && mesesFaltantes <= 12;
+  // En buen camino: el plan llega a la meta y no pide más de lo que en promedio te sobra cada mes.
+  const planSuperaPotencial = ahorroPotencial > 0 && ahorroPlan > ahorroPotencial;
+  const estaEnBuenCamino = mesesFaltantes !== 999 && !planSuperaPotencial;
 
   const getFormattedMonth = (d: Date) => {
     return d.toLocaleDateString(selectedLanguage === 'ES' ? 'es-CO' : 'en-US', {
@@ -49,10 +50,15 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
         {/* Tarjeta de Superavit */}
         <div className="bg-white rounded-xl p-3 border-l-4 border-teal-500 shadow-xs">
           <p className="text-[10px] font-bold text-slate-600 mb-0.5">
-            {selectedLanguage === 'ES' ? 'Ahorro potencial' : 'Monthly savings potential'}
+            {selectedLanguage === 'ES' ? 'Tu plan' : 'Your plan'}
           </p>
           <p className="text-lg font-black text-teal-600">
-            ${ahorroPotencial.toLocaleString(selectedLanguage === 'ES' ? 'es-CO' : 'en-US')}
+            ${Math.round(ahorroPlan).toLocaleString('es-CO')}<span className="text-xs font-bold">{selectedLanguage === 'ES' ? '/mes' : '/mo'}</span>
+          </p>
+          <p className="text-[9px] font-semibold text-slate-600 mt-0.5">
+            {selectedLanguage === 'ES'
+              ? `Ahorro disponible estimado: $${Math.max(0, ahorroPotencial).toLocaleString('es-CO')}/mes`
+              : `Estimated available savings: $${Math.max(0, ahorroPotencial).toLocaleString('es-CO')}/mo`}
           </p>
         </div>
 
@@ -66,13 +72,13 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
               ? (selectedLanguage === 'ES' ? 'Indefinida' : 'Undefined')
               : getFormattedMonth(fechaProyectada)}
           </p>
-          <p className="text-[9px] font-semibold text-slate-600 mt-0.5">
-            {mesesFaltantes === 999
-              ? (selectedLanguage === 'ES' ? 'Ahorro requerido' : 'Savings required')
-              : (selectedLanguage === 'ES'
-                  ? `En aprox. ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`
-                  : `In approx. ${mesesFaltantes} ${mesesFaltantes === 1 ? 'month' : 'months'}`)}
-          </p>
+          {mesesFaltantes !== 999 && (
+            <p className="text-[9px] font-semibold text-slate-600 mt-0.5">
+              {selectedLanguage === 'ES'
+                ? `En aprox. ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`
+                : `In approx. ${mesesFaltantes} ${mesesFaltantes === 1 ? 'month' : 'months'}`}
+            </p>
+          )}
         </div>
       </div>
 
@@ -84,17 +90,21 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
       }`}>
         <p className="text-xs font-black mb-1 flex items-center gap-1.5">
           {estaEnBuenCamino
-            ? (selectedLanguage === 'ES' ? '✅ En buen camino' : '✅ On track')
-            : (selectedLanguage === 'ES' ? '⚠️ Necesita ajustes' : '⚠️ Needs adjustment')}
+            ? (selectedLanguage === 'ES' ? '✅ Vas en buen camino' : '✅ On track')
+            : (selectedLanguage === 'ES' ? '⚠️ Ajusta tu plan' : '⚠️ Needs adjustment')}
         </p>
         <p className="text-[10px] font-bold leading-relaxed opacity-95">
           {estaEnBuenCamino
             ? (selectedLanguage === 'ES'
-                ? 'Vas en buen camino para alcanzar tu meta'
-                : 'You are on track to reach your goal')
-            : (selectedLanguage === 'ES'
-                ? 'Necesitas aumentar ahorros para alcanzar meta'
-                : 'You need to increase savings to reach your goal')}
+                ? `Con tu plan llegas a la meta en ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`
+                : `With your plan you reach the goal in ${mesesFaltantes} ${mesesFaltantes === 1 ? 'month' : 'months'}`)
+            : planSuperaPotencial
+              ? (selectedLanguage === 'ES'
+                  ? 'Tu plan pide más de lo que en promedio te sobra cada mes. Baja la cuota o reduce gastos.'
+                  : 'Your plan asks for more than you usually have left each month. Lower it or cut expenses.')
+              : (selectedLanguage === 'ES'
+                  ? 'Define un ahorro mensual mayor que $0 para alcanzar la meta'
+                  : 'Set a monthly saving above $0 to reach your goal')}
         </p>
       </div>
     </div>

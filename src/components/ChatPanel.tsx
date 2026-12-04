@@ -1095,7 +1095,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
       )}
 
       <div className="flex-1 flex flex-col min-h-0 bg-slate-50/50 rounded-2xl p-2 relative overflow-hidden border border-slate-100 shadow-inner">
-        <div className="bg-white px-3 py-2 rounded-xl flex items-center justify-between border border-slate-150 shadow-xs z-10 shrink-0">
+        <div className="bg-white px-3 py-2 rounded-xl flex items-center justify-between border border-slate-200 shadow-xs z-10 shrink-0">
           <div className="flex items-center gap-2">
             <div className="bg-teal-100 p-1.5 rounded-xl border border-teal-200">
               <Bot className="w-4 h-4 text-teal-800" />
@@ -1172,7 +1172,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           })}
 
           {isAIProcessing && (
-            <div className="self-start flex items-center gap-2 bg-white/70 backdrop-blur-xs rounded-2xl p-3 border border-slate-155 max-w-[70%]">
+            <div className="self-start flex items-center gap-2 bg-white/70 backdrop-blur-xs rounded-2xl p-3 border border-slate-200 max-w-[70%]">
               <Loader2 className="w-4 h-4 animate-spin text-[#00897B]" />
               <span className="text-[11px] font-black tracking-wide text-[#00897B] animate-pulse">
                 Prako {selectedLanguage === 'ES' ? 'está pensando...' : 'is typing...'}
@@ -1230,7 +1230,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
               e.preventDefault();
               handleSendChatMessage(chatInput);
             }}
-            className={`bg-slate-50 border border-slate-150 p-1.5 rounded-[22px] flex flex-col gap-1 relative ${attachedFileName ? 'pr-3 pl-3' : 'pr-1.5 pl-3'}`}
+            className={`bg-slate-50 border border-slate-200 p-1.5 rounded-[22px] flex flex-col gap-1 relative ${attachedFileName ? 'pr-3 pl-3' : 'pr-1.5 pl-3'}`}
           >
             {attachedFileName && (
               <div className="flex items-center gap-2 bg-teal-50 border border-teal-200 rounded-xl px-3 py-1.5 mb-1 text-xs">

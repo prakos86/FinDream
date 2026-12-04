@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { hoyLocal } from '../fechas';
+import { formasDePagoRecurrentes } from '../pais';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Plus, Edit2, Trash2, Calendar, Bell, Clock, Check, Pause, Play, X, Info, Tag, CreditCard, ChevronRight, AlertCircle
@@ -465,7 +466,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="bg-white rounded-t-[36px] w-full max-w-lg p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto no-scrollbar"
+              className="bg-white rounded-t-[36px] w-full max-w-md p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto no-scrollbar"
             >
               <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
               
@@ -529,7 +530,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       : (isES ? 'Ej: Arriendo, Plan Móvil, Netflix' : 'e.g. Rent, Mobile Plan, Netflix')}
                     value={form.nombre || ''}
                     onChange={e => setForm({ ...form, nombre: e.target.value })}
-                    className="w-full px-4 py-3 bg-slate-50 border border-slate-250 focus:border-indigo-500 rounded-xl outline-none font-bold text-slate-800 text-sm"
+                    className="w-full px-4 py-3 bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl outline-none font-bold text-slate-800 text-sm"
                   />
                 </div>
 
@@ -552,7 +553,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                           const val = e.target.value.replace(/[^0-9]/g, '');
                           setFormMontoText(val);
                         }}
-                        className="w-full pl-8 pr-4 py-3 bg-slate-50 border border-slate-250 focus:border-indigo-500 rounded-xl outline-none font-extrabold text-slate-800 text-sm"
+                        className="w-full pl-8 pr-4 py-3 bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl outline-none font-extrabold text-slate-800 text-sm"
                       />
                     </div>
                   </div>
@@ -561,7 +562,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                     <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
                       {isES ? 'País de Registro' : 'Country Context'}
                     </label>
-                    <div className="px-4 py-3 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl text-xs font-black text-slate-750 flex items-center justify-between cursor-not-allowed">
+                    <div className="px-4 py-3 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl text-xs font-black text-slate-800 flex items-center justify-between cursor-not-allowed">
                       <span>{effectiveCountry === 'CL' ? '🇨🇱 Chile (CLP)' : '🇨🇴 Colombia (COP)'}</span>
                       <Info className="w-4 h-4 text-slate-400" />
                     </div>
@@ -578,7 +579,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                     <select
                       value={form.categoria || 'Servicios'}
                       onChange={e => setForm({ ...form, categoria: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-250 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
                     >
                       {CATEGORIES_PRESETS.map(cat => (
                         <option key={cat.value} value={cat.value}>
@@ -596,9 +597,9 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                     <select
                       value={form.metodoPago || 'Efectivo'}
                       onChange={e => setForm({ ...form, metodoPago: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-250 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
+                      className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
                     >
-                      {PAYMENT_METHODS_PRESETS.map(m => (
+                      {formasDePagoRecurrentes(effectiveCountry).map(m => (
                         <option key={m} value={m}>{m}</option>
                       ))}
                     </select>
@@ -628,7 +629,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                           className={`py-2 px-1 text-[10.5px] font-black uppercase tracking-tight rounded-xl border transition cursor-pointer ${
                             isSelected 
                               ? 'bg-slate-900 border-slate-900 text-white shadow-sm' 
-                              : 'bg-white border-slate-200 text-slate-600 hover:border-slate-350'
+                              : 'bg-white border-slate-200 text-slate-600 hover:border-slate-400'
                           }`}
                         >
                           {isES ? freq : (
@@ -687,7 +688,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 </div>
 
                 {/* Toggles */}
-                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-150 space-y-4">
+                <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-4">
                   {/* Auto-registrar */}
                   <div className="flex items-center justify-between">
                     <div>
@@ -707,7 +708,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       onClick={() => setForm({ ...form, autoRegistrar: !form.autoRegistrar })}
                       className="cursor-pointer"
                     >
-                      <div className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 ${form.autoRegistrar ? 'bg-teal-600' : 'bg-slate-350'}`}>
+                      <div className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 ${form.autoRegistrar ? 'bg-teal-600' : 'bg-slate-400'}`}>
                         <div className={`bg-white w-5 h-5 rounded-full shadow-md transform duration-200 ${form.autoRegistrar ? 'translate-x-5' : 'translate-x-0'}`} />
                       </div>
                     </button>
@@ -730,7 +731,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       onClick={() => handleToggleNotification(!form.notificacionActiva)}
                       className="cursor-pointer"
                     >
-                      <div className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 ${form.notificacionActiva ? 'bg-teal-600' : 'bg-slate-350'}`}>
+                      <div className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 ${form.notificacionActiva ? 'bg-teal-600' : 'bg-slate-400'}`}>
                         <div className={`bg-white w-5 h-5 rounded-full shadow-md transform duration-200 ${form.notificacionActiva ? 'translate-x-5' : 'translate-x-0'}`} />
                       </div>
                     </button>
@@ -753,7 +754,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       onClick={() => setForm({ ...form, avisoPrevio: !form.avisoPrevio })}
                       className="cursor-pointer"
                     >
-                      <div className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 ${form.avisoPrevio ? 'bg-teal-600' : 'bg-slate-350'}`}>
+                      <div className={`w-11 h-6 rounded-full p-0.5 transition-colors duration-200 ${form.avisoPrevio ? 'bg-teal-600' : 'bg-slate-400'}`}>
                         <div className={`bg-white w-5 h-5 rounded-full shadow-md transform duration-200 ${form.avisoPrevio ? 'translate-x-5' : 'translate-x-0'}`} />
                       </div>
                     </button>
@@ -764,7 +765,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 <button
                   type="button"
                   onClick={handleSave}
-                  className="w-full py-3 bg-slate-900 border border-slate-800 hover:bg-slate-850 text-white font-black text-xs uppercase tracking-widest rounded-xl transition cursor-pointer active:scale-98 shadow-sm"
+                  className="w-full py-3 bg-slate-900 border border-slate-800 hover:bg-slate-900 text-white font-black text-xs uppercase tracking-widest rounded-xl transition cursor-pointer active:scale-98 shadow-sm"
                 >
                   {form.tipo === 'Ingreso'
                     ? (isES ? 'Guardar Ingreso Recurrente' : 'Save Recurring Income')
