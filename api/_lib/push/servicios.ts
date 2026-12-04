@@ -82,8 +82,12 @@ export const firestoreServidor = async (config: ConfigPush, projectIdEnv?: strin
 
 export type FirestoreAdmin = Firestore;
 
+/** En ESM de Node/Vercel, web-push exporta las funciones en el módulo (sin `.default`); en CJS vienen en `default`. */
+export const webPushDeModulo = (mod: any): { setVapidDetails: Function; sendNotification: Function } =>
+  mod?.default && typeof mod.default.setVapidDetails === 'function' ? mod.default : mod;
+
 export const crearEnviador = async (vapid: NonNullable<ConfigPush['vapid']>) => {
-  const webpush = (await import('web-push')).default;
+  const webpush = webPushDeModulo(await import('web-push'));
   webpush.setVapidDetails(vapid.sujeto, vapid.publica, vapid.privada);
   return async (sub: DocSuscripcion, payload: PayloadPush): Promise<'ok' | 'expirada' | 'error'> => {
     try {

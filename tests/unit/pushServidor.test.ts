@@ -3,7 +3,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
 import { audienciaProveedor, leerConfigGcp, leerConfigPush, leerCuentaServicio, urlSuplantacion } from '../../api/_lib/push/config';
-import { crearClienteGcp } from '../../api/_lib/push/servicios';
+import { crearClienteGcp, webPushDeModulo } from '../../api/_lib/push/servicios';
+import { crearEnviador } from '../../api/_lib/push/servicios';
 import {
   CAMPO_ALERTAS,
   CAMPO_PENDIENTES,
@@ -138,6 +139,14 @@ describe('federación OIDC de Vercel -> Google (sin llaves)', () => {
     await expect(firestoreServidor(leerConfigPush({}), 'p')).rejects.toThrow(/sin credenciales/);
   });
 });
+
+  it('webPushDeModulo acepta el módulo ESM (sin default) y el default de CJS', () => {
+    const setVapidDetails = () => {};
+    const sendNotification = async () => {};
+    expect(webPushDeModulo({ setVapidDetails, sendNotification }).setVapidDetails).toBe(setVapidDetails);
+    const cjs = { setVapidDetails, sendNotification };
+    expect(webPushDeModulo({ default: cjs, setVapidDetails: undefined }).setVapidDetails).toBe(setVapidDetails);
+  });
 
 describe('secretoValido (cron)', () => {
   const s = 'z'.repeat(32);
