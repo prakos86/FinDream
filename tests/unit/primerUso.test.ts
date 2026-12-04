@@ -1,0 +1,76 @@
+import { describe, it, expect } from 'vitest';
+import React from 'react';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { debeMostrarPrimerUso, esCuentaNueva, movimientoPrimerUso, clavePrimerUso, TEXTOS_PRIMER_USO } from '../../src/primerUso';
+import { PrimerUso } from '../../src/components/PrimerUso';
+
+// Revisión UX 1, A3: primer uso guiado solo para cuentas nuevas, una vez por usuario.
+const ahora = new Date('2026-12-03T20:00:00-08:00');
+const base = {
+  conSesion: true, datosCargados: true, yaCompletado: false,
+  creationTime: '2026-12-03T10:00:00Z', cantidadMovimientos: 0, cantidadSuenos: 0,
+};
+
+describe('primer uso guiado', () => {
+  it('se muestra a una cuenta nueva y vacía', () => {
+    expect(debeMostrarPrimerUso(base, ahora)).toBe(true);
+  });
+
+  it('no se muestra a cuentas existentes, con datos, sin sesión, antes de cargar o ya completado', () => {
+    expect(debeMostrarPrimerUso({ ...base, creationTime: '2026-01-10T10:00:00Z' }, ahora)).toBe(false);
+    expect(debeMostrarPrimerUso({ ...base, cantidadMovimientos: 3 }, ahora)).toBe(false);
+    expect(debeMostrarPrimerUso({ ...base, cantidadSuenos: 1 }, ahora)).toBe(false);
+    expect(debeMostrarPrimerUso({ ...base, conSesion: false }, ahora)).toBe(false);
+    expect(debeMostrarPrimerUso({ ...base, datosCargados: false }, ahora)).toBe(false);
+    expect(debeMostrarPrimerUso({ ...base, yaCompletado: true }, ahora)).toBe(false);
+    expect(debeMostrarPrimerUso({ ...base, creationTime: null }, ahora)).toBe(false);
+  });
+
+  it('cuenta nueva = creada hace menos de 7 días', () => {
+    expect(esCuentaNueva('2026-11-28T10:00:00Z', ahora)).toBe(true);
+    expect(esCuentaNueva('2026-11-20T10:00:00Z', ahora)).toBe(false);
+    expect(esCuentaNueva('no-es-fecha', ahora)).toBe(false);
+  });
+
+  it('la marca es por usuario', () => {
+    expect(clavePrimerUso('abc')).not.toBe(clavePrimerUso('xyz'));
+  });
+
+  it('el movimiento lleva país, categoría solo en gastos y descripción por defecto', () => {
+    const g = movimientoPrimerUso({ tipo: 'Gasto', monto: 7000.4, categoria: 'Transporte', fecha: '2026-12-03' }, 'CL', 't1');
+    expect(g).toMatchObject({ id: 't1', tipo: 'Gasto', monto: 7000, categoria: 'Transporte', paisMoneda: 'CLP', formaPago: 'Efectivo', fecha: '2026-12-03' });
+    expect(g.descripcion.length).toBeGreaterThan(0);
+    const i = movimientoPrimerUso({ tipo: 'Ingreso', monto: 2_000_000, categoria: 'Transporte', fecha: '2026-12-03' }, 'CO', 't2');
+    expect(i.categoria).toBeUndefined();
+    expect(i.paisMoneda).toBe('COP');
+  });
+
+  it('ES y EN tienen las mismas claves', () => {
+    expect(Object.keys(TEXTOS_PRIMER_USO.EN).sort()).toEqual(Object.keys(TEXTOS_PRIMER_USO.ES).sort());
+  });
+
+  for (const idioma of ['ES', 'EN'] as const) {
+    it(`arranca por el país, con paso 1 de 3 y opción de saltar (${idioma})`, () => {
+      const html = renderToStaticMarkup(React.createElement(PrimerUso, {
+        idioma, pais: 'CO', datosCargados: true, categorias: [],
+        onElegirPais: () => {}, onCrearSueno: () => {}, onCrearMovimiento: () => {}, onTerminar: () => {},
+      }));
+      const tx = TEXTOS_PRIMER_USO[idioma];
+      expect(html).toContain(tx.paisTitulo);
+      expect(html).toContain(tx.progreso(1, 3));
+      expect(html).toContain(tx.saltar);
+      expect(html).toContain('role="dialog"');
+      expect(html).toContain(`aria-label="${tx.dialogo}"`);
+      expect(html).not.toMatch(/extracto|cuotas|statement|installment/i);
+    });
+  }
+
+  it('el tutorial viejo de extractos y cuotas ya no está en App', () => {
+    const app = readFileSync(join(__dirname, '..', '..', 'src', 'App.tsx'), 'utf8');
+    expect(app).not.toContain('Controla tus cuotas sin estrés');
+    expect(app).not.toContain('Toma una foto de tu extracto bancario');
+    expect(app).toContain('<PrimerUso');
+  });
+});

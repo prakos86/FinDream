@@ -108,6 +108,8 @@ import { TransactionForm } from './components/TransactionForm';
 import { SuscripcionesPanel } from './components/SuscripcionesPanel';
 import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
+import { PrimerUso } from './components/PrimerUso';
+import { clavePrimerUso, debeMostrarPrimerUso } from './primerUso';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
@@ -866,16 +868,46 @@ export default function App() {
     }
   });
 
-  const [hasSeenOnboarding, setHasSeenOnboarding] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('findream_onboarding_done') === 'true';
-    } catch { return false; }
-  });
   const [user, setUser] = useState<any>(null);
-  const [onboardingStep, setOnboardingStep] = useState(0);
-  const completeOnboarding = () => {
-    try { localStorage.setItem('findream_onboarding_done', 'true'); } catch {}
-    setHasSeenOnboarding(true);
+  // Primer uso guiado (UX 1, A3): una vez por usuario, solo cuentas nuevas sin datos.
+  // La marca vive en localStorage por uid y en users/{uid}.primerUsoCompletado (otros dispositivos).
+  const [primerUsoHecho, setPrimerUsoHecho] = useState<boolean | null>(null);
+  useEffect(() => {
+    const uid = user && !user.isAnonymous ? user.uid : null;
+    if (!uid) { setPrimerUsoHecho(null); return; }
+    let local = false;
+    try { local = localStorage.getItem(clavePrimerUso(uid)) === 'true'; } catch {}
+    if (local) { setPrimerUsoHecho(true); return; }
+    let cancelado = false;
+    setPrimerUsoHecho(null);
+    (async () => {
+      try {
+        const { doc, getDoc } = await import('firebase/firestore');
+        const { db } = await import('./firebase');
+        const snap = await getDoc(doc(db, 'users', uid));
+        if (!cancelado) setPrimerUsoHecho(Boolean(snap.exists() && snap.data()?.primerUsoCompletado));
+      } catch {
+        if (!cancelado) setPrimerUsoHecho(false);
+      }
+    })();
+    return () => { cancelado = true; };
+  }, [user?.uid]);
+  // Una vez abierto, el asistente se queda hasta terminar o saltarlo (al crear el sueño ya hay datos).
+  const [primerUsoActivo, setPrimerUsoActivo] = useState(false);
+  const terminarPrimerUso = (irARuta: boolean) => {
+    const uid = user?.uid;
+    setPrimerUsoHecho(true);
+    setPrimerUsoActivo(false);
+    if (irARuta) setActiveTab('ruta');
+    if (!uid) return;
+    try { localStorage.setItem(clavePrimerUso(uid), 'true'); } catch {}
+    (async () => {
+      try {
+        const { doc, setDoc } = await import('firebase/firestore');
+        const { db } = await import('./firebase');
+        await setDoc(doc(db, 'users', uid), { primerUsoCompletado: true }, { merge: true });
+      } catch (e) { console.warn('[primer uso] no se pudo guardar la marca', e); }
+    })();
   };
 
   const [showPluHint, setShowPlusHint] = useState<boolean>(() => {
@@ -1697,6 +1729,17 @@ export default function App() {
   const [alertasPresupuesto, setAlertasPresupuesto] = useState<string[]>([]);
   const alertasPresupuestoRef = useRef<string[]>([]);
   const [datosCargados, setDatosCargados] = useState(false);
+  useEffect(() => {
+    if (primerUsoActivo || primerUsoHecho !== false || showSplash) return;
+    if (debeMostrarPrimerUso({
+      conSesion: Boolean(user && !user.isAnonymous),
+      datosCargados,
+      yaCompletado: false,
+      creationTime: user?.metadata?.creationTime,
+      cantidadMovimientos: transacciones.length,
+      cantidadSuenos: suenos.length,
+    })) setPrimerUsoActivo(true);
+  }, [primerUsoActivo, primerUsoHecho, showSplash, user, datosCargados, transacciones.length, suenos.length]);
   const [toastsPresupuesto, setToastsPresupuesto] = useState<Array<AlertaPresupuesto & { id: string }>>([]);
   // Notificaciones del sistema para las alertas (opt-in por dispositivo; ver src/notificacionesPresupuesto.ts).
 
@@ -1938,9 +1981,10 @@ export default function App() {
   const [hideBalances, setHideBalances] = useState<boolean>(() => {
     try {
       const stored = localStorage.getItem('finanza_hide_balances_v2');
-      return stored !== null ? stored === 'true' : true;
+      // Cifras visibles por defecto (UX 1, A3/M5); ocultarlas es una opción que se recuerda.
+      return stored !== null ? stored === 'true' : false;
     } catch (e) {
-      return true;
+      return false;
     }
   });
 
@@ -7271,91 +7315,18 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Onboarding — solo primera vez, despues de login */}
-      {!showSplash && user && !hasSeenOnboarding && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm animate-fade-in">
-          <div className="bg-white rounded-3xl mx-4 max-w-sm w-full overflow-hidden shadow-2xl relative animate-scale-in">
-            {/* Slides */}
-            {onboardingStep === 0 && (
-              <div className="p-8 flex flex-col items-center text-center">
-                <div className="text-6xl mb-4">📸</div>
-                <h2 className="text-xl font-black text-slate-900 mb-2 leading-tight">
-                  {selectedLanguage === 'ES' ? 'Registra gastos en segundos' : 'Log expenses in seconds'}
-                </h2>
-                <p className="text-sm text-slate-500 leading-relaxed mb-6">
-                  {selectedLanguage === 'ES'
-                    ? 'Toma una foto de tu extracto bancario y la IA importa todos tus movimientos automáticamente.'
-                    : 'Take a photo of your bank statement and the AI registers all your movements automatically.'}
-                </p>
-                <div className="flex gap-2 mb-6">
-                  <div className="w-6 h-2 bg-[#008B81] rounded-full"/>
-                  <div className="w-2 h-2 bg-slate-200 rounded-full"/>
-                  <div className="w-2 h-2 bg-slate-200 rounded-full"/>
-                </div>
-                <button
-                  onClick={() => setOnboardingStep(1)}
-                  className="w-full bg-[#008B81] text-white py-3 rounded-2xl font-black text-sm"
-                >
-                  {selectedLanguage === 'ES' ? 'Continuar →' : 'Continue →'}
-                </button>
-                <button onClick={completeOnboarding} className="mt-3 text-xs text-slate-400 font-semibold">
-                  {selectedLanguage === 'ES' ? 'Saltar tutorial' : 'Skip tutorial'}
-                </button>
-              </div>
-            )}
-            {onboardingStep === 1 && (
-              <div className="p-8 flex flex-col items-center text-center">
-                <div className="text-6xl mb-4">💳</div>
-                <h2 className="text-xl font-black text-slate-900 mb-2 leading-tight">
-                  {selectedLanguage === 'ES' ? 'Controla tus cuotas sin estrés' : 'Track your installments stress-free'}
-                </h2>
-                <p className="text-sm text-slate-500 leading-relaxed mb-6">
-                  {selectedLanguage === 'ES'
-                    ? 'Ve exactamente cuánto pagas en cuotas cada mes y cuánto te falta por pagar en cada compra.'
-                    : 'See exactly how much you pay in installments each month and how much is left on each purchase.'}
-                </p>
-                <div className="flex gap-2 mb-6">
-                  <div className="w-2 h-2 bg-slate-200 rounded-full"/>
-                  <div className="w-6 h-2 bg-[#008B81] rounded-full"/>
-                  <div className="w-2 h-2 bg-slate-200 rounded-full"/>
-                </div>
-                <button
-                  onClick={() => setOnboardingStep(2)}
-                  className="w-full bg-[#008B81] text-white py-3 rounded-2xl font-black text-sm"
-                >
-                  {selectedLanguage === 'ES' ? 'Continuar →' : 'Continue →'}
-                </button>
-                <button onClick={completeOnboarding} className="mt-3 text-xs text-slate-400 font-semibold">
-                  {selectedLanguage === 'ES' ? 'Saltar tutorial' : 'Skip tutorial'}
-                </button>
-              </div>
-            )}
-            {onboardingStep === 2 && (
-              <div className="p-8 flex flex-col items-center text-center">
-                <div className="text-6xl mb-4">🎯</div>
-                <h2 className="text-xl font-black text-slate-900 mb-2 leading-tight">
-                  {selectedLanguage === 'ES' ? 'Cumple tus sueños financieros' : 'Fulfill your financial dreams'}
-                </h2>
-                <p className="text-sm text-slate-500 leading-relaxed mb-6">
-                  {selectedLanguage === 'ES'
-                    ? 'Define metas de ahorro y la IA te dice cuánto necesitas guardar cada mes para lograrlo.'
-                    : 'Set savings goals and the AI tells you how much you need to save each month to achieve them.'}
-                </p>
-                <div className="flex gap-2 mb-6">
-                  <div className="w-2 h-2 bg-slate-200 rounded-full"/>
-                  <div className="w-2 h-2 bg-slate-200 rounded-full"/>
-                  <div className="w-6 h-2 bg-[#008B81] rounded-full"/>
-                </div>
-                <button
-                  onClick={completeOnboarding}
-                  className="w-full bg-[#008B81] text-white py-3 rounded-2xl font-black text-sm"
-                >
-                  {selectedLanguage === 'ES' ? 'Empezar ahora' : 'Get started'}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+      {/* Primer uso guiado (UX 1, A3): reemplaza el tutorial de extractos y cuotas */}
+      {!showSplash && primerUsoActivo && (
+        <PrimerUso
+          idioma={selectedLanguage}
+          pais={effectiveCountry}
+          datosCargados={datosCargados}
+          categorias={categorias}
+          onElegirPais={(p) => { handleTap(); setSelectedCountry(p); }}
+          onCrearSueno={(nombre, meta, mensual) => handleAddSueno(nombre, meta, mensual, false)}
+          onCrearMovimiento={(tx) => saveTransacciones([tx, ...transacciones])}
+          onTerminar={terminarPrimerUso}
+        />
       )}
 
       {pdfPasswordModalOpen && (
