@@ -689,7 +689,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                           <div className="pt-1.5 border-t border-slate-200/50 w-full space-y-1">
                             <div className="flex justify-between items-baseline text-[9px]">
                               <span className="text-slate-500 font-bold">
-                                ${getProductUtilizado(prod).toLocaleString('es-ES', { minimumFractionDigits: 0 })} / <span className="text-[#00796B]">${prod.montoTotal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}</span>
+                                ${getProductUtilizado(prod).toLocaleString('es-CO', { maximumFractionDigits: 0 })} / <span className="text-[#00796B]">${prod.montoTotal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
                               </span>
                               <span className="font-black text-[#00796B]">
                                 {Math.min(Math.round((getProductUtilizado(prod) / prod.montoTotal) * 100), 100)}%

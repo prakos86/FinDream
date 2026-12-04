@@ -46,3 +46,7 @@ const FILTROS_EN: Record<string, string> = {
 /** Texto del filtro de tiempo en el idioma activo ("Personalizado" se muestra como "Rango"). */
 export const etiquetaFiltro = (filtro: string, idioma: 'ES' | 'EN'): string =>
   idioma === 'EN' ? (FILTROS_EN[filtro] ?? filtro) : (filtro === 'Personalizado' ? 'Rango' : filtro);
+
+/** Solo los elementos del país activo; sin paisMoneda se asume COP (datos antiguos). Sin conversión de moneda. */
+export const delPais = <T extends { paisMoneda?: string }>(lista: T[], moneda: 'COP' | 'CLP'): T[] =>
+  lista.filter(x => (x.paisMoneda || 'COP') === moneda);

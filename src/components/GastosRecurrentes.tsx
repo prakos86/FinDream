@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { traducirFormaPago } from '../etiquetas';
 import { formasDePagoRecurrentes } from '../pais';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -596,7 +597,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       className="w-full px-4 py-3 bg-slate-50 border border-slate-250 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
                     >
                       {formasDePagoRecurrentes(effectiveCountry).map(m => (
-                        <option key={m} value={m}>{m}</option>
+                        <option key={m} value={m}>{traducirFormaPago(m, selectedLanguage)}</option>
                       ))}
                     </select>
                   </div>

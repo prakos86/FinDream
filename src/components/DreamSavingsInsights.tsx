@@ -53,12 +53,12 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
             {selectedLanguage === 'ES' ? 'Tu plan' : 'Your plan'}
           </p>
           <p className="text-lg font-black text-teal-600">
-            ${Math.round(ahorroPlan).toLocaleString(selectedLanguage === 'ES' ? 'es-CO' : 'en-US')}{selectedLanguage === 'ES' ? '/mes' : '/mo'}
+            ${Math.round(ahorroPlan).toLocaleString('es-CO')}{selectedLanguage === 'ES' ? '/mes' : '/mo'}
           </p>
           <p className="text-[9px] font-semibold text-slate-400 mt-0.5">
             {selectedLanguage === 'ES'
               ? `Ahorro disponible estimado: $${Math.max(0, ahorroPotencial).toLocaleString('es-CO')}/mes`
-              : `Estimated available savings: $${Math.max(0, ahorroPotencial).toLocaleString('en-US')}/mo`}
+              : `Estimated available savings: $${Math.max(0, ahorroPotencial).toLocaleString('es-CO')}/mo`}
           </p>
         </div>
 

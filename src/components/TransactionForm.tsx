@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { traducirCategoria } from '../etiquetas';
 import { errorMontoMovimiento } from '../validaciones';
 import { motion } from 'motion/react';
 import { Mic, MicOff, DollarSign } from 'lucide-react';
@@ -109,7 +110,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setRecognitionError("Tu navegador no soporta reconocimiento de voz.");
-      triggerDynamicIsland("Error Micrófono", "Navegador incompatible", false);
+      triggerDynamicIsland((selectedLanguage === 'ES' ? "Error de micrófono" : "Microphone error"), (selectedLanguage === 'ES' ? "Navegador incompatible" : "Browser not supported"), false);
       return;
     }
 
@@ -128,9 +129,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       const parsedAmount = extractNumberFromString(text);
       if (parsedAmount > 0) {
         setPopupMonto(parsedAmount.toString());
-        triggerDynamicIsland("Voz Detectada!", `+$${parsedAmount} • "${text}"`, true);
+        triggerDynamicIsland((selectedLanguage === 'ES' ? "¡Voz detectada!" : "Voice detected!"), `+$${parsedAmount} • "${text}"`, true);
       } else {
-        triggerDynamicIsland("Voz Transcrita", `"${text}"`, true);
+        triggerDynamicIsland((selectedLanguage === 'ES' ? "Voz transcrita" : "Voice transcribed"), `"${text}"`, true);
       }
 
       const lower = text.toLowerCase();
@@ -180,8 +181,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
       playTone('success', isMuted);
       triggerDynamicIsland(
-        popupTipo === 'Ingreso' ? "¡Ingreso Añadido!" : "¡Gasto Registrado!", 
-        `${popupTipo === 'Ingreso' ? '+' : '-'}$${num.toLocaleString('es-ES')}`, 
+        popupTipo === 'Ingreso' ? (selectedLanguage === 'ES' ? "¡Ingreso añadido!" : "Income added!") : (selectedLanguage === 'ES' ? "¡Gasto registrado!" : "Expense recorded!"), 
+        `${popupTipo === 'Ingreso' ? '+' : '-'}$${num.toLocaleString('es-CO')}`, 
         popupTipo === 'Ingreso'
       );
       
@@ -257,7 +258,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       <form onSubmit={handleGuardarMovimiento} noValidate className="flex-1 flex flex-col overflow-hidden min-h-0 text-left">
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 no-scrollbar pb-3">
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Tipo de Flujo</label>
+          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Tipo de Flujo' : 'Transaction type'}</label>
           <div className="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
             <button
               id="btn-popup-gasto"
@@ -328,7 +329,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               type="button"
               onClick={toggleSpeechRecognition}
               className={`absolute right-3.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg cursor-pointer transition-all ${isListening ? 'bg-indigo-500 text-white animate-pulse' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-600'}`}
-              title="Hablar para capturar monto"
+              title={selectedLanguage === 'ES' ? 'Hablar para capturar monto' : 'Speak to capture the amount'}
             >
               {isListening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
             </button>
@@ -383,7 +384,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                   ? (selectedLanguage === 'ES' ? 'Modificar categoría' : 'Change category')
                   : (selectedLanguage === 'ES' ? 'Categoría' : 'Category')}
               </label>
-              <span className="text-[9px] text-teal-700 font-bold bg-teal-50 px-1 rounded animate-pulse">✨ Deja vacío/Otros para usar IA</span>
+              <span className="text-[9px] text-teal-700 font-bold bg-teal-50 px-1 rounded animate-pulse">{selectedLanguage === 'ES' ? '✨ Deja vacío/Otros para usar IA' : '✨ Leave empty/Other to use AI'}</span>
             </div>
             <div className="grid grid-cols-3 gap-1.5 max-h-44 overflow-y-auto p-1.5 bg-slate-100 rounded-xl border border-slate-300">
               {categorias.map((c) => {
@@ -397,7 +398,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     className={`p-2.5 rounded-xl border-2 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${isSel ? 'border-[#312E81] bg-indigo-200/90 shadow-md ring-1 ring-[#312E81] font-black text-[#2e2a77] scale-102' : 'border-slate-300 bg-white hover:bg-slate-200 text-slate-900 font-black hover:border-slate-400'}`}
                   >
                     {renderCategoriaIcon(c.icon, c.color, "w-5.5 h-5.5 mb-1")}
-                    <span className="text-[9.5px] font-black block truncate max-w-full text-slate-950">{c.nombre}</span>
+                    <span className="text-[9.5px] font-black block truncate max-w-full text-slate-950">{traducirCategoria(c.nombre, selectedLanguage)}</span>
                   </button>
                 );
               })}
@@ -407,7 +408,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
         <div>
           <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
-            {popupTipo === 'Ingreso' ? 'Tipo de Producto (Destino)' : 'Forma de Pago Vinculada'}
+            {popupTipo === 'Ingreso' ? (selectedLanguage === 'ES' ? 'Tipo de Producto (Destino)' : 'Product type (destination)') : (selectedLanguage === 'ES' ? 'Forma de Pago Vinculada' : 'Linked payment method')}
           </label>
           <select
             id="select-forma-pago"
@@ -424,7 +425,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             ) : (
               getMergedPaymentMethods().map((pm, idx) => (
                 <option key={`pm-${idx}`} value={pm}>
-                  {pm}
+                  {translateProduct(pm, selectedLanguage) || pm}
                 </option>
               ))
             )}
@@ -491,7 +492,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           onClick={onCancel}
           className="flex-1 py-3 text-xs font-black text-slate-600 bg-slate-100 hover:bg-slate-250 rounded-xl cursor-pointer text-center border border-slate-200"
         >
-          Cancelar
+          {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
         </button>
         <button
           id="btn-popup-save"

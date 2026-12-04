@@ -180,7 +180,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
               {t.totalEst}
             </p>
             <p className="text-2xl font-black tracking-tight flex items-baseline gap-1">
-              {currencySymbol}{Math.round(totalMensual).toLocaleString()}
+              {currencySymbol}{Math.round(totalMensual).toLocaleString('es-CO')}
               <span className="text-xs font-bold opacity-80">{monedaPais}</span>
             </p>
             <p className="text-[11px] opacity-90 flex items-center gap-1.5 font-bold pt-0.5">
@@ -245,7 +245,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                     </div>
                     
                     <p className="text-xs text-slate-500 mt-1 font-medium flex items-center gap-1 flex-wrap">
-                      <span className="text-slate-800 font-bold">{s.moneda} {s.monto.toLocaleString()}</span>
+                      <span className="text-slate-800 font-bold">{s.moneda} {s.monto.toLocaleString(s.moneda === 'USD' || s.moneda === 'EUR' ? (isEn ? 'en-US' : 'es-CO') : 'es-CO', { maximumFractionDigits: 2 })}</span>
                       <span className="text-slate-400">/</span>
                       <span className="capitalize">{s.frecuencia === "Anual" ? t.yearly : t.monthly}</span>
                       {s.fechaInicio && (
@@ -261,9 +261,9 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                     
                     {hasConversion && (
                       <p className="text-[11px] text-teal-600 font-semibold mt-1 bg-teal-50/50 px-2 py-0.5 rounded-lg inline-flex items-center gap-1">
-                        ≈ {currencySymbol} {Math.round(convertir(s.monto, s.moneda, monedaPais)).toLocaleString()} {monedaPais}
+                        ≈ {currencySymbol} {Math.round(convertir(s.monto, s.moneda, monedaPais)).toLocaleString('es-CO')} {monedaPais}
                         {s.frecuencia === 'Anual' && (
-                          <span className="text-slate-400 font-normal">({currencySymbol} {Math.round(convertir(s.monto, s.moneda, monedaPais) / 12).toLocaleString()} / {isEn ? "mo" : "mes"})</span>
+                          <span className="text-slate-400 font-normal">({currencySymbol} {Math.round(convertir(s.monto, s.moneda, monedaPais) / 12).toLocaleString('es-CO')} / {isEn ? "mo" : "mes"})</span>
                         )}
                       </p>
                     )}

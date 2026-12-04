@@ -108,15 +108,19 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
   };
 
   useEffect(() => {
+    const rawGreeting = t('chat_initial_greeting');
+    const texto = rawGreeting.replace('{userName}', userProfile.nombre?.split(' ')[0] || (selectedLanguage === 'ES' ? 'amigo' : 'friend'));
     if (chatMessages.length === 0) {
-      const rawGreeting = t('chat_initial_greeting');
       const initialGreeting: ChatMessage = {
         id: 'chat-init-0',
         sender: 'model',
-        text: rawGreeting.replace('{userName}', userProfile.nombre?.split(' ')[0] || (selectedLanguage === 'ES' ? 'amigo' : 'friend')),
+        text: texto,
         timestamp: new Date().toISOString()
       };
       setChatMessages([initialGreeting]);
+    } else if (chatMessages.length === 1 && chatMessages[0].id === 'chat-init-0' && chatMessages[0].text !== texto) {
+      // Si solo está el saludo inicial, se rehace al cambiar de idioma (QA M13: quedaba en español)
+      setChatMessages([{ ...chatMessages[0], text: texto }]);
     }
   }, [selectedLanguage, userProfile.nombre, t]);
 
@@ -270,7 +274,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           txChanged = true;
           triggerDynamicIsland(
             selectedLanguage === 'ES' ? 'Transaccion eliminada' : 'Transaction deleted',
-            `${found.descripcion || found.categoria} - $${found.monto.toLocaleString()}`,
+            `${found.descripcion || found.categoria} - $${found.monto.toLocaleString('es-CO')}`,
             true
           );
         } else {
@@ -317,7 +321,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         
         triggerDynamicIsland(
           selectedLanguage === 'ES' ? 'Transaccion agregada' : 'Transaction added',
-          `${tx.descripcion} - $${tx.monto.toLocaleString()}`,
+          `${tx.descripcion} - $${tx.monto.toLocaleString('es-CO')}`,
           tx.tipo === 'Ingreso'
         );
       } else if (action.type === 'editTransaction' && action.payload?.id) {
@@ -835,7 +839,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           };
           currentTxList = [newT, ...currentTxList];
           txChanged = true;
-          triggerDynamicIsland("Operación Exitosa", `Gasto/Ingreso creado: $${numericMonto.toLocaleString()}`, true);
+          triggerDynamicIsland((selectedLanguage === 'ES' ? "Operación exitosa" : "Done"), (selectedLanguage === 'ES' ? `Movimiento creado: $${numericMonto.toLocaleString('es-CO')}` : `Transaction created: $${numericMonto.toLocaleString('es-CO')}`), true);
         } else if (action.type === 'addProduct' && action.payload) {
           const p = action.payload;
           const newProd: UserProfile['productos'][0] = {
@@ -848,7 +852,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           };
           currentProfile.productos = [...(currentProfile.productos || []), newProd];
           profileChanged = true;
-          triggerDynamicIsland("Producto Agregado", `${p.banco} - ${p.producto}`, true);
+          triggerDynamicIsland((selectedLanguage === 'ES' ? "Producto agregado" : "Product added"), `${p.banco} - ${p.producto}`, true);
         } else if (action.type === 'addSueno' && action.payload) {
           const p = action.payload;
           const newSueno: Sueno = {
@@ -860,7 +864,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           };
           currentSuenos = [...currentSuenos, newSueno];
           suenosChanged = true;
-          triggerDynamicIsland("Sueño Creado", `${p.nombre}`, true);
+          triggerDynamicIsland((selectedLanguage === 'ES' ? "Sueño creado" : "Dream created"), `${p.nombre}`, true);
         } else if (action.type === 'navigate' && action.payload?.tab) {
           onNavigate(action.payload.tab);
           triggerDynamicIsland(
@@ -946,7 +950,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
     playTone('voice', isMuted);
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      triggerDynamicIsland("Error Micrófono", "Navegador incompatible", false);
+      triggerDynamicIsland((selectedLanguage === 'ES' ? "Error de micrófono" : "Microphone error"), (selectedLanguage === 'ES' ? "Navegador incompatible" : "Browser not supported"), false);
       return;
     }
 
@@ -1274,7 +1278,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           <div className="flex items-center gap-2 mt-2 px-1">
             <div className="flex-1 h-px bg-slate-100" />
             <span className="text-[9px] text-slate-300 font-semibold uppercase tracking-wider select-none shrink-0">
-              Toca el micrófono o escribe
+              {selectedLanguage === 'ES' ? 'Toca el micrófono o escribe' : 'Tap the mic or type'}
             </span>
             <div className="flex-1 h-px bg-slate-100" />
           </div>
@@ -1300,7 +1304,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
                 let name = "";
                 if (a.type?.includes("Transaction")) {
                   const found = transacciones.find(t => t.id === a.payload?.id);
-                  if (found) name = `${found.descripcion || found.categoria} ($${found.monto.toLocaleString()})`;
+                  if (found) name = `${found.descripcion || found.categoria} ($${found.monto.toLocaleString('es-CO')})`;
                 } else if (a.type?.includes("Product")) {
                   const found = (userProfile.productos || []).find(p => p.id === a.payload?.id);
                   if (found) name = `${found.banco} - ${found.tipo} ${found.alias ? `(${found.alias})` : ''}`;
