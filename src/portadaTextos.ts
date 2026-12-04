@@ -27,7 +27,7 @@ export const TEXTOS_PORTADA: Record<Idioma, TextosPortada> = {
     subtitulo: 'Tu plata en un solo lugar y un plan claro para llegar a lo que quieres.',
     beneficios: [
       { icono: '🧾', titulo: 'Registra gastos en segundos', texto: 'Escríbelos, díctalos o importa tu extracto.' },
-      { icono: '🎯', titulo: 'Ahorra para tus sueños', texto: 'Ponle meta y aporte mensual, y mira cuándo llegas.' },
+      { icono: '🎯', titulo: 'Ahorra para tus sueños', texto: 'Dile cuánto cuesta y cuánto ahorras al mes, y mira cuándo llegas.' },
       { icono: '🤖', titulo: 'Prako, tu asesor con IA', texto: 'Te responde con tus propios datos y te dice el siguiente paso.' },
     ],
     sello: 'Gratis · Colombia y Chile',
@@ -46,7 +46,7 @@ export const TEXTOS_PORTADA: Record<Idioma, TextosPortada> = {
     subtitulo: 'Your money in one place and a clear plan to get what you want.',
     beneficios: [
       { icono: '🧾', titulo: 'Log expenses in seconds', texto: 'Type them, say them or import your statement.' },
-      { icono: '🎯', titulo: 'Save for your dreams', texto: 'Set a goal and a monthly amount, and see when you get there.' },
+      { icono: '🎯', titulo: 'Save for your dreams', texto: 'Tell it what it costs and what you save each month, and see when you get there.' },
       { icono: '🤖', titulo: 'Prako, your AI advisor', texto: 'Answers with your own data and tells you the next step.' },
     ],
     sello: 'Free · Colombia and Chile',
