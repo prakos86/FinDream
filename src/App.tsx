@@ -767,6 +767,18 @@ const ALL_TABS = [
   { id: "ruta",          label: "MI_RUTA",           icon: "Navigation", tabKey: "ruta" },
 ];
 
+// Etiquetas compactas para la barra inferior: con 8 columnas, a 375–446 px cada una mide ~47–55 px y
+// «Suscripciones», «Portafolio» o «Asesor IA» se pegaban o se cortaban (QA ronda 2). El nombre completo
+// queda en title y aria-label.
+const ETIQUETA_TAB_CORTA: Record<string, { ES: string; EN: string }> = {
+  tab_suscripciones: { ES: 'Suscrip.', EN: 'Subs.' },
+  tab_portafolio: { ES: 'Portaf.', EN: 'Portf.' },
+  tab_insights: { ES: 'Asesor', EN: 'Advisor' },
+  tab_productos: { ES: 'Producto', EN: 'Product' },
+};
+const etiquetaTabCorta = (clave: string, completa: string, idioma: 'ES' | 'EN'): string =>
+  ETIQUETA_TAB_CORTA[clave]?.[idioma] ?? completa;
+
 export default function App() {
   // Customizable categories state loaded from localStorage with premium defaults
   const [categorias, setCategorias] = useState<Omit<Categoria, 'monto'>[]>(() => CATEGORIAS_POR_DEFECTO.map(c => ({ ...c })));
@@ -5858,6 +5870,7 @@ export default function App() {
             <button
               key={`btn-${tabId}`}
               id={`tab-btn-${tabId}`}
+              aria-label={t(tab.label as any)}
               onMouseDown={() => handleTabLongPress(tabId)}
               onTouchStart={() => handleTabLongPress(tabId)}
               onMouseUp={handleTabPressEnd}
@@ -5888,8 +5901,8 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[8.5px] min-[390px]:text-[9px] sm:text-[10px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0.5 text-center w-full whitespace-nowrap hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
-                {t(tab.label as any)}
+              <span title={t(tab.label as any)} className="text-[9px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0 text-center w-full whitespace-nowrap overflow-hidden hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+                {etiquetaTabCorta(tab.label, t(tab.label as any), selectedLanguage as 'ES' | 'EN')}
               </span>
               {isReorderMode && (
                 <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-teal-500 animate-ping" />
@@ -5911,6 +5924,7 @@ export default function App() {
             <button
               key={`btn-${tabId}`}
               id={`tab-btn-${tabId}`}
+              aria-label={t(tab.label as any)}
               onMouseDown={() => handleTabLongPress(tabId)}
               onTouchStart={() => handleTabLongPress(tabId)}
               onMouseUp={handleTabPressEnd}
@@ -5941,8 +5955,8 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[8.5px] min-[390px]:text-[9px] sm:text-[10px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0.5 text-center w-full whitespace-nowrap hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
-                {t(tab.label as any)}
+              <span title={t(tab.label as any)} className="text-[9px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0 text-center w-full whitespace-nowrap overflow-hidden hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+                {etiquetaTabCorta(tab.label, t(tab.label as any), selectedLanguage as 'ES' | 'EN')}
               </span>
               {isReorderMode && (
                 <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-teal-500 animate-ping" />
