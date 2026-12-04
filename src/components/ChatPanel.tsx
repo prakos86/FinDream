@@ -1399,6 +1399,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
     prevProps.suscripciones === nextProps.suscripciones &&
     prevProps.gastosRecurrentes === nextProps.gastosRecurrentes &&
     prevProps.categorias === nextProps.categorias &&
-    prevProps.isMuted === nextProps.isMuted
+    prevProps.isMuted === nextProps.isMuted &&
+    prevProps.preguntaInicial === nextProps.preguntaInicial
   );
 });
