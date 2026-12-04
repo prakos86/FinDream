@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { hoyLocal } from '../fechas';
 import { formatearMilesEntrada, leerMontoEntero } from '../montoEntero';
 import { InputMiles } from './InputMiles';
 import { motion, AnimatePresence } from 'motion/react';
@@ -152,7 +153,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
     const categoryTotals: { [category: string]: number } = {};
 
     transacciones.forEach(t => {
-      const date = t.fecha || new Date().toISOString().split('T')[0];
+      const date = t.fecha || hoyLocal();
       const month = date.substring(0, 7);
       
       if (!monthlyIngresos[month]) monthlyIngresos[month] = 0;
@@ -586,7 +587,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                 </div>
 
                 <div className="space-y-2">
-                  <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Plan de Acción Recomendado:</span>
+                  <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">Plan de Acción Recomendado:</span>
                   <ul className="space-y-1.5 font-sans">
                     {aiRecommendationMsg.bullets && aiRecommendationMsg.bullets.length > 0 ? (
                       aiRecommendationMsg.bullets.map((bullet, idx) => (
@@ -793,7 +794,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     }
                     className="w-14 text-center text-[12px] font-black text-slate-800 border border-slate-200 rounded-lg py-1 focus:outline-none focus:ring-2 focus:ring-teal-400"
                   />
-                  <span className="text-[11px] font-bold text-slate-400">%</span>
+                  <span className="text-[11px] font-bold text-slate-500">%</span>
                 </div>
               </div>
               <input
@@ -838,7 +839,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                         onChange={e => handleDistribucionChange(s.id, Number(e.target.value))}
                         className="w-14 text-center text-[12px] font-black text-slate-800 border border-slate-200 rounded-lg py-1 focus:outline-none focus:ring-2 focus:ring-teal-400"
                       />
-                      <span className="text-[11px] text-slate-400 font-bold">%</span>
+                      <span className="text-[11px] text-slate-500 font-bold">%</span>
                       <span className="ml-auto text-[11px] font-black text-teal-600 font-mono">
                         ${monto.toLocaleString(
                           selectedLanguage === 'ES' ? 'es-CO' : 'en-US'
@@ -938,9 +939,9 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                 </div>
                 
                 <div className="flex justify-between items-center text-[10.5px] font-medium pb-1.5 pt-1">
-                  <span className="text-slate-600">Plan: <strong className={isSelected ? "text-teal-200" : "text-indigo-900"}>${formatMoney(sAhorro)}/mes</strong></span>
+                  <span className={isSelected ? "text-indigo-100" : "text-slate-700"}>Plan: <strong className={isSelected ? "text-teal-200" : "text-indigo-900"}>${formatMoney(sAhorro)}/mes</strong></span>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="text-slate-600 flex items-center gap-1 font-extrabold text-[11px]">
+                    <span className={`flex items-center gap-1 font-extrabold text-[11px] ${isSelected ? "text-indigo-100" : "text-slate-700"}`}>
                       Avance: <span className={isSelected ? "text-white" : "text-teal-700"}>${formatMoney(s.ahorroAcumulado || 0)}</span>
                       <span className={`px-1.5 py-0.5 rounded-full text-[9px] ${isSelected ? 'bg-teal-500/30 text-teal-100' : 'bg-teal-100 text-teal-800'}`}>
                         {progressPct}%
@@ -1002,16 +1003,16 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                       className="overflow-hidden"
                     >
                       <div className="mt-2 text-left" onClick={(e) => e.stopPropagation()}>
-                        <h5 className={`text-[9.5px] font-black uppercase tracking-wider mb-2 ${isSelected ? 'text-indigo-300' : 'text-slate-500'}`}>Histórico de Avances</h5>
+                        <h5 className={`text-[9.5px] font-black uppercase tracking-wider mb-2 ${isSelected ? 'text-indigo-200' : 'text-slate-600'}`}>Histórico de Avances</h5>
                         {(!s.historialAvances || s.historialAvances.length === 0) ? (
-                          <div className={`p-2 rounded-lg text-center text-[10px] ${isSelected ? 'bg-indigo-900/30 text-indigo-200/60' : 'bg-slate-50 text-slate-400'}`}>
+                          <div className={`p-2 rounded-lg text-center text-[10px] ${isSelected ? 'bg-indigo-900/30 text-indigo-100' : 'bg-slate-50 text-slate-600'}`}>
                             Sin aportes registrados aún.
                           </div>
                         ) : (
                           <div className="max-h-[100px] overflow-y-auto space-y-1.5 pr-1 no-scrollbar">
                             {[...s.historialAvances].reverse().map((h) => (
                               <div key={h.id} className={`flex justify-between items-center p-1.5 rounded-lg text-[10px] ${isSelected ? 'bg-indigo-800/40 text-indigo-100' : 'bg-slate-50 border border-slate-100 text-slate-700'}`}>
-                                <span className={isSelected ? 'text-indigo-300' : 'text-slate-400'}>
+                                <span className={isSelected ? 'text-indigo-200' : 'text-slate-600'}>
                                   {new Date(h.fecha).toLocaleDateString(selectedLanguage === 'ES' ? 'es-ES' : 'en-US', { day: '2-digit', month: 'short' })}
                                 </span>
                                 <span className="font-extrabold">+${formatMoney(h.monto)}</span>
@@ -1041,7 +1042,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                             onChange={(e) => onUpdateSueno({ ...s, nombre: e.target.value })}
                             className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none transition-colors shadow-inner ${isSelected ? 'bg-indigo-900/40 text-white placeholder:text-indigo-300 border-indigo-400/30 border' : 'bg-white text-slate-800 border border-slate-300 focus:border-indigo-400'}`}
                           />
-                          <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-200/70' : 'text-slate-450'}`}>Ej: Pagar mis Deudas, Comprar Computadora</p>
+                          <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-100' : 'text-slate-600'}`}>Ej: Pagar mis Deudas, Comprar Computadora</p>
                         </div>
                         <div className="grid grid-cols-2 gap-3 font-sans text-left">
                           <div className="space-y-1">
@@ -1053,7 +1054,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                               onValor={(n) => onUpdateSueno({ ...s, meta: Math.max(1, n) })}
                               className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none transition-colors shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${isSelected ? 'bg-indigo-900/40 text-white placeholder:text-indigo-300 border-indigo-400/30 border' : 'bg-white text-slate-800 border border-slate-300 focus:border-indigo-400'}`}
                             />
-                            <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-200/70' : 'text-slate-450'}`}>Monto total a acumular</p>
+                            <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-100' : 'text-slate-600'}`}>Monto total a acumular</p>
                           </div>
                           <div className="space-y-1">
                             <label className={`text-[10px] font-black uppercase tracking-wide ${isSelected ? 'text-indigo-200' : 'text-slate-500'}`}>Ahorro / Mes ($)</label>
@@ -1063,7 +1064,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                               onValor={(n) => onUpdateSueno({ ...s, ahorroManual: Math.max(1, n) })}
                               className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none transition-colors shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${isSelected ? 'bg-indigo-900/40 text-white placeholder:text-indigo-300 border-indigo-400/30 border' : 'bg-white text-slate-800 border border-slate-300 focus:border-indigo-400'}`}
                             />
-                            <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-200/70' : 'text-slate-450'}`}>Tu cuota mensual planificada</p>
+                            <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-100' : 'text-slate-600'}`}>Tu cuota mensual planificada</p>
                           </div>
                         </div>
                         {esChile && (
@@ -1346,7 +1347,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
 
             {/* Voting Feedback Buttons under users/{userId} persistence */}
             <div className="pt-2 border-t border-indigo-100 flex items-center justify-between gap-3 flex-wrap">
-              <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-400">
+              <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-600">
                 {isEs ? "¿Te fue útil esta meta?" : "Was this target helpful?"}
               </span>
               
@@ -1360,7 +1361,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   <button
                     type="button"
                     onClick={() => handleSuggestFeedback(recId, existingFeedback === 'util' ? 'noutil' : 'util')}
-                    className="text-[9px] underline text-slate-400 ml-1.5 hover:text-slate-600 font-extrabold"
+                    className="text-[9px] underline text-slate-600 ml-1.5 hover:text-slate-800 font-extrabold"
                   >
                     {isEs ? "(Cambiar)" : "(Change)"}
                   </button>
@@ -1807,7 +1808,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
               </div>
 
               <div className="space-y-2">
-                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Plan de Acción Recomendado:</span>
+                <span className="text-[10px] font-black uppercase text-slate-600 tracking-wider">Plan de Acción Recomendado:</span>
                 <ul className="space-y-1.5 font-sans">
                   {aiRecommendationMsg.bullets && aiRecommendationMsg.bullets.length > 0 ? (
                     aiRecommendationMsg.bullets.map((bullet, idx) => (

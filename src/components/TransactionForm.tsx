@@ -1,4 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { hoyLocal } from '../fechas';
+import { opcionFormaPago } from '../textos';
 import { InputMiles } from './InputMiles';
 import { errorMontoMovimiento } from '../validaciones';
 import { motion } from 'motion/react';
@@ -57,7 +59,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     if (initialTransaction?.fecha) {
       return initialTransaction.fecha.includes('T') ? initialTransaction.fecha.split('T')[0] : initialTransaction.fecha;
     }
-    return new Date().toISOString().substring(0, 10);
+    return hoyLocal();
   });
   
   const [popupCuotasTotal, setPopupCuotasTotal] = useState<number | undefined>(initialTransaction?.cuotasTotal);
@@ -181,9 +183,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
       playTone('success', isMuted);
       triggerDynamicIsland(
-        popupTipo === 'Ingreso' ? "¡Ingreso Añadido!" : "¡Gasto Registrado!", 
+        popupTipo === 'Ingreso' ? "¡Ingreso añadido!" : "¡Gasto registrado!", 
         `${popupTipo === 'Ingreso' ? '+' : '-'}$${num.toLocaleString('es-ES')}`, 
-        popupTipo === 'Ingreso'
+        true // éxito: icono de check también para gastos (QA ronda 2)
       );
       
       onSave(nueva);
@@ -192,7 +194,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       setPopupMonto('');
       setPopupDescripcion('');
       setPopupCategoria('');
-      setPopupFecha(new Date().toISOString().substring(0, 10));
+      setPopupFecha(hoyLocal());
       setPopupCuotasTotal(undefined);
     };
 
@@ -418,13 +420,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             {popupTipo === 'Ingreso' ? (
               ['Efectivo', ...COLOMBIAN_PRODUCTS].map((pm, idx) => (
                 <option key={`prod-${idx}`} value={pm}>
-                  {translateProduct(pm, selectedLanguage) || pm}
+                  {opcionFormaPago(translateProduct(pm, selectedLanguage) || pm)}
                 </option>
               ))
             ) : (
               getMergedPaymentMethods().map((pm, idx) => (
                 <option key={`pm-${idx}`} value={pm}>
-                  {pm}
+                  {opcionFormaPago(pm)}
                 </option>
               ))
             )}

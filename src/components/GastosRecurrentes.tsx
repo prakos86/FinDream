@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { hoyLocal } from '../fechas';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   Plus, Edit2, Trash2, Calendar, Bell, Clock, Check, Pause, Play, X, Info, Tag, CreditCard, ChevronRight, AlertCircle
@@ -207,7 +208,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
       notificacionActiva: form.notificacionActiva || false,
       avisoPrevio: form.avisoPrevio || false,
       ultimoRegistro: editando ? editando.ultimoRegistro : undefined,
-      fechaCreacion: editando ? editando.fechaCreacion : new Date().toISOString().split('T')[0]
+      fechaCreacion: editando ? editando.fechaCreacion : hoyLocal()
     };
 
     let updatedList: GastoRecurrente[];

@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { hoyLocal } from '../fechas';
 import { MarkdownSeguro } from './MarkdownSeguro';
 import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paperclip, Copy, Check, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
@@ -323,7 +324,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           tipo: p.tipo === 'Ingreso' ? 'Ingreso' : 'Gasto',
           monto: finalMonto,
           categoria: cat,
-          fecha: p.fecha || new Date().toISOString().split('T')[0],
+          fecha: p.fecha || hoyLocal(),
           descripcion: p.descripcion || (p.tipo === 'Ingreso' ? `Ingreso de ${cat}` : `Gasto en ${cat}`),
           formaPago: forma
         };
@@ -473,7 +474,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
     if (lastMsgWithVideo && lastMsgWithVideo.videoPendingTransacciones) {
       if (isAnswerConfirming()) {
         const corregirFecha = (fechaVal: string): string => {
-          if (!fechaVal) return new Date().toISOString().split('T')[0];
+          if (!fechaVal) return hoyLocal();
           const match = fechaVal.match(/^(\d{4})-(\d{2})-(\d{2})/);
           if (match) {
             const year = parseInt(match[1]);
@@ -483,7 +484,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             }
             return fechaVal;
           }
-          return new Date().toISOString().split('T')[0];
+          return hoyLocal();
         };
 
         const actions = lastMsgWithVideo.videoPendingTransacciones.map(t => ({
@@ -575,7 +576,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
       const context = {
         language: selectedLanguage,
         countryName: selectedCountry === 'CO' ? 'Colombia' : 'Chile',
-        fechaHoy: new Date().toISOString().split('T')[0], // YYYY-MM-DD
+        fechaHoy: hoyLocal(), // YYYY-MM-DD
         currencySymbol: selectedCountry === 'ES' ? '€' : '$',
         // Solo datos de perfil necesarios; nunca secretos (PIN/contraseña)
         profile: {
@@ -818,7 +819,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         if (action.type === 'addTransaction' && action.payload) {
           const p = action.payload;
           const numericMonto = normalizarMonto(p.monto, montoOpts) || 0;
-          const targetFecha = p.fecha || new Date().toISOString().split('T')[0];
+          const targetFecha = p.fecha || hoyLocal();
           const targetDesc = p.descripcion || 'Acción desde Prako AI';
           const targetCat = p.categoria || (p.tipo === 'Ingreso' ? 'Salario' : 'Otros');
 

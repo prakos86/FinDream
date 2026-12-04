@@ -48,7 +48,7 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-3.5">
         {/* Tarjeta de Superavit */}
         <div className="bg-white rounded-xl p-3 border-l-4 border-teal-500 shadow-xs">
-          <p className="text-[10px] font-bold text-slate-500 mb-0.5">
+          <p className="text-[10px] font-bold text-slate-600 mb-0.5">
             {selectedLanguage === 'ES' ? 'Ahorro potencial' : 'Monthly savings potential'}
           </p>
           <p className="text-lg font-black text-teal-600">
@@ -58,7 +58,7 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
 
         {/* Proyeccion */}
         <div className="bg-white rounded-xl p-3 border-l-4 border-indigo-500 shadow-xs">
-          <p className="text-[10px] font-bold text-slate-500 mb-0.5">
+          <p className="text-[10px] font-bold text-slate-600 mb-0.5">
             {selectedLanguage === 'ES' ? 'Fecha proyectada' : 'Projected date'}
           </p>
           <p className="text-sm font-black text-indigo-600">
@@ -66,7 +66,7 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
               ? (selectedLanguage === 'ES' ? 'Indefinida' : 'Undefined')
               : getFormattedMonth(fechaProyectada)}
           </p>
-          <p className="text-[9px] font-semibold text-slate-400 mt-0.5">
+          <p className="text-[9px] font-semibold text-slate-600 mt-0.5">
             {mesesFaltantes === 999
               ? (selectedLanguage === 'ES' ? 'Ahorro requerido' : 'Savings required')
               : (selectedLanguage === 'ES'
@@ -84,8 +84,8 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
       }`}>
         <p className="text-xs font-black mb-1 flex items-center gap-1.5">
           {estaEnBuenCamino
-            ? (selectedLanguage === 'ES' ? '✅ útil' : '✅ On track')
-            : (selectedLanguage === 'ES' ? '⚠️ No útil' : '⚠️ Needs adjustment')}
+            ? (selectedLanguage === 'ES' ? '✅ En buen camino' : '✅ On track')
+            : (selectedLanguage === 'ES' ? '⚠️ Necesita ajustes' : '⚠️ Needs adjustment')}
         </p>
         <p className="text-[10px] font-bold leading-relaxed opacity-95">
           {estaEnBuenCamino

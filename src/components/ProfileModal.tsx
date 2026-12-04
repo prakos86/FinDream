@@ -569,7 +569,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       <input
                         type="number"
                         id="new-product-total"
-                        placeholder="Ej: 5000000"
+                        placeholder={(selectedLanguage === 'ES' ? 'Ej: ' : 'E.g. ') + Number(5000000).toLocaleString('es-CO')}
                         className="w-full bg-white border border-slate-200 rounded-lg py-1.5 px-2 text-[11px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-teal-500"
                       />
                     </div>
@@ -580,7 +580,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       <input
                         type="number"
                         id="new-product-used"
-                        placeholder="Ej: 500000"
+                        placeholder={(selectedLanguage === 'ES' ? 'Ej: ' : 'E.g. ') + Number(500000).toLocaleString('es-CO')}
                         className="w-full bg-white border border-slate-200 rounded-lg py-1.5 px-2 text-[11px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-teal-500"
                       />
                     </div>

@@ -4,6 +4,8 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react'; 
+import { hoyLocal } from './fechas';
+import { InputMiles } from './components/InputMiles';
 import { auth, setCachedAccessToken } from './firebase';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
@@ -106,7 +108,7 @@ import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
-import { conCantidad, textoLimpiarMovimientos } from './textos';
+import { conCantidad, textoLimpiarMovimientos, opcionFormaPago } from './textos';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 /** Segundos que el globo "Prueba importar tu extracto" queda visible por sesión (QA B8). */
@@ -780,6 +782,18 @@ const ALL_TABS = [
   { id: "insights",      label: "tab_insights",      icon: "Sparkles",   tabKey: "insights" },
   { id: "ruta",          label: "MI_RUTA",           icon: "Navigation", tabKey: "ruta" },
 ];
+
+// Etiquetas compactas para la barra inferior: con 8 columnas, a 375–446 px cada una mide ~47–55 px y
+// «Suscripciones», «Portafolio» o «Asesor IA» se pegaban o se cortaban (QA ronda 2). El nombre completo
+// queda en title y aria-label.
+const ETIQUETA_TAB_CORTA: Record<string, { ES: string; EN: string }> = {
+  tab_suscripciones: { ES: 'Suscrip.', EN: 'Subs.' },
+  tab_portafolio: { ES: 'Portaf.', EN: 'Portf.' },
+  tab_insights: { ES: 'Asesor', EN: 'Advisor' },
+  tab_productos: { ES: 'Producto', EN: 'Product' },
+};
+const etiquetaTabCorta = (clave: string, completa: string, idioma: 'ES' | 'EN'): string =>
+  ETIQUETA_TAB_CORTA[clave]?.[idioma] ?? completa;
 
 export default function App() {
   // Customizable categories state loaded from localStorage with premium defaults
@@ -1578,7 +1592,7 @@ export default function App() {
   const [quickAddMonto, setQuickAddMonto] = useState('');
   const [quickAddDescripcion, setQuickAddDescripcion] = useState('');
   const [quickAddFormaPago, setQuickAddFormaPago] = useState('Efectivo');
-  const [quickAddFecha, setQuickAddFecha] = useState(() => new Date().toISOString().substring(0, 10));
+  const [quickAddFecha, setQuickAddFecha] = useState(() => hoyLocal());
 
   // Custom iOS Confirm Dialog State (completely bypassing blocked iframe popups)
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -3688,7 +3702,7 @@ export default function App() {
                     setQuickAddMonto('');
                     setQuickAddDescripcion('');
                     setQuickAddFormaPago('Efectivo');
-                    setQuickAddFecha(new Date().toISOString().substring(0, 10));
+                    setQuickAddFecha(hoyLocal());
                     setQuickAddOpen(true);
                   }}
                   className="bg-white rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] border border-gray-100 hover:border-[#00897B]/30 hover:shadow-xs flex flex-col justify-between min-h-[110px] cursor-pointer transition-all"
@@ -4865,7 +4879,7 @@ export default function App() {
                                 type="number"
                                 id="prod-tab-total-input"
                                 defaultValue={editingProducto?.montoTotal || ''}
-                                placeholder="Ej: 10000000"
+                                placeholder={(selectedLanguage === 'ES' ? 'Ej: ' : 'E.g. ') + Number(10000000).toLocaleString('es-CO')}
                                 className="w-full bg-white border border-slate-400 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition"
                               />
                             </div>
@@ -4877,7 +4891,7 @@ export default function App() {
                                 type="number"
                                 id="prod-tab-used-input"
                                 defaultValue={editingProducto?.montoUtilizado !== undefined ? editingProducto.montoUtilizado : ''}
-                                placeholder="Ej: 1000000"
+                                placeholder={(selectedLanguage === 'ES' ? 'Ej: ' : 'E.g. ') + Number(1000000).toLocaleString('es-CO')}
                                 className="w-full bg-white border border-slate-400 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition"
                               />
                             </div>
@@ -5429,7 +5443,7 @@ export default function App() {
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Valor' : 'Value'}</label>
-                  <input type="text" inputMode="numeric" value={nuevoPortafolio.valor} onChange={e => setNuevoPortafolio({...nuevoPortafolio, valor: e.target.value.replace(/[^0-9.]/g, '')})} placeholder="$ 0" className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
+                  <InputMiles valor={Number(nuevoPortafolio.valor) || 0} onValor={n => setNuevoPortafolio({...nuevoPortafolio, valor: n > 0 ? String(n) : ''})} placeholder="$ 0" aria-label={selectedLanguage === 'ES' ? 'Valor' : 'Value'} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Plataforma' : 'Platform'}</label>
@@ -5589,7 +5603,7 @@ export default function App() {
                     <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[9px] text-slate-400">{transacciones.length} movimientos registrados</p>
+                    <p className="text-[9px] text-slate-400">{selectedLanguage === 'ES' ? `${conCantidad(transacciones.length, 'movimiento registrado', 'movimientos registrados')}` : `${conCantidad(transacciones.length, 'transaction', 'transactions')} recorded`}</p>
                     <p className="text-[9px] font-bold text-teal-600">{progreso}%</p>
                   </div>
                 </div>
@@ -5625,7 +5639,7 @@ export default function App() {
                     <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[9px] text-slate-400">{gastosRecurrentes.filter(g => tipoRecurrente(g) === 'Gasto').length} gastos fijos configurados</p>
+                    <p className="text-[9px] text-slate-400">{selectedLanguage === 'ES' ? `${conCantidad(gastosRecurrentes.filter(g => tipoRecurrente(g) === 'Gasto').length, 'gasto fijo configurado', 'gastos fijos configurados')}` : `${conCantidad(gastosRecurrentes.filter(g => tipoRecurrente(g) === 'Gasto').length, 'fixed expense', 'fixed expenses')} set up`}</p>
                     <p className="text-[9px] font-bold text-indigo-600">{progreso}%</p>
                   </div>
                 </div>
@@ -5661,7 +5675,7 @@ export default function App() {
                     <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[9px] text-slate-400">{suenos.length} {selectedLanguage === 'ES' ? 'metas creadas' : 'goals created'}</p>
+                    <p className="text-[9px] text-slate-400">{selectedLanguage === 'ES' ? `${conCantidad(suenos.length, 'meta creada', 'metas creadas')}` : `${conCantidad(suenos.length, 'goal', 'goals')} created`}</p>
                     <p className="text-[9px] font-bold text-amber-600">{progreso}%</p>
                   </div>
                 </div>
@@ -5745,7 +5759,7 @@ export default function App() {
                   <div className="flex justify-between mt-1">
                     <p className="text-[9px] text-slate-400">
                       {suenosCumplidos > 0
-                        ? (selectedLanguage === 'ES' ? suenosCumplidos + ' meta(s) cumplida(s)' : suenosCumplidos + ' goal(s) achieved')
+                        ? (selectedLanguage === 'ES' ? conCantidad(suenosCumplidos, 'meta cumplida', 'metas cumplidas') : conCantidad(suenosCumplidos, 'goal', 'goals') + ' achieved')
                         : (selectedLanguage === 'ES' ? 'Cumple tu primera meta para desbloquear' : 'Complete your first goal to unlock')}
                     </p>
                     <p className="text-[9px] font-bold text-emerald-600">{progreso}%</p>
@@ -5766,7 +5780,7 @@ export default function App() {
                     : 'Start by importing your monthly expenses. The first step is knowing your current situation.')
                   : suenos.length === 0
                   ? (selectedLanguage === 'ES'
-                    ? 'Ya tienes ' + transacciones.length + ' movimientos registrados. Es momento de definir hacia dónde quieres ir.'
+                    ? 'Ya tienes ' + conCantidad(transacciones.length, 'movimiento registrado', 'movimientos registrados') + '. Es momento de definir hacia dónde quieres ir.'
                     : 'You have ' + transacciones.length + ' transactions recorded. Time to define where you want to go.')
                   : (selectedLanguage === 'ES'
                   ? 'Vas por buen camino. Sigue registrando y la IA te dará recomendaciones personalizadas.'
@@ -5860,6 +5874,7 @@ export default function App() {
             <button
               key={`btn-${tabId}`}
               id={`tab-btn-${tabId}`}
+              aria-label={t(tab.label as any)}
               onMouseDown={() => handleTabLongPress(tabId)}
               onTouchStart={() => handleTabLongPress(tabId)}
               onMouseUp={handleTabPressEnd}
@@ -5890,8 +5905,8 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[8.5px] min-[390px]:text-[9px] sm:text-[10px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0.5 text-center w-full whitespace-nowrap hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
-                {t(tab.label as any)}
+              <span title={t(tab.label as any)} className="text-[9px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0 text-center w-full whitespace-nowrap overflow-hidden hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+                {etiquetaTabCorta(tab.label, t(tab.label as any), selectedLanguage as 'ES' | 'EN')}
               </span>
               {isReorderMode && (
                 <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-teal-500 animate-ping" />
@@ -5913,6 +5928,7 @@ export default function App() {
             <button
               key={`btn-${tabId}`}
               id={`tab-btn-${tabId}`}
+              aria-label={t(tab.label as any)}
               onMouseDown={() => handleTabLongPress(tabId)}
               onTouchStart={() => handleTabLongPress(tabId)}
               onMouseUp={handleTabPressEnd}
@@ -5943,8 +5959,8 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[8.5px] min-[390px]:text-[9px] sm:text-[10px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0.5 text-center w-full whitespace-nowrap hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
-                {t(tab.label as any)}
+              <span title={t(tab.label as any)} className="text-[9px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0 text-center w-full whitespace-nowrap overflow-hidden hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+                {etiquetaTabCorta(tab.label, t(tab.label as any), selectedLanguage as 'ES' | 'EN')}
               </span>
               {isReorderMode && (
                 <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-teal-500 animate-ping" />
@@ -6582,7 +6598,7 @@ export default function App() {
                     categoria: quickAddCategory,
                     descripcion: quickAddDescripcion.trim() || `Gasto en ${quickAddCategory}`,
                     formaPago: quickAddFormaPago,
-                    fecha: quickAddFecha || new Date().toISOString().substring(0, 10)
+                    fecha: quickAddFecha || hoyLocal()
                   };
 
                   saveTransacciones([
@@ -6634,7 +6650,7 @@ export default function App() {
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white cursor-pointer"
                   >
                     {getMergedPaymentMethods().map(p => (
-                      <option key={p} value={p}>{p}</option>
+                      <option key={p} value={p}>{opcionFormaPago(p)}</option>
                     ))}
                   </select>
                 </div>
@@ -6711,7 +6727,7 @@ export default function App() {
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Valor' : 'Value'}</label>
-                  <input type="text" inputMode="numeric" value={editPortafolioValor} onChange={e => setEditPortafolioValor(e.target.value.replace(/[^0-9.]/g, ''))} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
+                  <InputMiles valor={Math.round(parseFloat(editPortafolioValor) || 0)} onValor={n => setEditPortafolioValor(n > 0 ? String(n) : '')} aria-label={selectedLanguage === 'ES' ? 'Valor' : 'Value'} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Plataforma / Banco' : 'Platform / Bank'}</label>
