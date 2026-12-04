@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Upload, Play, Volume2, VolumeX, RefreshCw, Sparkles, Compass, SkipForward, Mail, User, Phone, CheckCircle, Shield, Key, Fingerprint, ScanFace } from 'lucide-react';
 import { auth } from '../firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
+import { correoValido } from '../validacionesAuth';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile } from 'firebase/auth';
 import { loadOrCreateUserProfile } from '../userDoc';
 import { FinDreamLogo } from './FinDreamLogo';
@@ -265,18 +266,25 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
   };
 
   // Recuperacion de contraseña via Firebase (correo de restablecimiento)
+  // El mensaje va justo debajo del enlace (antes iba arriba y desplazaba el formulario; QA B1).
+  const [resetMsg, setResetMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const handlePasswordReset = async () => {
     const emailToUse = (regEmail || '').trim();
+    // Se valida el correo ANTES de llamar a Firebase (QA B1)
     if (!emailToUse) {
-      setStatusMsg({ type: 'error', text: 'Escribe tu correo electrónico para enviarte el enlace de recuperación.' });
+      setResetMsg({ type: 'error', text: 'Escribe tu correo electrónico para enviarte el enlace de recuperación.' });
+      return;
+    }
+    if (!correoValido(emailToUse)) {
+      setResetMsg({ type: 'error', text: 'Ese correo no parece válido. Revísalo (ej: nombre@gmail.com).' });
       return;
     }
     try {
       setIsVerifying(true);
       await sendPasswordResetEmail(auth, emailToUse);
-      setStatusMsg({ type: 'success', text: 'Si existe una cuenta con ese correo, te enviamos un enlace para restablecer tu contraseña.' });
+      setResetMsg({ type: 'success', text: 'Si existe una cuenta con ese correo, te enviamos un enlace para restablecer tu contraseña.' });
     } catch (err: any) {
-      setStatusMsg({ type: 'error', text: authErrorMessage(err) });
+      setResetMsg({ type: 'error', text: authErrorMessage(err) });
     } finally {
       setIsVerifying(false);
     }
@@ -747,7 +755,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                 onClick={() => { playClickSound(); setAuthMode('login'); setShowAuthModal(true); }}
                 className="font-black text-[#00796B] hover:underline cursor-pointer bg-transparent border-none p-0 inline text-xs"
               >
-                {selectedLanguage === 'ES' ? 'Iniciar Sesión (Log In)' : 'Log In'}
+                {selectedLanguage === 'ES' ? 'Iniciar sesión' : 'Log In'}
               </button>
             </span>
           </div>
@@ -903,6 +911,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               <input
                                 type="text"
                                 required
+                                aria-label={selectedLanguage === 'ES' ? 'Tu nombre de Google' : 'Your Google name'}
                                 placeholder={selectedLanguage === 'ES' ? 'Ej: Diana Prince' : 'e.g. Diana Prince'}
                                 value={customGoogleName}
                                 onChange={(e) => setCustomGoogleName(e.target.value)}
@@ -917,6 +926,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               <input
                                 type="email"
                                 required
+                                aria-label={selectedLanguage === 'ES' ? 'Correo de Google' : 'Google email'}
                                 placeholder="Ej: diana@gmail.com"
                                 value={customGoogleEmail}
                                 onChange={(e) => setCustomGoogleEmail(e.target.value)}
@@ -966,8 +976,8 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                       <form onSubmit={handleAuthSubmit} className="space-y-4">
                         <p className="text-[11px] font-bold text-slate-500 leading-relaxed">
                           {selectedLanguage === 'ES' 
-                            ? 'Crea tu cuenta de planificador FinDream hoy y comienza a realizar tus sueños con precisión financiera colombiana.'
-                            : 'Create your FinDream planner account today and start achieving your dreams with Colombian financial precision.'}
+                            ? 'Crea tu cuenta de FinDream hoy y empieza a cumplir tus sueños con tus finanzas de Colombia o Chile.'
+                            : 'Create your FinDream account today and start reaching your dreams with your finances in Colombia or Chile.'}
                         </p>
 
                         {/* Google Quick Button in subscription */}
@@ -1008,6 +1018,8 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               type="text"
                               required
                               disabled={isVerifying}
+                              aria-label={selectedLanguage === 'ES' ? 'Tu nombre completo' : 'Your full name'}
+                              autoComplete="name"
                               placeholder="Ej: Prakos"
                               value={regName}
                               onChange={(e) => setRegName(e.target.value)}
@@ -1024,7 +1036,9 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               type="email"
                               required
                               disabled={isVerifying}
-                              placeholder="Ej: prakos@gmail.com"
+                              aria-label={selectedLanguage === 'ES' ? 'Tu correo electrónico' : 'Your email'}
+                              autoComplete="email"
+                              placeholder={selectedLanguage === 'ES' ? 'Ej: tu-correo@gmail.com' : 'e.g. you@gmail.com'}
                               value={regEmail}
                               onChange={(e) => setRegEmail(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -1039,7 +1053,9 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             <input
                               type="tel"
                               disabled={isVerifying}
-                              placeholder="Ej: 310 1234567"
+                              aria-label={selectedLanguage === 'ES' ? 'Celular o teléfono (opcional)' : 'Phone (optional)'}
+                              autoComplete="tel"
+                              placeholder={selectedLanguage === 'ES' ? 'Ej: +57 310 123 4567 o +56 9 1234 5678' : 'e.g. +57 310 123 4567 or +56 9 1234 5678'}
                               value={regPhone}
                               onChange={(e) => setRegPhone(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -1057,6 +1073,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               minLength={6}
                               autoComplete="new-password"
                               disabled={isVerifying}
+                              aria-label={selectedLanguage === 'ES' ? 'Contraseña nueva' : 'New password'}
                               placeholder="Crea una contraseña (mín. 6 caracteres)"
                               value={regPassword}
                               onChange={(e) => setRegPassword(e.target.value)}
@@ -1140,9 +1157,11 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                   type="email"
                                   required
                                   disabled={isVerifying}
+                                  aria-label={selectedLanguage === 'ES' ? 'Tu correo electrónico' : 'Your email'}
+                                  autoComplete="email"
                                   placeholder="Ej: mi-correo@gmail.com"
                                   value={regEmail}
-                                  onChange={(e) => setRegEmail(e.target.value)}
+                                  onChange={(e) => { setRegEmail(e.target.value); setResetMsg(null); }}
                                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                                 />
                               </div>
@@ -1157,6 +1176,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                   required
                                   autoComplete="current-password"
                                   disabled={isVerifying}
+                                  aria-label={selectedLanguage === 'ES' ? 'Contraseña' : 'Password'}
                                   placeholder="Ingresa tu contraseña"
                                   value={regPassword}
                                   onChange={(e) => setRegPassword(e.target.value)}
@@ -1171,6 +1191,11 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               >
                                 ¿Olvidaste tu contraseña?
                               </button>
+                              {resetMsg && (
+                                <p role={resetMsg.type === 'error' ? 'alert' : 'status'} className={`mt-1 text-[10px] font-bold leading-snug ${resetMsg.type === 'error' ? 'text-rose-600' : 'text-teal-700'}`}>
+                                  {resetMsg.text}
+                                </p>
+                              )}
                             </div>
 
                             <div className="flex gap-2 pt-1">

@@ -108,6 +108,9 @@ import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
+/** Segundos que el globo "Prueba importar tu extracto" queda visible por sesión (QA B8). */
+const SEGUNDOS_GLOBO_IMPORTAR = 8;
+
 const TRANSLATIONS = {
   ES: {
     tab_resumen: "Balance",
@@ -888,6 +891,12 @@ export default function App() {
       return diasDesdeApertura < 3;
     } catch { return false; }
   });
+  // El globo se oculta solo tras unos segundos en cada sesión (QA B8: tapaba montos en todas las pantallas)
+  useEffect(() => {
+    if (!showPluHint) return;
+    const t = setTimeout(() => setShowPlusHint(false), SEGUNDOS_GLOBO_IMPORTAR * 1000);
+    return () => clearTimeout(t);
+  }, [showPluHint]);
   
   // Country & Language config state
   const [selectedCountry, setSelectedCountry] = useState<'CO' | 'CL'>(() => {
@@ -3652,7 +3661,7 @@ export default function App() {
               onClick={() => { handleTap(); setShowManageCategories(true); }}
               className="text-[10px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 rounded-lg py-1.5 transition-all shadow-sm cursor-pointer border border-indigo-700"
             >
-              {selectedLanguage === 'ES' ? '⚙️ Personalizar' : '⚙️ Customise'}
+              {selectedLanguage === 'ES' ? '⚙️ Personalizar' : '⚙️ Customize'}
             </button>
           </div>
 
@@ -4574,9 +4583,9 @@ export default function App() {
 
             {/* Minimal info brand footer */}
             <div className="text-center pt-2 text-[10px] text-gray-400 space-y-1">
-              <p>© FinDream iOS 17 Simulator Engine.</p>
+              <p>© FinDream</p>
               <p className="flex items-center justify-center gap-1">
-                Reconocimiento de Inteligencia por <span className="font-semibold text-[#00897B]">Google Gemini API Workspace</span>
+                {selectedLanguage === 'ES' ? 'Análisis con IA de' : 'AI analysis by'} <span className="font-semibold text-[#00897B]">Google Gemini</span>
               </p>
             </div>
           </>
@@ -4606,9 +4615,9 @@ export default function App() {
 
             {/* Minimal info brand footer */}
             <div className="text-center pt-2 text-[10px] text-gray-400 space-y-0.5 pb-10 mt-4">
-              <p>© FinDream Sueño 17 Live View.</p>
+              <p>© FinDream</p>
               <p className="flex items-center justify-center gap-1">
-                Visualización de proyección de metas y curva de cumplimiento
+                {selectedLanguage === 'ES' ? 'Proyección de metas y curva de cumplimiento' : 'Goal projection and progress curve'}
               </p>
             </div>
           </div>
@@ -5341,9 +5350,9 @@ export default function App() {
 
             {/* Minimal info brand footer */}
             <div className="text-center pt-2 text-[10px] text-gray-400 space-y-0.5 pb-10 mt-4">
-              <p>© FinDream Products Hub.</p>
+              <p>© FinDream</p>
               <p className="flex items-center justify-center gap-1">
-                Sincronización automatizada optimizada por <span className="font-semibold text-[#00897B]">Gemini Smart AI Engine</span>
+                {selectedLanguage === 'ES' ? 'Recomendaciones con IA de' : 'AI recommendations by'} <span className="font-semibold text-[#00897B]">Google Gemini</span>
               </p>
             </div>
           </div>
@@ -5387,8 +5396,8 @@ export default function App() {
                       <div className="text-right flex items-center gap-3">
                         <span className="text-sm font-black text-indigo-700">{formatCurrency(p.valor)}</span>
                         <div className="flex bg-slate-50 border border-slate-200 rounded-lg overflow-hidden relative z-20">
-                          <button onClick={() => { handleTap(); startEditingPortafolio(p); }} className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer border-r border-slate-200"><MoreHorizontal className="w-4 h-4" /></button>
-                          <button onClick={() => { handleTap(); handleDeletePortafolio(p.id); }} className="p-2 text-rose-400 hover:text-rose-600 hover:bg-slate-100 transition cursor-pointer"><Trash2 className="w-4 h-4" /></button>
+                          <button type="button" aria-label={selectedLanguage === 'ES' ? `Editar ${p.nombre}` : `Edit ${p.nombre}`} title={selectedLanguage === 'ES' ? 'Editar' : 'Edit'} onClick={() => { handleTap(); startEditingPortafolio(p); }} className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer border-r border-slate-200"><MoreHorizontal className="w-4 h-4" /></button>
+                          <button type="button" aria-label={selectedLanguage === 'ES' ? `Eliminar ${p.nombre}` : `Delete ${p.nombre}`} title={selectedLanguage === 'ES' ? 'Eliminar' : 'Delete'} onClick={() => { handleTap(); handleDeletePortafolio(p.id); }} className="p-2 text-rose-400 hover:text-rose-600 hover:bg-slate-100 transition cursor-pointer"><Trash2 className="w-4 h-4" /></button>
                         </div>
                       </div>
                     </motion.div>
@@ -5764,13 +5773,22 @@ export default function App() {
       {/* Hint animado en el boton '+' */}
       {showPluHint && activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') && (
         <div 
-          className="absolute left-1/2 -translate-x-1/2 z-50 pointer-events-none"
+          className="absolute left-1/2 -translate-x-1/2 z-50"
           style={{
             bottom: 'calc(4rem + 45px + env(safe-area-inset-bottom, 0px))'
           }}
         >
-          <div className="relative bg-[#312E81] text-white text-[11px] font-black px-4 py-2.5 rounded-2xl shadow-xl whitespace-nowrap animate-bounce border border-indigo-700">
+          <div role="status" className="relative bg-[#312E81] text-white text-[11px] font-black pl-4 pr-1.5 py-1.5 rounded-2xl shadow-xl whitespace-nowrap animate-bounce border border-indigo-700 flex items-center gap-1.5">
             {selectedLanguage === 'ES' ? '✨ ¡Prueba importar tu extracto bancario!' : '✨ Try importing your bank statement!'}
+            {/* Se puede cerrar (y se oculta solo) para no tapar montos (QA B8) */}
+            <button
+              type="button"
+              onClick={() => { setShowPlusHint(false); try { localStorage.setItem('findream_plus_hint_dismissed', 'true'); } catch {} }}
+              aria-label={selectedLanguage === 'ES' ? 'Cerrar sugerencia' : 'Dismiss tip'}
+              className="ml-1 w-6 h-6 rounded-full bg-white/15 hover:bg-white/30 flex items-center justify-center cursor-pointer"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
             <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-[#312E81] rotate-45 border-r border-b border-indigo-700" />
           </div>
         </div>
@@ -5857,7 +5875,8 @@ export default function App() {
               {tab.icon === "Repeat" && <Repeat className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              <span className="text-[8px] sm:text-[9.5px] font-black mt-1 uppercase tracking-tighter truncate max-w-full px-0.5 text-center w-full">
+              {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
+              <span title={t(tab.label as any)} className="text-[9px] sm:text-[10px] font-black mt-1 tracking-tight leading-tight max-w-full px-0.5 text-center w-full break-words hyphens-auto" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
                 {t(tab.label as any)}
               </span>
               {isReorderMode && (
@@ -5909,7 +5928,8 @@ export default function App() {
               {tab.icon === "Repeat" && <Repeat className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              <span className="text-[8px] sm:text-[9.5px] font-black mt-1 uppercase tracking-tighter truncate max-w-full px-0.5 text-center w-full">
+              {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
+              <span title={t(tab.label as any)} className="text-[9px] sm:text-[10px] font-black mt-1 tracking-tight leading-tight max-w-full px-0.5 text-center w-full break-words hyphens-auto" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
                 {t(tab.label as any)}
               </span>
               {isReorderMode && (
@@ -6772,7 +6792,10 @@ export default function App() {
             embebido
           />
         </CapaAvisos>
-        {renderAppContent()}
+        {/* Mientras el splash/login cubre la pantalla, la app de fondo no recibe foco ni la lee el lector de pantalla (QA M14) */}
+        <div className="contents" aria-hidden={showSplash || undefined} inert={showSplash || undefined}>
+          {renderAppContent()}
+        </div>
       </div>
 
       {/* --- PREMIUM CUSTOM iOS CONFIRMATION DIALOG (Guarantees iframe safety!) --- */}

@@ -130,6 +130,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   selectedCountry,
   detenerSincronizacion = () => {}
 }) => {
+  const [confirmandoSalida, setConfirmandoSalida] = React.useState(false);
+  const [productoPorBorrar, setProductoPorBorrar] = React.useState<string | null>(null);
   const activeBanks = getBanks(selectedCountry);
   const activeProducts = getCreditProducts(selectedCountry);
   const activeFranchises = getFranchises(selectedCountry);
@@ -207,10 +209,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <input
                     type="email"
                     value={userProfile.correo}
-                    onChange={(e) => saveUserProfileData({ ...userProfile, correo: e.target.value })}
-                    className="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    placeholder="Ej: Prakos@gmail.com"
+                    readOnly
+                    aria-readonly="true"
+                    aria-describedby="perfil-correo-ayuda"
+                    className="w-full bg-slate-100 border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-600 cursor-not-allowed focus:outline-none"
                   />
+                  {/* Es el correo de inicio de sesión: editarlo aquí lo descuadraba del login (QA B12) */}
+                  <p id="perfil-correo-ayuda" className="text-[9px] text-slate-500 mt-1">
+                    {selectedLanguage === 'ES' ? 'Es el correo con el que inicias sesión; no se puede cambiar aquí.' : 'This is your sign-in email; it cannot be changed here.'}
+                  </p>
                 </div>
 
                 {/* Phone */}
@@ -636,9 +643,20 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                               )}
                             </div>
                           </div>
+                          {productoPorBorrar === prod.id ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setProductoPorBorrar(null)}
+                              className="px-1.5 py-1 text-[9px] font-black uppercase text-slate-600 bg-white border border-slate-200 rounded-lg cursor-pointer"
+                            >
+                              {selectedLanguage === 'ES' ? 'No' : 'No'}
+                            </button>
                           <button
                             type="button"
+                            aria-label={selectedLanguage === 'ES' ? `Confirmar eliminar ${prod.banco}` : `Confirm delete ${prod.banco}`}
                             onClick={() => {
+                              setProductoPorBorrar(null);
                               const filtered = (userProfile.productos || []).filter(p => p.id !== prod.id);
                               saveUserProfileData({ ...userProfile, productos: filtered });
                               playTone('delete', isMuted);
@@ -648,11 +666,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                                 false
                               );
                             }}
+                            className="px-1.5 py-1 text-[9px] font-black uppercase text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition cursor-pointer"
+                          >
+                            {selectedLanguage === 'ES' ? 'Sí, eliminar' : 'Yes, delete'}
+                          </button>
+                          </div>
+                          ) : (
+                          <button
+                            type="button"
+                            onClick={() => setProductoPorBorrar(prod.id)}
                             className="p-1 px-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition cursor-pointer"
-                            title={selectedLanguage === 'ES' ? "Eliminar Portafolio" : "Delete Portfolio"}
+                            title={selectedLanguage === 'ES' ? "Eliminar producto" : "Delete product"}
+                            aria-label={selectedLanguage === 'ES' ? `Eliminar ${prod.banco}` : `Delete ${prod.banco}`}
                           >
                             <Trash className="w-3.5 h-3.5" />
                           </button>
+                          )}
                         </div>
 
                         {/* Mini bar showing limit vs debt inside the modal */}
@@ -707,12 +736,24 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <span>{selectedLanguage === 'ES' ? 'Listo, Finalizar' : 'Ready, Finish'}</span>
               </button>
 
+              {/* Confirmación propia (antes window.confirm nativo; QA B13) */}
+              {confirmandoSalida ? (
+              <div role="alertdialog" aria-label={selectedLanguage === 'ES' ? 'Confirmar cierre de sesión' : 'Confirm sign out'} className="rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2">
+                <p className="text-[11px] font-bold text-rose-800 text-center">
+                  {selectedLanguage === 'ES' ? '¿Seguro que quieres cerrar sesión?' : 'Are you sure you want to sign out?'}
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setConfirmandoSalida(false)}
+                    className="flex-1 py-2 bg-white text-slate-700 text-[10px] font-black uppercase tracking-wider rounded-lg border border-slate-200 cursor-pointer"
+                  >
+                    {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
+                  </button>
               <button
                 type="button"
                 onClick={async () => {
-                  const conf = window.confirm(selectedLanguage === 'ES' ? '¿Estás seguro de que deseas cerrar sesión?' : 'Are you sure you want to sign out?');
-                  if (!conf) return;
-                  
+                  setConfirmandoSalida(false);
                   // Sign out from firebase
                   try {
                     const { auth } = await import('../firebase');
@@ -732,11 +773,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     false
                   );
                 }}
+                className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black uppercase tracking-wider rounded-lg cursor-pointer"
+              >
+                {selectedLanguage === 'ES' ? 'Sí, cerrar sesión' : 'Yes, sign out'}
+              </button>
+                </div>
+              </div>
+              ) : (
+              <button
+                type="button"
+                onClick={() => setConfirmandoSalida(true)}
                 className="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-black uppercase tracking-wider rounded-xl active:scale-98 transition cursor-pointer flex items-center justify-center gap-1.5 border border-rose-100 shadow-xs"
               >
-                <LogOut className="w-3.5 h-3.5 text-rose-600 animate-pulse" />
-                <span>{selectedLanguage === 'ES' ? 'Cerrar Sesión' : 'Sign Out'}</span>
+                <LogOut className="w-3.5 h-3.5 text-rose-600" />
+                <span>{selectedLanguage === 'ES' ? 'Cerrar sesión' : 'Sign Out'}</span>
               </button>
+              )}
             </div>
           </div>
         </motion.div>
