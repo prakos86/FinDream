@@ -36,7 +36,7 @@ describe('componentes nuevos (render)', () => {
   it('meta en UF: apagado solo muestra el interruptor; encendido convierte a CLP', () => {
     const uf = { valor: 40000, fecha: '2026-12-01', esRespaldo: false };
     const off = renderToStaticMarkup(h(MetaEnUF, { valorUF: uf, metaUF: null, onChange: () => {} }));
-    expect(off).toContain('Definir la meta en UF');
+    expect(off).toContain('Definir el costo en UF');
     expect(off).not.toContain('CLP');
     const on = renderToStaticMarkup(h(MetaEnUF, { valorUF: uf, metaUF: 500, onChange: () => {} }));
     expect(on).toContain('20.000.000');

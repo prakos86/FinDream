@@ -116,6 +116,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   // Chile: meta en UF (null = la meta se escribe en pesos)
   const [newDreamMetaUF, setNewDreamMetaUF] = useState<number | null>(null);
   const esChile = selectedCountry === 'CL';
+  // Ejemplos de sueño por país e idioma, sin «Deudas» (revisión UX de PRs, M6)
+  const ejemploSuenoCorto = esp
+    ? (esChile ? 'Ej. Viaje a Puerto Varas, Mi primer auto, Magíster' : 'Ej. Viaje a Cartagena, Mi primer carro, Maestría')
+    : (esChile ? "E.g. Trip to Puerto Varas, My first car, Master's degree" : "E.g. Trip to Cartagena, My first car, Master's degree");
+  const ejemploSuenoLargo = esp
+    ? (esChile ? 'Por ejemplo: Viaje a Puerto Varas, mi primer auto o un magíster.' : 'Por ejemplo: Viaje a Cartagena, mi primer carro o una maestría.')
+    : (esChile ? "For example: a trip to Puerto Varas, my first car, or a master's degree." : "For example: a trip to Cartagena, my first car, or a master's degree.");
   const metaUFNueva = esChile && newDreamMetaUF !== null ? newDreamMetaUF : undefined;
 
   // AI recommendations state
@@ -412,7 +419,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
               <input
                 type="text"
                 required
-                placeholder={esp ? 'Ej. Viaje a Cartagena, Mi primer carro, Maestría' : 'E.g. Trip to Cartagena, My first car, Master\'s degree'}
+                placeholder={ejemploSuenoCorto}
                 value={newDreamName}
                 onChange={(e) => setNewDreamName(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-400 rounded-xl p-3 text-xs font-bold text-slate-950 focus:outline-[#008B81] focus:ring-1 focus:ring-[#008B81] placeholder:text-slate-500 transition-all"
@@ -423,14 +430,14 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
               {/* Meta input */}
               <div className="space-y-1.5 text-left">
                 <div className="flex items-center h-5">
-                  <label className="text-[10.5px] font-black text-slate-800 uppercase tracking-wide block">{esp ? 'Meta Total ($)' : 'Total goal ($)'}</label>
+                  <label className="text-[10.5px] font-black text-slate-800 uppercase tracking-wide block">{esp ? 'Cuánto cuesta ($)' : 'What it costs ($)'}</label>
                 </div>
                 <input
                   type="text"
                   inputMode="numeric"
                   required
                   placeholder={esp ? "Total a juntar" : "Total to save"}
-                  aria-label={esp ? 'Meta total' : 'Total goal'}
+                  aria-label={esp ? 'Cuánto cuesta' : 'What it costs'}
                   value={formatearMilesEntrada(newDreamMeta)}
                   readOnly={metaUFNueva !== undefined}
                   onChange={(e) => setNewDreamMeta(leerMontoEntero(e.target.value))}
@@ -577,7 +584,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
               /* Sufficient Info Pathway (Camino 1) */
               <>
                 <div className="text-[11px] leading-relaxed text-slate-800 bg-white border border-teal-50 rounded-xl p-3 shadow-xs font-semibold">
-                  💡 <strong className="text-slate-800">{esp ? 'Propuesta IA:' : 'AI proposal:'}</strong> {esp ? 'Meta de' : 'Goal of'} <strong className="text-slate-950">${formatMoney(aiRecommendationMsg.recommendedMeta)}</strong> {esp ? 'con ahorro mensual de' : 'with monthly savings of'} <strong className="text-indigo-900">${formatMoney(aiRecommendationMsg.recommendedMonthlyAhorro)}</strong>.
+                  💡 <strong className="text-slate-800">{esp ? 'Propuesta IA:' : 'AI proposal:'}</strong> {esp ? 'Un sueño de' : 'A dream of'} <strong className="text-slate-950">${formatMoney(aiRecommendationMsg.recommendedMeta)}</strong> {esp ? 'con ahorro mensual de' : 'with monthly savings of'} <strong className="text-indigo-900">${formatMoney(aiRecommendationMsg.recommendedMonthlyAhorro)}</strong>.
                   {getMonthsOfHistory() >= 3 ? (
                     <div className="mt-1.5 pl-2 border-l-2 border-teal-500 text-[10px] text-[#00796B] font-bold bg-teal-50/55 py-1 px-1.5 rounded-r">
                       {esp ? `ℹ️ Esta recomendación ha sido calculada de forma personalizada con base en el historial acumulado de tus movimientos reales (${getMonthsOfHistory()} meses).` : `ℹ️ This recommendation is personalized from the history of your real transactions (${getMonthsOfHistory()} months).`}
@@ -899,7 +906,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   </div>
                   <div className="flex items-center gap-1.5 text-xs font-black">
                     <span className={isSelected ? "text-teal-300" : "text-indigo-700"}>
-                      {esp ? 'Meta' : 'Goal'}: {esChile && s.metaUF ? `${formatearUF(s.metaUF)} ≈ ` : ''}${formatMoney(s.meta)}
+                      {esp ? 'Cuesta' : 'Costs'}: {esChile && s.metaUF ? `${formatearUF(s.metaUF)} ≈ ` : ''}${formatMoney(s.meta)}
                     </span>
                     {isSelected && <Check className="w-3.5 h-3.5 text-teal-400 stroke-[3.5px] mr-1" />}
                     
@@ -1042,15 +1049,15 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                             onChange={(e) => onUpdateSueno({ ...s, nombre: e.target.value })}
                             className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none transition-colors shadow-inner ${isSelected ? 'bg-indigo-900/40 text-white placeholder:text-indigo-300 border-indigo-400/30 border' : 'bg-white text-slate-800 border border-slate-300 focus:border-indigo-400'}`}
                           />
-                          <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-100' : 'text-slate-600'}`}>{esp ? 'Ej: Pagar mis Deudas, Comprar Computadora' : 'e.g. Pay off my debts, Buy a computer'}</p>
+                          <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-100' : 'text-slate-600'}`}>{ejemploSuenoLargo}</p>
                         </div>
                         <div className="grid grid-cols-2 gap-3 font-sans text-left">
                           <div className="space-y-1">
-                            <label className={`text-[10px] font-black uppercase tracking-wide ${isSelected ? 'text-indigo-200' : 'text-slate-500'}`}>{esp ? 'Meta Total ($)' : 'Total goal ($)'}</label>
+                            <label className={`text-[10px] font-black uppercase tracking-wide ${isSelected ? 'text-indigo-200' : 'text-slate-500'}`}>{esp ? 'Cuánto cuesta ($)' : 'What it costs ($)'}</label>
                             <input
                               type="text"
                               inputMode="numeric"
-                              aria-label={esp ? 'Meta total' : 'Total goal'}
+                              aria-label={esp ? 'Cuánto cuesta' : 'What it costs'}
                               value={formatearMilesEntrada(s.meta)}
                               readOnly={esChile && s.metaUF !== undefined}
                               onValor={(n) => onUpdateSueno({ ...s, meta: Math.max(1, n) })}
@@ -1121,7 +1128,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
             </div>
             <div>
               <h3 className="text-[14px] font-black text-slate-900 group-hover:text-[#008B81] transition-colors">{esp ? 'Crear Nuevo Sueño' : 'Create new dream'}</h3>
-              <span className="text-[10px] font-bold text-slate-600 block mt-0.5">{esp ? 'Establecer meta orientada' : 'Set a focused goal'}</span>
+              <span className="text-[10px] font-bold text-slate-600 block mt-0.5">{esp ? 'Define un sueño concreto' : 'Set a concrete dream'}</span>
             </div>
           </div>
           <div
@@ -1148,23 +1155,23 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                 <input
                   type="text"
                   required
-                  placeholder={esp ? 'Ej. Viaje a Cartagena, Mi primer carro, Maestría' : 'E.g. Trip to Cartagena, My first car, Master\'s degree'}
+                  placeholder={ejemploSuenoCorto}
                   value={newDreamName}
                   onChange={(e) => setNewDreamName(e.target.value)}
                   className="w-full bg-slate-50 rounded-xl border-2 border-slate-200 p-3 text-sm font-bold text-slate-950 focus:outline-none focus:border-[#008B81] focus:ring-2 focus:ring-[#008B81]/20 placeholder:text-slate-400 font-sans shadow-inner transition-all"
                 />
-                <p className="text-[9.5px] text-slate-500 font-medium px-1">{esp ? 'Indica qué objetivo deseas financiar (p. ej. "Deudas" es muy recomendado como primera meta).' : 'Tell us what you want to fund (e.g. "Debts" is a great first goal).'}</p>
+                <p className="text-[9.5px] text-slate-500 font-medium px-1">{ejemploSuenoLargo}</p>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-left font-sans">
                 <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-950 block">{esp ? '🎯 Meta de Ahorro ($)' : '🎯 Savings goal ($)'}</label>
+                  <label className="text-xs font-black text-slate-950 block">{esp ? '🎯 Cuánto cuesta ($)' : '🎯 What it costs ($)'}</label>
                   <input
                     type="text"
                     inputMode="numeric"
                     required
                     placeholder={esp ? 'Total a juntar' : 'Total to save'}
-                    aria-label={esp ? 'Meta de ahorro' : 'Savings goal'}
+                    aria-label={esp ? 'Cuánto cuesta' : 'What it costs'}
                     value={formatearMilesEntrada(newDreamMeta)}
                     readOnly={metaUFNueva !== undefined}
                     onChange={(e) => setNewDreamMeta(leerMontoEntero(e.target.value))}
@@ -1278,7 +1285,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     <Sparkles className="w-4 h-4" />
                   </div>
                   <span className="text-[12px] font-black text-slate-800 uppercase tracking-widest">
-                    {isEs ? "Meta de Ahorro Inteligente" : "Smart Savings advice"}
+                    {isEs ? "Ahorro inteligente para tu sueño" : "Smart savings for your dream"}
                   </span>
                 </div>
                 <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border self-start ${badgeStyle}`}>
@@ -1291,10 +1298,10 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
         }
 
         if (intel.historicalMonthsCount === 0) {
-          badgeText = isEs ? "Sigue registrando para metas personalizadas" : "Record more for personalized goals";
+          badgeText = isEs ? "Sigue registrando para consejos personalizados" : "Record more for personalized tips";
           badgeStyle = "bg-amber-50 text-amber-800 border-amber-200/50";
           descText = isEs 
-            ? "Aún no posees transacciones suficientes registradas en el mes actual. Registra tus ingresos y gastos para que Prako IA calcule tu superávit mensual real." 
+            ? "Aún no posees transacciones suficientes registradas en el mes actual. Registra tus ingresos y gastos para que Prako calcule tu superávit mensual real." 
             : "You don't have enough transactions registered yet. Record your income and expenses to unlock real-time monthly surplus calculations.";
         } else if (intel.historicalMonthsCount >= 1 && intel.historicalMonthsCount <= 2) {
           badgeText = isEs ? "⚡ Estimación Preliminar" : "⚡ Preliminary Estimate";
@@ -1324,7 +1331,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <span className="text-[12px] font-black text-slate-800 uppercase tracking-widest">
-                  {isEs ? "Meta de Ahorro Inteligente" : "Smart Savings advice"}
+                  {isEs ? "Ahorro inteligente para tu sueño" : "Smart savings for your dream"}
                 </span>
               </div>
               <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full border self-start ${badgeStyle}`}>
@@ -1344,8 +1351,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   <p data-testid="comparacion-plan" className="text-[11px] text-slate-600 leading-relaxed font-semibold bg-white/70 border border-indigo-100 rounded-xl px-3 py-2">
                     {mesesPlan === null
                       ? (isEs
-                          ? `Tu plan actual es de $0/mes, así que no alcanza la meta. Con la cuota sugerida la logras en ${monthsToAchieve} meses.`
-                          : `Your current plan is $0/mo, so it never reaches the goal. With the suggested amount you get there in ${monthsToAchieve} months.`)
+                          ? `Tu plan actual es de $0/mes, así que no llegas a tu sueño. Con la cuota sugerida la logras en ${monthsToAchieve} meses.`
+                          : `Your current plan is $0/mo, so you never reach your dream. With the suggested amount you get there in ${monthsToAchieve} months.`)
                       : (isEs
                           ? `Con tu plan actual de $${Math.round(planActual).toLocaleString('es-CO')}/mes la logras en ${mesesPlan} ${mesesPlan === 1 ? 'mes' : 'meses'}; con la cuota sugerida, en ${monthsToAchieve}.`
                           : `With your current plan of $${Math.round(planActual).toLocaleString('es-CO')}/mo you get there in ${mesesPlan} ${mesesPlan === 1 ? 'month' : 'months'}; with the suggested amount, in ${monthsToAchieve}.`)}
@@ -1371,7 +1378,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
             {/* Voting Feedback Buttons under users/{userId} persistence */}
             <div className="pt-2 border-t border-indigo-100 flex items-center justify-between gap-3 flex-wrap">
               <span className="text-[10px] uppercase tracking-wider font-extrabold text-slate-600">
-                {isEs ? "¿Te fue útil esta meta?" : "Was this target helpful?"}
+                {isEs ? "¿Te fue útil esta sugerencia?" : "Was this suggestion helpful?"}
               </span>
               
               {existingFeedback ? (
@@ -1815,7 +1822,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
             /* Sufficient Info Pathway (Camino 1) */
             <>
               <div className="text-[11px] leading-relaxed text-slate-700 bg-white border border-teal-50 rounded-xl p-3 shadow-xs">
-                💡 <strong className="text-slate-800">{esp ? 'Propuesta IA:' : 'AI proposal:'}</strong> {esp ? 'Meta de' : 'Goal of'} <strong className="text-slate-950">${formatMoney(aiRecommendationMsg.recommendedMeta)}</strong> {esp ? 'con ahorro mensual de' : 'with monthly savings of'} <strong className="text-indigo-900">${formatMoney(aiRecommendationMsg.recommendedMonthlyAhorro)}</strong>.
+                💡 <strong className="text-slate-800">{esp ? 'Propuesta IA:' : 'AI proposal:'}</strong> {esp ? 'Un sueño de' : 'A dream of'} <strong className="text-slate-950">${formatMoney(aiRecommendationMsg.recommendedMeta)}</strong> {esp ? 'con ahorro mensual de' : 'with monthly savings of'} <strong className="text-indigo-900">${formatMoney(aiRecommendationMsg.recommendedMonthlyAhorro)}</strong>.
                 {getMonthsOfHistory() >= 3 ? (
                   <div className="mt-1.5 pl-2 border-l-2 border-teal-500 text-[10px] text-[#00796B] font-bold bg-teal-50/50 py-1 px-1.5 rounded-r">
                     ℹ️ Recomendación calculada con base en los últimos {getMonthsOfHistory()} meses de tu historial financiero.

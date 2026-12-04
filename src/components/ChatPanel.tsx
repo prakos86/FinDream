@@ -1116,7 +1116,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
               <Bot className="w-4 h-4 text-teal-800" />
             </div>
             <div className="flex flex-col">
-              <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-widest leading-none">Prako IA</h4>
+              <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-widest leading-none">Prako</h4>
               <span className="text-[9px] text-teal-600 font-bold">FinDream Expert</span>
             </div>
           </div>
@@ -1207,7 +1207,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             <button
               key={idx}
               onClick={() => handleSendChatMessage(sugg.query)}
-              className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[10px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98 text-left leading-snug min-h-[40px]"
+              className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[10px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98 text-left leading-snug min-h-[40px] whitespace-normal break-words"
             >
               💡 {sugg.label}
             </button>

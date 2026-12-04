@@ -44,7 +44,7 @@ export const MetaEnUF: React.FC<MetaEnUFProps> = ({ valorUF, metaUF, metaCLPActu
           onChange={e => alternar(e.target.checked)}
           className="accent-teal-600"
         />
-        {es ? '🇨🇱 Definir la meta en UF' : '🇨🇱 Set the goal in UF'}
+        {es ? '🇨🇱 Definir el costo en UF' : '🇨🇱 Set the cost in UF'}
       </label>
       {activo && (
         <div className="space-y-1">
@@ -55,7 +55,7 @@ export const MetaEnUF: React.FC<MetaEnUFProps> = ({ valorUF, metaUF, metaCLPActu
               min={0.01}
               step="0.01"
               inputMode="decimal"
-              aria-label={es ? 'Meta en UF' : 'Goal in UF'}
+              aria-label={es ? 'Costo en UF' : 'Cost in UF'}
               value={metaUF || ''}
               onChange={e => {
                 const uf = Math.max(0, Number(e.target.value));

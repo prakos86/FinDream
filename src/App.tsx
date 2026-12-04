@@ -125,7 +125,7 @@ const SEGUNDOS_GLOBO_IMPORTAR = 8;
 const TRANSLATIONS = {
   ES: {
     tab_resumen: "Balance",
-    tab_sueno: "Sueño",
+    tab_sueno: "Sueños",
     tab_insights: "Prako",
     ingresar_movimiento: "Ingresar a Finanzas",
     mi_cuenta: "Mi Cuenta",
@@ -140,7 +140,7 @@ const TRANSLATIONS = {
     optimizar_sueno: "Prako de FinDream AI",
     consejo_gasto: "Tu mayor gasto registrado es en",
     consejo_ahorro: "Consejo de Ahorro",
-    consejo_ahorro_desc: "Al optimizar un 15% en {cat}, sumarás {amount} adicionales al mes directamente a tu meta del sueño, ¡adelantando tu fecha de cumplimiento!",
+    consejo_ahorro_desc: "Al optimizar un 15% en {cat}, sumarás {amount} adicionales al mes directamente a tu sueño, ¡adelantando tu fecha de cumplimiento!",
     nuevo_movimiento: "Nuevo Movimiento",
     dictar_por_voz: "Dictar por Voz (IA)",
     registro_manual: "Registro Manual",
@@ -182,14 +182,14 @@ const TRANSLATIONS = {
     // Chatbot Translations:
     ai_insights_title: "Prako de FinDream AI",
     ai_insights_subtitle: "Asesor financiero inteligente potenciado por Gemini",
-    chat_placeholder: "Pregúntame sobre tus metas, gastos o consejos...",
+    chat_placeholder: "Pregúntame sobre tus sueños, gastos o consejos...",
     chat_send: "Enviar",
     chat_suggested: "Preguntas Sugeridas:",
-    chat_suggest_1: "Analiza mi situación financiera actual",
-    chat_suggest_2: "¿Cómo puedo lograr mi sueño más rápido?",
-    chat_suggest_3: "Consejos para ahorrar o reducir deudas",
-    chat_suggest_4: "Reconocer bancos de mi país para ahorrar",
-    chat_initial_greeting: "¡Hola! Soy **Prako**, tu asesor financiero personal de FinDream. Puedo analizar tus deudas, ingresos y tu meta de ahorro. ¿En qué puedo ayudarte hoy?",
+    chat_suggest_1: "Revisa mis finanzas",
+    chat_suggest_2: "Lograr mi sueño antes",
+    chat_suggest_3: "Formas de ahorrar",
+    chat_suggest_4: "Bancos de mi país",
+    chat_initial_greeting: "¡Hola! Soy **Prako**, tu asesor financiero personal de FinDream. Puedo analizar tus gastos, tus ingresos y tus sueños. ¿En qué puedo ayudarte hoy?",
     tab_productos: "Tarjetas y cuentas",
     tab_portafolio: "Activos e inversiones",
     tab_suscripciones: "Suscripciones",
@@ -204,7 +204,7 @@ const TRANSLATIONS = {
   },
   EN: {
     tab_resumen: "Balance",
-    tab_sueno: "Dream",
+    tab_sueno: "Dreams",
     tab_insights: "Prako",
     ingresar_movimiento: "Enter Finances",
     mi_cuenta: "My Account",
@@ -219,7 +219,7 @@ const TRANSLATIONS = {
     optimizar_sueno: "Prako from FinDream AI",
     consejo_gasto: "Your largest recorded expense is in",
     consejo_ahorro: "Save Advice",
-    consejo_ahorro_desc: "By optimizing 15% in {cat}, you will add an additional {amount} per month directly to your dream goal, advancing your target date!",
+    consejo_ahorro_desc: "By optimizing 15% in {cat}, you will add an additional {amount} per month directly to your dream, advancing your target date!",
     nuevo_movimiento: "New Transaction",
     dictar_por_voz: "Voice Dictation (AI)",
     registro_manual: "Manual Entry",
@@ -261,14 +261,14 @@ const TRANSLATIONS = {
     // Chatbot Translations:
     ai_insights_title: "Prako from FinDream AI",
     ai_insights_subtitle: "Intelligent financial assistant powered by Gemini",
-    chat_placeholder: "Ask me about your goals, expenses or tips...",
+    chat_placeholder: "Ask me about your dreams, expenses or tips...",
     chat_send: "Send",
     chat_suggested: "Suggested Questions:",
-    chat_suggest_1: "Analyze my current financial situation",
-    chat_suggest_2: "How can I achieve my dream faster?",
-    chat_suggest_3: "Tips to save or reduce debts",
-    chat_suggest_4: "Recommend savings products for my country",
-    chat_initial_greeting: "Hello! I am **Prako**, your personal financial assistant from FinDream. I can analyze your debts, income, and your savings goal. How can I assist you today?",
+    chat_suggest_1: "Review my finances",
+    chat_suggest_2: "Reach my dream sooner",
+    chat_suggest_3: "Ways to save",
+    chat_suggest_4: "Banks in my country",
+    chat_initial_greeting: "Hello! I am **Prako**, your personal financial assistant from FinDream. I can analyze your expenses, your income and your dreams. How can I assist you today?",
     tab_productos: "Cards & accounts",
     tab_portafolio: "Assets & investments",
     tab_suscripciones: "Subscriptions",
@@ -1367,7 +1367,7 @@ export default function App() {
   useEffect(() => {
     const actDream = suenos.find(s => s.id === activeSuenoId);
     const dreamName = actDream ? actDream.nombre : (selectedLanguage === 'ES' ? 'tu sueño' : 'your dream');
-    const dreamMeta = actDream ? formatCurrency(actDream.meta) : (selectedLanguage === 'ES' ? 'tu meta' : 'your goal');
+    const dreamMeta = actDream ? formatCurrency(actDream.meta) : (selectedLanguage === 'ES' ? 'tu sueño' : 'your dream');
     
     const rawGreeting = t('chat_initial_greeting');
     const greeting = rawGreeting
@@ -4669,7 +4669,7 @@ export default function App() {
             <div className="text-center pt-2 text-[10px] text-gray-400 space-y-0.5 pb-10 mt-4">
               <p>© FinDream</p>
               <p className="flex items-center justify-center gap-1">
-                {selectedLanguage === 'ES' ? 'Proyección de metas y curva de cumplimiento' : 'Goal projection and progress curve'}
+                {selectedLanguage === 'ES' ? 'Proyección de tus sueños y curva de cumplimiento' : 'Dream projection and progress curve'}
               </p>
             </div>
           </div>
@@ -5505,7 +5505,7 @@ export default function App() {
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" /> Prako IA
+                <Sparkles className="w-3.5 h-3.5" /> Prako
               </button>
               <button
                 onClick={() => { handleTap(); setActiveInsightSubTab('insights'); }}
@@ -5515,7 +5515,7 @@ export default function App() {
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                {selectedLanguage === 'ES' ? '💡 Consejos IA' : '💡 AI Tips'}
+                {selectedLanguage === 'ES' ? '💡 Consejos' : '💡 Tips'}
               </button>
             </div>
 
@@ -5702,7 +5702,7 @@ export default function App() {
                         {tieneSuenos && <span className="text-[9px] font-black text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">OK</span>}
                       </div>
                       <p className="text-[10px] text-slate-500">
-                        {selectedLanguage === 'ES' ? 'Define metas financieras concretas' : 'Set concrete financial goals'}
+                        {selectedLanguage === 'ES' ? 'Define sueños concretos' : 'Set concrete dreams'}
                       </p>
                     </div>
                   </div>
@@ -5710,7 +5710,7 @@ export default function App() {
                     <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[9px] text-slate-400">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'meta creada' : 'metas creadas') : (suenosPais.length === 1 ? 'goal created' : 'goals created')}</p>
+                    <p className="text-[9px] text-slate-400">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'sueño creado' : 'sueños creados') : (suenosPais.length === 1 ? 'dream created' : 'dreams created')}</p>
                     <p className="text-[9px] font-bold text-amber-600">{progreso}%</p>
                   </div>
                 </div>
@@ -5794,8 +5794,8 @@ export default function App() {
                   <div className="flex justify-between mt-1">
                     <p className="text-[9px] text-slate-400">
                       {suenosCumplidos > 0
-                        ? (selectedLanguage === 'ES' ? suenosCumplidos + (suenosCumplidos === 1 ? ' meta cumplida' : ' metas cumplidas') : suenosCumplidos + (suenosCumplidos === 1 ? ' goal achieved' : ' goals achieved'))
-                        : (selectedLanguage === 'ES' ? 'Cumple tu primera meta para desbloquear' : 'Complete your first goal to unlock')}
+                        ? (selectedLanguage === 'ES' ? suenosCumplidos + (suenosCumplidos === 1 ? ' sueño cumplido' : ' sueños cumplidos') : suenosCumplidos + (suenosCumplidos === 1 ? ' dream achieved' : ' dreams achieved'))
+                        : (selectedLanguage === 'ES' ? 'Cumple tu primer sueño para desbloquear' : 'Achieve your first dream to unlock')}
                     </p>
                     <p className="text-[9px] font-bold text-emerald-600">{progreso}%</p>
                   </div>
@@ -6772,13 +6772,15 @@ export default function App() {
             <div className="flex items-start gap-2">
               <span className="text-yellow-600 mt-0.5">⚠️</span>
               <p className="text-[11px] text-yellow-800 font-medium leading-snug">
-                FinDream está guardando datos localmente en tu dispositivo. <strong className="font-bold font-sans">{selectedLanguage === 'ES' ? 'Inicia sesión' : 'Sign in'}</strong> para habilitar el guardado automático de la nube.
+                {selectedLanguage === 'ES'
+                  ? <>FinDream está guardando datos localmente en tu dispositivo. <strong className="font-bold font-sans">Inicia sesión</strong> para habilitar el guardado automático de la nube.</>
+                  : <>FinDream is saving data locally on this device. <strong className="font-bold font-sans">Sign in</strong> to enable automatic cloud backup.</>}
                 <button
                   type="button"
                   onClick={() => setShowAuthGuide(true)}
                   className="block text-[10px] text-yellow-700 underline mt-1 font-bold hover:text-yellow-900 cursor-pointer text-left"
                 >
-                  ¿No puedes iniciar sesión? Ver guía de ayuda
+                  {selectedLanguage === 'ES' ? '¿No puedes iniciar sesión? Ver guía de ayuda' : "Can't sign in? Open the help guide"}
                 </button>
               </p>
             </div>
