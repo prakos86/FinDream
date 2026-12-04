@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { formatearMilesEntrada, leerMontoEntero } from '../montoEntero';
+import { InputMiles } from './InputMiles';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Trophy, Calendar, TrendingUp, Plus, Trash2, Check, ArrowRight, X, MoreHorizontal, Expand, History, PlusCircle } from 'lucide-react';
 import { Sueno, Transaccion, HistoricoAvance, UserProfile } from '../types';
@@ -1042,25 +1043,21 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                         <div className="grid grid-cols-2 gap-3 font-sans text-left">
                           <div className="space-y-1">
                             <label className={`text-[10px] font-black uppercase tracking-wide ${isSelected ? 'text-indigo-200' : 'text-slate-500'}`}>Meta Total ($)</label>
-                            <input
-                              type="text"
-                              inputMode="numeric"
+                            <InputMiles
                               aria-label="Meta total"
-                              value={formatearMilesEntrada(s.meta)}
+                              valor={s.meta}
                               readOnly={esChile && s.metaUF !== undefined}
-                              onChange={(e) => onUpdateSueno({ ...s, meta: Math.max(1, leerMontoEntero(e.target.value)) })}
+                              onValor={(n) => onUpdateSueno({ ...s, meta: Math.max(1, n) })}
                               className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none transition-colors shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${isSelected ? 'bg-indigo-900/40 text-white placeholder:text-indigo-300 border-indigo-400/30 border' : 'bg-white text-slate-800 border border-slate-300 focus:border-indigo-400'}`}
                             />
                             <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-200/70' : 'text-slate-450'}`}>Monto total a acumular</p>
                           </div>
                           <div className="space-y-1">
                             <label className={`text-[10px] font-black uppercase tracking-wide ${isSelected ? 'text-indigo-200' : 'text-slate-500'}`}>Ahorro / Mes ($)</label>
-                            <input
-                              type="text"
-                              inputMode="numeric"
+                            <InputMiles
                               aria-label="Ahorro por mes"
-                              value={formatearMilesEntrada(s.ahorroManual)}
-                              onChange={(e) => onUpdateSueno({ ...s, ahorroManual: Math.max(1, leerMontoEntero(e.target.value)) })}
+                              valor={s.ahorroManual}
+                              onValor={(n) => onUpdateSueno({ ...s, ahorroManual: Math.max(1, n) })}
                               className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none transition-colors shadow-inner [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${isSelected ? 'bg-indigo-900/40 text-white placeholder:text-indigo-300 border-indigo-400/30 border' : 'bg-white text-slate-800 border border-slate-300 focus:border-indigo-400'}`}
                             />
                             <p className={`text-[9px] font-medium px-1 ${isSelected ? 'text-indigo-200/70' : 'text-slate-450'}`}>Tu cuota mensual planificada</p>
