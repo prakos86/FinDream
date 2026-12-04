@@ -54,4 +54,9 @@ describe('portada (UX 1 A1/A2)', () => {
     expect(logo).not.toMatch(/>\s*€\s*</);
     expect(logo).not.toContain('\n          €\n');
   });
+  it('en inglés el lema bajo el logo también está en inglés (revisión UX de PRs)', () => {
+    const html = renderToStaticMarkup(React.createElement(SplashIntro, { onComplete: () => {}, isMuted: true, onToggleMute: () => {}, selectedLanguage: 'EN' }));
+    expect(html).toContain('MONEY FOR YOUR DREAMS');
+    expect(html).not.toContain('FINANZAS PARA TUS SUEÑOS');
+  });
 });

@@ -763,7 +763,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
       {/* Portada con propuesta de valor (UX 1, A1): qué es, para quién y cuánto cuesta */}
       <main className="flex-1 w-full max-w-md flex flex-col items-center justify-center relative px-2 animate-fade-in overflow-y-auto no-scrollbar" aria-labelledby="portada-titular">
-        <FinDreamLogo size="md" variant="full" animated={true} />
+        <FinDreamLogo size="md" variant="full" animated={true} idioma={selectedLanguage} />
         <h1 id="portada-titular" className="mt-3 text-[22px] leading-tight font-black text-slate-900 text-center tracking-tight">{tp.titular}</h1>
         <p className="mt-2 text-[13px] font-semibold text-slate-600 text-center">{tp.subtitulo}</p>
         <ul className="mt-5 w-full space-y-2.5" aria-label={selectedLanguage === 'ES' ? 'Qué puedes hacer con FinDream' : 'What you can do with FinDream'}>
