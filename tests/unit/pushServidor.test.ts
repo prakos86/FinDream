@@ -467,8 +467,42 @@ describe('configuración de Vercel', () => {
   it('cron diario (compatible con el plan Hobby) hacia /api/push/cron', () => {
     expect(cfg.crons).toEqual([{ path: '/api/push/cron', schedule: '0 23 * * *' }]);
   });
-  it('los imports de src usados por las funciones llevan extensión .js (ESM en Node)', () => {
-    const src = readFileSync(join(raiz, 'src', 'presupuestos.ts'), 'utf8');
-    for (const m of src.matchAll(/^import (?!type)[^;]*from '(\.[^']+)'/gm)) expect(m[1], m[1]).toMatch(/\.js$/);
+  it('todos los imports de valor en el grafo de /api llevan extensión .js (ESM en Node/Vercel)', () => {
+    // Reproducción de ERR_MODULE_NOT_FOUND en /api/push/subscribe y /unsubscribe:
+    // presupuestosTextos importaba ./formatoMoneda sin .js y Node no lo resolvía.
+    const { readdirSync, statSync, existsSync } = require('node:fs') as typeof import('node:fs');
+    const valueImport = /^import (?!type\s)[^;]*from ['"](\.[^'"]+)['"]/gm;
+    const archivos = (dir: string): string[] =>
+      readdirSync(dir).flatMap((f: string) => {
+        const p = join(dir, f);
+        return statSync(p).isDirectory() ? archivos(p) : p.endsWith('.ts') ? [p] : [];
+      });
+    const resolver = (desde: string, spec: string): string => {
+      const base = join(desde, '..', spec);
+      const candidatos = spec.endsWith('.js')
+        ? [base.replace(/\.js$/, '.ts'), base.replace(/\.js$/, '.tsx'), base]
+        : [base + '.ts', base + '.tsx', base];
+      return candidatos.find(c => existsSync(c)) || base;
+    };
+    const pendientes = archivos(join(raiz, 'api'));
+    const vistos = new Set<string>();
+    const faltantes: string[] = [];
+    while (pendientes.length) {
+      const f = pendientes.pop()!;
+      if (vistos.has(f)) continue;
+      vistos.add(f);
+      const src = readFileSync(f, 'utf8');
+      for (const m of src.matchAll(valueImport)) {
+        const spec = m[1];
+        if (!/\.(js|json|css)$/.test(spec)) faltantes.push(`${f}: ${spec}`);
+        const dest = resolver(f, spec);
+        if (existsSync(dest) && (dest.includes('/api/') || dest.includes('/src/')) && dest.endsWith('.ts')) {
+          pendientes.push(dest);
+        }
+      }
+    }
+    expect(faltantes, faltantes.join('\n')).toEqual([]);
+    expect([...vistos].some(f => f.endsWith('formatoMoneda.ts')), 'el grafo debe incluir formatoMoneda').toBe(true);
+    expect([...vistos].some(f => f.endsWith('presupuestosTextos.ts'))).toBe(true);
   });
 });
