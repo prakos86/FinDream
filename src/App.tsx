@@ -1627,6 +1627,25 @@ export default function App() {
   // Avisos globales (Dynamic Island): estado + temporizador; se pintan en <CapaAvisos />.
   const { aviso: notchAlert, triggerDynamicIsland, cerrar: cerrarAvisoGlobal } = useAvisoGlobal();
 
+  // Aviso tras "Borrar mis datos" / "Eliminar mi cuenta" (la app recarga al terminar).
+  useEffect(() => {
+    let accion: string | null = null;
+    try {
+      accion = sessionStorage.getItem('findream_aviso_post_borrado');
+      sessionStorage.removeItem('findream_aviso_post_borrado');
+    } catch (e) {}
+    if (!accion) return;
+    const t = setTimeout(() => {
+      if (accion === 'cuenta') {
+        triggerDynamicIsland(selectedLanguage === 'ES' ? 'Cuenta eliminada' : 'Account deleted', selectedLanguage === 'ES' ? 'Tus datos y tu usuario se borraron.' : 'Your data and login were deleted.', true);
+      } else {
+        triggerDynamicIsland(selectedLanguage === 'ES' ? 'Datos borrados' : 'Data deleted', selectedLanguage === 'ES' ? 'Empiezas desde cero.' : 'You are starting from scratch.', true);
+      }
+    }, 600);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Speech Recognition hook states
   const [isUploadingDocument, setIsUploadingDocument] = useState(false);
 
@@ -1680,7 +1699,7 @@ export default function App() {
     }
   }, [gastosRecurrentes, effectiveCountry, filtroSeleccionado]);
 
-  const { isSyncing, lastSyncedTime, pushToFirestore, isLocalMode, availableCountries, marcarAlertasPendientesPush } = useFirestore(
+  const { isSyncing, lastSyncedTime, pushToFirestore, isLocalMode, availableCountries, marcarAlertasPendientesPush, detenerSincronizacion } = useFirestore(
     showSplash,
     userProfile, setUserProfile,
     transacciones, setTransacciones,
@@ -7080,6 +7099,7 @@ export default function App() {
         setActiveTab={setActiveTab}
         setShowSplash={setShowSplash}
         selectedCountry={effectiveCountry}
+        detenerSincronizacion={detenerSincronizacion}
       />
 
       <AnimatePresence>

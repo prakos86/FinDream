@@ -36,6 +36,9 @@ export const useFirestore = (
   const [isLocalMode, setIsLocalMode] = useState<boolean | null>(null);
   const [availableCountries, setAvailableCountries] = useState<('CO' | 'CL')[]>([]);
   const syncUnsubscribeRef = useRef<(() => void) | null>(null);
+  // true mientras se borran los datos o la cuenta: no se escribe ni se escucha nada (si no, el listener
+  // recrearía el documento con los datos en memoria).
+  const sincronizacionDetenidaRef = useRef(false);
 
   const userProfileRef = useRef(userProfile);
   useEffect(() => {
@@ -81,7 +84,7 @@ export const useFirestore = (
       const user = auth.currentUser;
       
       const userRefId = resolveUserId(user);
-      if (!userRefId) return;
+      if (!userRefId || sincronizacionDetenidaRef.current) return;
       
       const { doc, setDoc } = await import('firebase/firestore');
       const { db } = await import('../firebase');
@@ -169,6 +172,7 @@ export const useFirestore = (
   };
 
   const syncWithFirestore = async (user: any) => {
+    if (sincronizacionDetenidaRef.current) return;
     setIsSyncing(true);
     try {
       const { doc, setDoc, getDoc, onSnapshot } = await import('firebase/firestore');
@@ -452,7 +456,7 @@ export const useFirestore = (
       const { auth, db } = await import('../firebase');
       const user = auth.currentUser;
       const userRefId = resolveUserId(user);
-      if (!userRefId) return;
+      if (!userRefId || sincronizacionDetenidaRef.current) return;
       const { doc, setDoc, arrayUnion } = await import('firebase/firestore');
       const esAdmin = Boolean(userProfileRef.current?.correo?.toLowerCase().trim() === 'prakos@gmail.com' || (user?.email && user.email.toLowerCase().trim() === 'prakos@gmail.com'));
       const ref = esAdmin ? doc(db, 'users', userRefId, 'paises', selectedCountry) : doc(db, 'users', userRefId);
@@ -462,5 +466,14 @@ export const useFirestore = (
     }
   };
 
-  return { isSyncing, lastSyncedTime, pushToFirestore, isLocalMode, availableCountries, marcarAlertasPendientesPush };
+  /** Corta el listener y bloquea escrituras (antes de "Borrar mis datos" / "Eliminar mi cuenta"). */
+  const detenerSincronizacion = () => {
+    sincronizacionDetenidaRef.current = true;
+    if (syncUnsubscribeRef.current) {
+      syncUnsubscribeRef.current();
+      syncUnsubscribeRef.current = null;
+    }
+  };
+
+  return { isSyncing, lastSyncedTime, pushToFirestore, isLocalMode, availableCountries, marcarAlertasPendientesPush, detenerSincronizacion };
 };

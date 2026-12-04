@@ -58,6 +58,28 @@ const withEmail = (uid: string, email: string, verified: boolean) =>
 const anonymousSession = () =>
   env.authenticatedContext('anon-uid', { firebase: { sign_in_provider: 'anonymous' } }).firestore();
 
+describe('borrar mis datos / eliminar cuenta', () => {
+  it('el dueno puede borrar paises/CO, paises/CL y su documento principal', async () => {
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), 'users', ALICE, 'paises', 'CL'), { saldo: 1 });
+    });
+    const db = asAlice();
+    await assertSucceeds(deleteDoc(doc(db, 'users', ALICE, 'paises', 'CO')));
+    await assertSucceeds(deleteDoc(doc(db, 'users', ALICE, 'paises', 'CL')));
+    await assertSucceeds(deleteDoc(doc(db, 'users', ALICE)));
+    // Borrar un documento que no existe tambien se permite (cuentas de un solo pais)
+    await assertSucceeds(deleteDoc(doc(db, 'users', ALICE, 'paises', 'CL')));
+  });
+  it('otro usuario no puede borrar los datos de Alice', async () => {
+    const db = asBob();
+    await assertFails(deleteDoc(doc(db, 'users', ALICE, 'paises', 'CO')));
+    await assertFails(deleteDoc(doc(db, 'users', ALICE)));
+  });
+  it('sin sesion no se puede borrar nada', async () => {
+    await assertFails(deleteDoc(doc(anon(), 'users', ALICE)));
+  });
+});
+
 describe('users/{uid}: dueno', () => {
   it('puede leer su documento', async () => {
     await assertSucceeds(getDoc(doc(asAlice(), 'users', ALICE)));

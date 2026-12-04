@@ -13,6 +13,7 @@ import {
   Plus 
 } from 'lucide-react';
 import { FinDreamLogo } from './FinDreamLogo';
+import { ZonaCuenta } from './ZonaCuenta';
 import { UserProfile, ProductoFinanciero } from '../types';
 
 // Financial Lists
@@ -101,6 +102,8 @@ interface ProfileModalProps {
   setActiveTab: (tab: any) => void;
   setShowSplash: (show: boolean) => void;
   selectedCountry: 'CO' | 'CL';
+  /** Corta la sincronización con Firestore antes de borrar datos/cuenta. */
+  detenerSincronizacion?: () => void;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -124,7 +127,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   getProductUtilizado,
   setActiveTab,
   setShowSplash,
-  selectedCountry
+  selectedCountry,
+  detenerSincronizacion = () => {}
 }) => {
   const activeBanks = getBanks(selectedCountry);
   const activeProducts = getCreditProducts(selectedCountry);
@@ -676,6 +680,22 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 )}
               </div>
             </div>
+
+            <ZonaCuenta
+              selectedLanguage={selectedLanguage}
+              detenerSincronizacion={detenerSincronizacion}
+              onTerminado={async (accion) => {
+                if (accion === 'cuenta') {
+                  try {
+                    const { auth } = await import('../firebase');
+                    await auth.signOut();
+                  } catch (e) { /* el usuario ya no existe */ }
+                }
+                // Recargar deja la app limpia (sin datos en memoria) y vuelve a la pantalla de inicio.
+                try { sessionStorage.setItem('findream_aviso_post_borrado', accion); } catch (e) {}
+                window.location.reload();
+              }}
+            />
 
             <div className="pt-2 flex-shrink-0 space-y-2.5">
               <button
