@@ -50,3 +50,53 @@ describe('primer uso, bajas de la ronda UX 1', () => {
     expect(leer('components', 'PrimerUso.tsx')).toContain("e.key !== 'Escape'");
   });
 });
+
+import { paisPorDatos, elegirPaisCuenta } from '../../src/paisCuenta';
+import { debeMostrarAvisoLocal } from '../../src/avisoLocal';
+
+describe('cuentas antiguas sin paisPreferido (ronda QA #26, r17)', () => {
+  // Caso real de r17: todo en users/{uid} (no en paises/CL), con paisMoneda CLP; sin paisPreferido.
+  // La regla anterior miraba solo users/{uid}/paises/{CO,CL}, que los usuarios normales no tienen,
+  // así que availableCountries quedaba vacío y la cuenta abría en COP con $0.
+  const r17 = {
+    nombre: 'QA r17',
+    transacciones: [{ id: 't1', tipo: 'Gasto', monto: 8500, fecha: '2026-12-03', paisMoneda: 'CLP' }],
+    suenos: [{ id: 's1', nombre: 'Viaje', meta: 2000000, ahorroManual: 150000, paisMoneda: 'CLP' }],
+  };
+  it('detecta Chile por los datos y pide guardarlo', () => {
+    expect(paisPorDatos(r17)).toBe('CL');
+    expect(elegirPaisCuenta(r17, 'CO')).toEqual({ pais: 'CL', guardar: true, origen: 'datos' });
+  });
+  it('respeta paisPreferido si ya existe', () => {
+    expect(elegirPaisCuenta({ ...r17, paisPreferido: 'CO' }, null)).toEqual({ pais: 'CO', guardar: false, origen: 'perfil' });
+  });
+  it('datos sin paisMoneda cuentan como Colombia; con ambos gana el más reciente y luego el mayor', () => {
+    expect(paisPorDatos({ transacciones: [{ fecha: '2026-01-01' }] })).toBe('CO');
+    expect(paisPorDatos({
+      transacciones: [{ fecha: '2026-11-01', paisMoneda: 'COP' }, { fecha: '2026-12-02', paisMoneda: 'CLP' }],
+    })).toBe('CL');
+    expect(paisPorDatos({
+      presupuestos: [{ moneda: 'CLP', creadoEn: '2026-12-01T10:00:00Z' }, { moneda: 'COP', creadoEn: '2026-12-01T09:00:00Z' }, { moneda: 'COP', creadoEn: '2026-12-01T08:00:00Z' }],
+    })).toBe('CO');
+    expect(paisPorDatos({ suscripciones: [{ moneda: 'USD' }] })).toBeNull();
+    expect(paisPorDatos({ suscripciones: [{ moneda: 'CLP' }] })).toBe('CL');
+  });
+  it('sin datos usa la preferencia antigua del dispositivo y después Colombia', () => {
+    expect(elegirPaisCuenta({ nombre: 'x' }, 'CL')).toEqual({ pais: 'CL', guardar: true, origen: 'dispositivo' });
+    expect(elegirPaisCuenta(null, null)).toEqual({ pais: 'CO', guardar: true, origen: 'defecto' });
+  });
+});
+
+describe('aviso «Modo Local Activo» (ronda QA #26)', () => {
+  it('solo sin sesión y con la portada cerrada', () => {
+    expect(debeMostrarAvisoLocal({ usuario: null, splashVisible: false })).toBe(true);
+    expect(debeMostrarAvisoLocal({ usuario: { isAnonymous: false }, splashVisible: false })).toBe(false);
+    expect(debeMostrarAvisoLocal({ usuario: null, splashVisible: true })).toBe(false);
+    expect(debeMostrarAvisoLocal({ usuario: { isAnonymous: true }, splashVisible: false })).toBe(true);
+  });
+  it('el temporizador del aviso se cancela al entrar con sesión o al volver a la portada', () => {
+    const hook = readFileSync(join(__dirname, '../../src/hooks/useFirestore.ts'), 'utf8');
+    expect(hook).toContain('debeMostrarAvisoLocal({ usuario: auth.currentUser, splashVisible: showSplashRef.current })');
+    expect(hook.match(/cancelarAvisoLocal\(\)/g)?.length).toBeGreaterThanOrEqual(3);
+  });
+});

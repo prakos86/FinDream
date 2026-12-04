@@ -5,6 +5,7 @@ import { migrateLegacyEmailDoc } from '../userDoc';
 import { resolverCategoriasCargadas } from '../categorias';
 import { sanearAlertas, sanearPresupuestos, type Presupuesto } from '../presupuestos';
 import { DURACION_AVISO_LOCAL_MS, type TriggerAviso } from '../components/AvisoGlobal';
+import { debeMostrarAvisoLocal } from '../avisoLocal';
 
 export const useFirestore = (
   showSplash: boolean,
@@ -34,6 +35,14 @@ export const useFirestore = (
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedTime, setLastSyncedTime] = useState<string | null>(null);
   const [isLocalMode, setIsLocalMode] = useState<boolean | null>(null);
+  // Aviso «Modo Local Activo» solo para invitados y con la sesión ya resuelta (ronda QA #26):
+  // al cerrar sesión se programaba con usuario null y salía encima del siguiente inicio de sesión.
+  const avisoLocalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showSplashRef = useRef(showSplash);
+  showSplashRef.current = showSplash;
+  const cancelarAvisoLocal = () => {
+    if (avisoLocalTimerRef.current) { clearTimeout(avisoLocalTimerRef.current); avisoLocalTimerRef.current = null; }
+  };
   const [availableCountries, setAvailableCountries] = useState<('CO' | 'CL')[]>([]);
   const syncUnsubscribeRef = useRef<(() => void) | null>(null);
   // true mientras se borran los datos o la cuenta: no se escribe ni se escucha nada (si no, el listener
@@ -182,7 +191,11 @@ export const useFirestore = (
       if (!userRefId) {
         setIsSyncing(false);
         setIsLocalMode(true);
-        setTimeout(() => {
+        cancelarAvisoLocal();
+        avisoLocalTimerRef.current = setTimeout(async () => {
+          avisoLocalTimerRef.current = null;
+          const { auth } = await import('../firebase');
+          if (!debeMostrarAvisoLocal({ usuario: auth.currentUser, splashVisible: showSplashRef.current })) return;
           triggerDynamicIsland(
             selectedLanguage === 'ES' ? 'Modo Local Activo' : 'Local Mode Active',
             selectedLanguage === 'ES' ? 'Tus datos no se respaldan en la nube. Inicia sesión con Google o con tu correo y contraseña para sincronizar.' : 'Your data is only stored locally. Sign in with Google or email and password to sync.',
@@ -194,6 +207,7 @@ export const useFirestore = (
       }
       
       setIsLocalMode(false);
+      cancelarAvisoLocal();
 
       // Migracion unica users/{email} -> users/{uid} (solo con correo verificado)
       try {
@@ -446,6 +460,7 @@ export const useFirestore = (
     initAuthSync();
     return () => {
       cancelado = true;
+      cancelarAvisoLocal();
       if (unsubscribe) unsubscribe();
       if (syncUnsubscribeRef.current) syncUnsubscribeRef.current();
     };
