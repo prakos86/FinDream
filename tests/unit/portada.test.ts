@@ -60,3 +60,24 @@ describe('portada (UX 1 A1/A2)', () => {
     expect(html).not.toContain('FINANZAS PARA TUS SUEÑOS');
   });
 });
+
+describe('ronda UX 1 sobre #25', () => {
+  const src = readFileSync(join(__dirname, '../../src/components/SplashIntro.tsx'), 'utf8');
+  it('el login con correo tiene ojo para mostrar la contraseña', () => {
+    expect(src).toContain("type={verContrasenaLogin ? 'text' : 'password'}");
+    expect(src).toContain('aria-pressed={verContrasenaLogin}');
+  });
+  it('el login con correo está traducido', () => {
+    for (const en of ["'Choose how you want to sign in:'", "'Forgot your password?'", "L('Volver', 'Back')", "L('Entrar', 'Sign in')", "L('o bien', 'or')"]) expect(src).toContain(en);
+    expect(src).not.toMatch(/\n\s+¿Olvidaste tu contraseña\?\n/);
+  });
+  it('la portada tiene selector ES/EN', () => {
+    const html = renderToStaticMarkup(React.createElement(SplashIntro, { onComplete: () => {}, isMuted: true, onToggleMute: () => {}, selectedLanguage: 'EN', onCambiarIdioma: () => {} }));
+    expect(html).toContain('aria-label="Language"');
+    expect(html).toMatch(/aria-pressed="true"[^>]*>EN</);
+  });
+  it('el botón «Crear cuenta gratis» no depende de una animación y el registro limpia el formulario', () => {
+    expect(src).not.toContain('<motion.button');
+    expect(src).toContain("setRegName(''); setRegEmail(''); setRegPhone('');");
+  });
+});
