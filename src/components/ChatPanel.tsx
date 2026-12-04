@@ -1196,7 +1196,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           <div ref={chatEndRef} />
         </div>
 
-        <div className="my-2 overflow-x-auto no-scrollbar pt-1 flex gap-2 shrink-0">
+        {/* Chips en dos columnas que se ajustan en dos líneas: antes se cortaban (UX 1, M4) */}
+        <div className="my-2 pt-1 grid grid-cols-2 gap-2 shrink-0">
           {[
             { label: t('chat_suggest_1'), query: selectedLanguage === 'ES' ? 'Analiza mi situación financiera actual' : 'Analyze my current financial situation' },
             { label: t('chat_suggest_2'), query: selectedLanguage === 'ES' ? '¿Cómo puedo lograr mi sueño más rápido?' : 'How can I achieve my dream faster?' },
@@ -1206,7 +1207,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             <button
               key={idx}
               onClick={() => handleSendChatMessage(sugg.query)}
-              className="flex-shrink-0 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[10px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98"
+              className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[10px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98 text-left leading-snug min-h-[40px]"
             >
               💡 {sugg.label}
             </button>

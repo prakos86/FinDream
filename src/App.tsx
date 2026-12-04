@@ -126,7 +126,7 @@ const TRANSLATIONS = {
   ES: {
     tab_resumen: "Balance",
     tab_sueno: "Sueño",
-    tab_insights: "Asesor IA",
+    tab_insights: "Prako",
     ingresar_movimiento: "Ingresar a Finanzas",
     mi_cuenta: "Mi Cuenta",
     ingresos: "Activos / Ingresos",
@@ -205,7 +205,7 @@ const TRANSLATIONS = {
   EN: {
     tab_resumen: "Balance",
     tab_sueno: "Dream",
-    tab_insights: "AI Advisor",
+    tab_insights: "Prako",
     ingresar_movimiento: "Enter Finances",
     mi_cuenta: "My Account",
     ingresos: "Assets / Income",

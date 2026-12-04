@@ -412,7 +412,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
               <input
                 type="text"
                 required
-                placeholder={esp ? 'Ej: Deudas, Comprar mi Carro, Maestría...' : 'e.g. Debts, Buy a car, Master\'s degree...'}
+                placeholder={esp ? 'Ej. Viaje a Cartagena, Mi primer carro, Maestría' : 'E.g. Trip to Cartagena, My first car, Master\'s degree'}
                 value={newDreamName}
                 onChange={(e) => setNewDreamName(e.target.value)}
                 className="w-full bg-slate-50 border border-slate-400 rounded-xl p-3 text-xs font-bold text-slate-950 focus:outline-[#008B81] focus:ring-1 focus:ring-[#008B81] placeholder:text-slate-500 transition-all"
@@ -1148,7 +1148,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                 <input
                   type="text"
                   required
-                  placeholder={esp ? 'Ej: Deudas, Viaje a París, Pagar Inversión...' : 'e.g. Debts, Trip to Paris, Pay off an investment...'}
+                  placeholder={esp ? 'Ej. Viaje a Cartagena, Mi primer carro, Maestría' : 'E.g. Trip to Cartagena, My first car, Master\'s degree'}
                   value={newDreamName}
                   onChange={(e) => setNewDreamName(e.target.value)}
                   className="w-full bg-slate-50 rounded-xl border-2 border-slate-200 p-3 text-sm font-bold text-slate-950 focus:outline-none focus:border-[#008B81] focus:ring-2 focus:ring-[#008B81]/20 placeholder:text-slate-400 font-sans shadow-inner transition-all"
