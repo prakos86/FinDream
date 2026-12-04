@@ -31,7 +31,7 @@ describe('ronda 3 de QA sobre #23: contraste en modo oscuro', () => {
   it('el subtítulo de «Registrar tu Primer Sueño» usa un gris legible', () => {
     const t = src('components/DreamComplianceChart.tsx');
     expect(t).not.toContain('text-slate-505');
-    expect(t).toMatch(/text-slate-[67]00[^"]*"[^>]*>\s*Comienza ingresando/);
+    expect(t).toMatch(/text-slate-[67]00[^"]*"[^>]*>\s*\{esp \? 'Comienza ingresando/);
   });
 });
 

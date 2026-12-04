@@ -117,8 +117,8 @@ export function useGoogleSheets({
       requestConfirmation(
         selectedLanguage === 'ES' ? "Confirmar importación" : "Confirm import",
         selectedLanguage === 'ES' 
-          ? `Se encontraron ${newTxList.length} movimientos por un total de $${newTxList.reduce((acc, t) => acc + t.monto, 0).toLocaleString()}. ¿Deseas agregarlos?` 
-          : `Found ${newTxList.length} transactions totaling $${newTxList.reduce((acc, t) => acc + t.monto, 0).toLocaleString()}. Do you want to add them?`,
+          ? `Se encontraron ${newTxList.length} movimientos por un total de $${newTxList.reduce((acc, t) => acc + t.monto, 0).toLocaleString('es-CO')}. ¿Deseas agregarlos?` 
+          : `Found ${newTxList.length} transactions totaling $${newTxList.reduce((acc, t) => acc + t.monto, 0).toLocaleString('es-CO')}. Do you want to add them?`,
         () => {
           onImportSuccess(newTxList);
           triggerDynamicIsland("Completado", selectedLanguage === 'ES' ? `Se ${newTxList.length === 1 ? 'agregó' : 'agregaron'} ${conCantidad(newTxList.length, 'movimiento', 'movimientos')}.` : `${conCantidad(newTxList.length, 'transaction', 'transactions')} added.`, true);

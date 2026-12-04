@@ -11,6 +11,8 @@ interface MetaEnUFProps {
   /** Se llama al cambiar: metaUF null = volver a pesos; si no, también entrega su equivalente en CLP
    *  (null al activar el modo, para no alterar la meta en pesos hasta que el usuario edite las UF). */
   onChange: (metaUF: number | null, metaCLP: number | null) => void;
+  /** Idioma de la interfaz (QA M13). */
+  idioma?: 'ES' | 'EN';
   /** Estilo para tarjetas oscuras (sueño seleccionado). */
   oscuro?: boolean;
 }
@@ -19,7 +21,8 @@ interface MetaEnUFProps {
  * Selector "definir la meta en UF" + conversión a pesos chilenos con el valor oficial de la UF.
  * Solo se renderiza en Chile (quien lo usa decide cuándo mostrarlo).
  */
-export const MetaEnUF: React.FC<MetaEnUFProps> = ({ valorUF, metaUF, metaCLPActual, onChange, oscuro = false }) => {
+export const MetaEnUF: React.FC<MetaEnUFProps> = ({ valorUF, metaUF, metaCLPActual, onChange, oscuro = false, idioma = 'ES' }) => {
+  const es = idioma !== 'EN';
   const activo = metaUF !== null && metaUF !== undefined;
   const texto = oscuro ? 'text-indigo-100' : 'text-slate-600';
   const inputCls = oscuro
@@ -41,7 +44,7 @@ export const MetaEnUF: React.FC<MetaEnUFProps> = ({ valorUF, metaUF, metaCLPActu
           onChange={e => alternar(e.target.checked)}
           className="accent-teal-600"
         />
-        🇨🇱 Definir la meta en UF
+        {es ? '🇨🇱 Definir la meta en UF' : '🇨🇱 Set the goal in UF'}
       </label>
       {activo && (
         <div className="space-y-1">
@@ -52,7 +55,7 @@ export const MetaEnUF: React.FC<MetaEnUFProps> = ({ valorUF, metaUF, metaCLPActu
               min={0.01}
               step="0.01"
               inputMode="decimal"
-              aria-label="Meta en UF"
+              aria-label={es ? 'Meta en UF' : 'Goal in UF'}
               value={metaUF || ''}
               onChange={e => {
                 const uf = Math.max(0, Number(e.target.value));
@@ -64,8 +67,8 @@ export const MetaEnUF: React.FC<MetaEnUFProps> = ({ valorUF, metaUF, metaCLPActu
           <p className={`text-[10px] font-semibold ${texto}`}>
             {valorUF
               ? `≈ $${ufACLP(metaUF || 0, valorUF.valor).toLocaleString('es-CL')} CLP · 1 UF = $${valorUF.valor.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${valorUF.fecha ? ` (${valorUF.fecha})` : ''}`
-              : 'Cargando el valor de la UF...'}
-            {valorUF?.esRespaldo && ' · valor aproximado (sin conexión a mindicador.cl)'}
+              : (es ? 'Cargando el valor de la UF...' : 'Loading the UF value...')}
+            {valorUF?.esRespaldo && (es ? ' · valor aproximado (sin conexión a mindicador.cl)' : ' · approximate value (no connection to mindicador.cl)')}
           </p>
         </div>
       )}

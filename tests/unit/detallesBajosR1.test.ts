@@ -172,7 +172,8 @@ describe('ronda 2 de QA sobre #23', () => {
   });
   it('Plan: y Avance: se leen sobre la tarjeta oscura', () => {
     const d = src('components', 'DreamComplianceChart.tsx');
-    expect(d).toContain('isSelected ? "text-indigo-100" : "text-slate-700"}>Plan:');
+    expect(d).toContain('isSelected ? "text-indigo-100" : "text-slate-700"}>{esp ? \'Plan:\'');
+    expect(d).toContain('${isSelected ? "text-indigo-100" : "text-slate-700"}`}>');
     expect(d).not.toContain('text-slate-450');
   });
   it('barra inferior con etiquetas compactas y nombre completo accesible', () => {
@@ -184,7 +185,8 @@ describe('ronda 2 de QA sobre #23', () => {
     expect(app).not.toContain('placeholder="Ej: 10000000"');
   });
   it('plurales de Mi Ruta', () => {
-    expect(app).toContain("conCantidad(suenos.length, 'meta creada', 'metas creadas')");
-    expect(app).toContain("'meta cumplida', 'metas cumplidas'");
+    // tras unir con #22 los plurales usan los sueños del país activo
+    expect(app).toMatch(/'meta creada' : 'metas creadas'/);
+    expect(app).toMatch(/'meta cumplida'|' meta cumplida'/);
   });
 });

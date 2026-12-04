@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
+import { formatearDinero } from '../formatoMoneda';
 import { hoyLocal } from '../fechas';
+import { traducirFormaPago, traducirCategoria, traducirFrecuencia } from '../etiquetas';
 import { formasDePagoRecurrentes } from '../pais';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
@@ -28,9 +30,6 @@ const CATEGORIES_PRESETS = [
   { value: 'Suscripciones', labelES: '🔄 Suscripciones', labelEN: '🔄 Subscriptions' },
 ];
 
-const PAYMENT_METHODS_PRESETS = [
-  'Efectivo', 'Tarjeta de Crédito', 'Tarjeta de Débito', 'Transferencia Bancaria', 'PSE', 'Nequi', 'Daviplata', 'Sencillito', 'Webpay'
-];
 
 // Próximo pago/cobro (incluye hoy y respeta el fin de mes: día 30 en febrero => 28/29)
 export const proximoPago = (g: GastoRecurrente): Date => proximaFechaPago(g.diasPago);
@@ -69,14 +68,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   const [avisoDiaMinimo, setAvisoDiaMinimo] = useState(false);
 
   // Formateador de moneda
-  const formatValue = (num: number) => {
-    return num.toLocaleString(effectiveCountry === 'CL' ? 'es-CL' : 'es-CO', {
-      style: 'currency',
-      currency: effectiveCountry === 'CL' ? 'CLP' : 'COP',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0
-    });
-  };
+  const formatValue = (num: number) => formatearDinero(num);
 
   // Cálculos estadísticos
   const sumaMensual = (tipo: TipoMovimiento) => registradosEnPais().reduce((sum, g) => {
@@ -301,7 +293,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                     <h4 className="text-xs font-black text-slate-900 leading-tight">{g.nombre}</h4>
                     <p className="text-[9.5px] text-slate-500 font-semibold mt-0.5 flex items-center gap-1">
                       <Tag className="w-2.5 h-2.5" />
-                      {tipoRecurrente(g) === 'Ingreso' ? (isES ? 'Ingreso' : 'Income') : g.categoria} • {g.frecuencia}
+                      {tipoRecurrente(g) === 'Ingreso' ? (isES ? 'Ingreso' : 'Income') : traducirCategoria(g.categoria, selectedLanguage)} • {traducirFrecuencia(g.frecuencia, selectedLanguage)}
                     </p>
                   </div>
                 </div>
@@ -385,9 +377,9 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                           </span>
                         </div>
                         <p className="text-[10px] text-slate-500 font-bold uppercase tracking-wider mt-1 flex items-center gap-1.5">
-                          <span>{g.frecuencia}</span>
+                          <span>{traducirFrecuencia(g.frecuencia, selectedLanguage)}</span>
                           <span className="w-1.5 h-1.5 rounded-full bg-slate-300" />
-                          <span>Días: {g.diasPago.join(', ')}</span>
+                          <span>{isES ? 'Días' : 'Days'}: {g.diasPago.join(', ')}</span>
                         </p>
                       </div>
                     </div>
@@ -600,7 +592,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
                     >
                       {formasDePagoRecurrentes(effectiveCountry).map(m => (
-                        <option key={m} value={m}>{m}</option>
+                        <option key={m} value={m}>{traducirFormaPago(m, selectedLanguage)}</option>
                       ))}
                     </select>
                   </div>
