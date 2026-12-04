@@ -7,6 +7,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { InputMiles } from './components/InputMiles';
 import { auth, setCachedAccessToken } from './firebase';
+import { paisDispositivo, guardarPaisDispositivo, paisCuentaEnCache, leerPaisCuenta, guardarPaisCuenta, resolverPais, type PaisApp } from './paisCuenta';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged } from 'firebase/auth';
@@ -911,22 +912,24 @@ export default function App() {
   }, [showPluHint]);
   
   // Country & Language config state
+  // País por cuenta (ronda UX 1, F1): sin sesión se usa el del dispositivo; con sesión, el de users/{uid}
   const [selectedCountry, setSelectedCountry] = useState<'CO' | 'CL'>(() => {
-    try {
-      const saved = localStorage.getItem('findream_selected_country');
-      if (saved === 'CO' || saved === 'CL') return saved;
-    } catch {}
-    return 'CO';
+    const uid = auth.currentUser?.uid;
+    return (uid && paisCuentaEnCache(uid)) || paisDispositivo();
   });
+  // uid cuyo país ya se cargó; hasta entonces no se escribe nada en la cuenta
+  const paisCargadoParaRef = useRef<string | null>(null);
   const [selectedLanguage, setSelectedLanguage] = useState<'ES' | 'EN'>('ES');
   const [showCountrySelector, setShowCountrySelector] = useState(false);
   const [hasShownCountrySelector, setHasShownCountrySelector] = useState(false);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('findream_selected_country', selectedCountry);
-    } catch {}
-  }, [selectedCountry]);
+    const uid = user && !user.isAnonymous ? user.uid : null;
+    if (!uid) { guardarPaisDispositivo(selectedCountry); return; }
+    if (paisCargadoParaRef.current !== uid) return;
+    if (paisCuentaEnCache(uid) === selectedCountry) return;
+    guardarPaisCuenta(uid, selectedCountry).catch(e => console.warn('[pais] No se pudo guardar el país de la cuenta', e));
+  }, [selectedCountry, user]);
 
   // AI Chat Messages state (preserved across tabs)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -1157,6 +1160,26 @@ export default function App() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      // Al entrar o cambiar de cuenta se carga SU país; al salir, el del dispositivo (ronda UX 1, F1)
+      if (currentUser && !currentUser.isAnonymous) {
+        const uid = currentUser.uid;
+        paisCargadoParaRef.current = null;
+        const enCache = paisCuentaEnCache(uid);
+        if (enCache) setSelectedCountry(enCache);
+        leerPaisCuenta(uid)
+          .then((p) => {
+            if (auth.currentUser?.uid !== uid) return;
+            setSelectedCountry(resolverPais({ conSesion: true, paisCuenta: p ?? enCache }));
+          })
+          .catch((e) => {
+            console.warn('[pais] No se pudo leer el país de la cuenta', e);
+            if (auth.currentUser?.uid === uid && !enCache) setSelectedCountry('CO');
+          })
+          .finally(() => { if (auth.currentUser?.uid === uid) paisCargadoParaRef.current = uid; });
+      } else {
+        paisCargadoParaRef.current = null;
+        setSelectedCountry(paisDispositivo());
+      }
       if (currentUser && !currentUser.isAnonymous) {
         console.log('Auth state changed - usuario autenticado:', currentUser.email);
         setIsAppLocked(false);
