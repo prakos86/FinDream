@@ -30,8 +30,13 @@ export const useFirestore = (
   // `setDatosCargados(true)` avisa que ya llegó el primer snapshot (para no alertar por datos antiguos).
   setPresupuestos: React.Dispatch<React.SetStateAction<Presupuesto[]>>,
   setAlertasPresupuesto: React.Dispatch<React.SetStateAction<string[]>>,
-  setDatosCargados: (cargados: boolean) => void
+  setDatosCargados: (cargados: boolean) => void,
+  // Perfil users/{uid} recién leído (o null si no existe): completa la carga del país de la cuenta
+  // si el getDoc inicial falló (ronda QA #28).
+  alLeerPerfil?: (uid: string, perfil: any) => void
 ) => {
+  const alLeerPerfilRef = useRef(alLeerPerfil);
+  alLeerPerfilRef.current = alLeerPerfil;
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedTime, setLastSyncedTime] = useState<string | null>(null);
   const [isLocalMode, setIsLocalMode] = useState<boolean | null>(null);
@@ -234,6 +239,7 @@ export const useFirestore = (
           getDoc(userDocRef)
         ]);
         prefetchedUserSnap = userSnap;
+        alLeerPerfilRef.current?.(userRefId, userSnap.exists() ? userSnap.data() : null);
         const available: ('CO' | 'CL')[] = [];
         if (coSnap.exists()) available.push('CO');
         if (clSnap.exists()) available.push('CL');
@@ -246,6 +252,7 @@ export const useFirestore = (
         if (syncUnsubscribeRef.current) syncUnsubscribeRef.current();
 
         syncUnsubscribeRef.current = onSnapshot(userDocRef, (docSnap) => {
+          if (!docSnap.metadata.hasPendingWrites) alLeerPerfilRef.current?.(userRefId, docSnap.exists() ? docSnap.data() : null);
           if (docSnap.exists()) {
             const data = docSnap.data();
             if (data.nombre) {
