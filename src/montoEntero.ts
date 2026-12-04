@@ -14,3 +14,16 @@ export const leerMontoEntero = (texto: string): number => {
   const n = Number(digitos);
   return Number.isFinite(n) ? n : 0;
 };
+
+/** Posición en el texto formateado justo después del dígito número `n` (para no mover el cursor al reformatear). */
+export const posicionTrasDigitos = (texto: string, n: number): number => {
+  if (n <= 0) return 0;
+  let vistos = 0;
+  for (let i = 0; i < texto.length; i++) {
+    if (/\d/.test(texto[i])) {
+      vistos++;
+      if (vistos === n) return i + 1;
+    }
+  }
+  return texto.length;
+};

@@ -15,6 +15,14 @@ body {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* El cuerpo usa texto claro (tema oscuro). Las superficies blancas deben traer su propio
+   texto oscuro por defecto: así ningún texto sin clase queda gris claro sobre blanco. */
+@layer base {
+  .bg-white {
+    color: #0f172a;
+  }
+}
+
 /* Custom scrollbars for a clean iOS UI feel */
 ::-webkit-scrollbar {
   width: 6px;

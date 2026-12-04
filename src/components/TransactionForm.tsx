@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { hoyLocal } from '../fechas';
 import { formatearNumero } from '../formatoMoneda';
 import { traducirCategoria } from '../etiquetas';
+import { InputMiles } from './InputMiles';
 import { errorMontoMovimiento } from '../validaciones';
 import { motion } from 'motion/react';
 import { Mic, MicOff, DollarSign } from 'lucide-react';
@@ -37,7 +38,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 }) => {
   const [popupTipo, setPopupTipo] = useState<TipoMovimiento>(initialTransaction?.tipo || 'Gasto');
   const [popupMonto, setPopupMonto] = useState(initialTransaction?.monto?.toString() || '');
-  const [popupCategoria, setPopupCategoria] = useState(initialTransaction?.categoria || CATEGORIA_POR_DEFECTO);
+  const [popupCategoria, setPopupCategoria] = useState(initialTransaction?.categoria || ''); // sin preselección (QA #21): vacío = IA / Otros al guardar
   const [popupDescripcion, setPopupDescripcion] = useState(initialTransaction?.descripcion || '');
   // Si el usuario elige la categoria a mano, no la sobrescribimos al escribir el nombre
   const categoriaManualRef = useRef<boolean>(false);
@@ -314,15 +315,14 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10">
               <DollarSign className="w-5 h-5 text-indigo-600/70 stroke-[2.5]" />
             </div>
-            <input
+            <InputMiles
               id="input-monto"
-              type="number"
-              inputMode="decimal"
               placeholder="0"
-              value={popupMonto}
+              valor={Number(popupMonto) || 0}
+              aria-label={selectedLanguage === 'ES' ? 'Monto' : 'Amount'}
               aria-invalid={errorMonto ? true : undefined}
               aria-describedby={errorMonto ? 'error-monto' : undefined}
-              onChange={(e) => { setPopupMonto(e.target.value); if (errorMonto) setErrorMonto(null); }}
+              onValor={(n) => { setPopupMonto(n > 0 ? String(n) : ''); if (errorMonto) setErrorMonto(null); }}
               className="w-full bg-slate-50 border border-slate-300 rounded-xl py-3 pl-10 pr-12 text-lg font-black text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
 
@@ -416,18 +416,18 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             id="select-forma-pago"
             value={popupFormaPago}
             onChange={(e) => { handleTap(); setPopupFormaPago(e.target.value); }}
-            className="w-full bg-slate-50 border border-slate-205 rounded-xl py-2.5 px-3.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
           >
             {popupTipo === 'Ingreso' ? (
               ['Efectivo', ...COLOMBIAN_PRODUCTS].map((pm, idx) => (
                 <option key={`prod-${idx}`} value={pm}>
-                  {translateProduct(pm, selectedLanguage) || pm}
+                  {/^efectivo$/i.test(pm) ? '💵 ' : ''}{translateProduct(pm, selectedLanguage) || pm}
                 </option>
               ))
             ) : (
               getMergedPaymentMethods().map((pm, idx) => (
                 <option key={`pm-${idx}`} value={pm}>
-                  {translateProduct(pm, selectedLanguage) || pm}
+                  {/^efectivo$/i.test(pm) ? '💵 ' : ''}{translateProduct(pm, selectedLanguage) || pm}
                 </option>
               ))
             )}
@@ -446,7 +446,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </div>
 
         {popupTipo === 'Gasto' && (
-          <div className="space-y-3.5 pt-1.5 border-t border-dashed border-slate-250">
+          <div className="space-y-3.5 pt-1.5 border-t border-dashed border-slate-300">
             <div>
               <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
                 {selectedLanguage === 'ES' ? 'Cuotas totales (Opcional)' : 'Total Installments (Optional)'}
@@ -462,7 +462,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
                     setPopupCuotasTotal(parseInt(val));
                   }
                 }}
-                className="w-full bg-slate-50 border border-slate-205 rounded-xl py-2.5 px-3.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+                className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-3.5 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
               >
                 <option value="">
                   {selectedLanguage === 'ES' ? 'Sin cuotas' : 'No installments'}
@@ -492,7 +492,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           id="btn-popup-cancel"
           type="button"
           onClick={onCancel}
-          className="flex-1 py-3 text-xs font-black text-slate-600 bg-slate-100 hover:bg-slate-250 rounded-xl cursor-pointer text-center border border-slate-200"
+          className="flex-1 py-3 text-xs font-black text-slate-600 bg-slate-100 hover:bg-slate-300 rounded-xl cursor-pointer text-center border border-slate-200"
         >
           {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
         </button>

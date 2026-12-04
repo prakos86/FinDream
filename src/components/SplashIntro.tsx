@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { conCancelacionRapida } from '../popupCancelacion';
 import { motion, AnimatePresence } from 'motion/react';
 import { Upload, Play, Volume2, VolumeX, RefreshCw, Sparkles, Compass, SkipForward, Mail, User, Phone, CheckCircle, Shield, Key, Fingerprint, ScanFace } from 'lucide-react';
 import { auth } from '../firebase';
@@ -24,15 +25,24 @@ interface SplashIntroProps {
   isMuted: boolean;
   onToggleMute: () => void;
   selectedLanguage: 'ES' | 'EN';
+  /** Aviso a mostrar al abrir (p. ej. tras eliminar la cuenta, QA #17). */
+  avisoInicial?: { titulo: string; texto: string } | null;
 }
 
-export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, onToggleMute, selectedLanguage }) => {
+export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, onToggleMute, selectedLanguage, avisoInicial }) => {
+  const [avisoVisible, setAvisoVisible] = useState(!!avisoInicial);
+  useEffect(() => {
+    if (!avisoInicial) return;
+    const t = setTimeout(() => setAvisoVisible(false), 10000);
+    return () => clearTimeout(t);
+  }, [avisoInicial]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [hasCustomVideo, setHasCustomVideo] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [animationStage, setAnimationStage] = useState(0);
   const [isFullyLoaded, setIsFullyLoaded] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const authFormEnCursoRef = useRef(false);
 
   // Active auth configurations
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -94,6 +104,9 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
       // 2. If no redirect is active, set up a general auth listener to restore session if already logged in to Firebase
       unsubAuth = auth.onAuthStateChanged(async (currentUser) => {
+        // Durante el registro/login con correo, el perfil lo crea handleAuthSubmit con el nombre del
+        // formulario. Si este listener se adelanta, guardaba "Invitado" (QA: cuenta nueva sin nombre).
+        if (authFormEnCursoRef.current) return;
         if (currentUser && !currentUser.isAnonymous && active) {
           const storedProfile = localStorage.getItem('finanza_user_profile_v2');
           if (!storedProfile) {
@@ -181,7 +194,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       case 'auth/invalid-credential':
       case 'auth/wrong-password':
       case 'auth/user-not-found':
-        return 'Correo o contraseña incorrectos. Si antes usabas un PIN, crea tu cuenta con "Suscribirse" usando el mismo correo, o usa "¿Olvidaste tu contraseña?".';
+        return 'Correo o contraseña incorrectos. Si no la recuerdas, usa "¿Olvidaste tu contraseña?".';
       case 'auth/too-many-requests':
         return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
       case 'auth/operation-not-allowed':
@@ -212,6 +225,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       }
     }
 
+    authFormEnCursoRef.current = true;
     setIsVerifying(true);
     setStatusMsg({ type: 'info', text: 'Validando credenciales seguras...' });
 
@@ -230,6 +244,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       console.error('Email/Password auth error:', err?.code || err);
       setIsVerifying(false);
       setStatusMsg({ type: 'error', text: authErrorMessage(err) });
+      authFormEnCursoRef.current = false;
       return;
     } finally {
       setRegPassword('');
@@ -357,12 +372,13 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     setStatusMsg({ type: 'info', text: 'Conectando de forma segura con tu cuenta de Google en ventana emergente...' });
     
     // Popup Watchdog: Safari can swallow/block popups silently. If after 4.5 seconds the promise doesn't response, show warning with redirect button.
+    // Aviso neutro (QA): no culpa al dispositivo; la ventana puede seguir abierta mientras eliges cuenta.
     const watchdogTimer = setTimeout(() => {
       setIsVerifying(false);
       setShowRedirectFallback(true);
       setStatusMsg({
-        type: 'error',
-        text: 'La conexión por ventana emergente parece estancada. Esto ocurre en dispositivos Apple o navegadores con bloqueadores. Por favor usa la opción de Redirección.'
+        type: 'info',
+        text: 'Elige tu cuenta en la ventana de Google. Si no se abrió o la cerraste, puedes entrar con la opción de Redirección.'
       });
     }, 4500);
 
@@ -370,7 +386,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       
-      const result = await signInWithPopup(auth, provider);
+      const result = await conCancelacionRapida(signInWithPopup(auth, provider), { esperaMs: 5000 });
       clearTimeout(watchdogTimer);
       
       const user = result.user;
@@ -426,9 +442,12 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       
       if (isPopupClosed) {
         setShowRedirectFallback(true);
+        const bloqueada = error.code === 'auth/popup-blocked';
         setStatusMsg({ 
-          type: 'error', 
-          text: 'La ventana emergente de Google fue bloqueada o cerrada por el navegador. Esto es muy común en Safari de iPhone/iPad debido a políticas de privacidad.' 
+          type: bloqueada ? 'error' : 'info', 
+          text: bloqueada
+            ? 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes para este sitio o usa la opción de Redirección.'
+            : 'Cancelaste el inicio de sesión con Google. Puedes intentarlo de nuevo o usar la opción de Redirección.'
         });
       } else {
         setStatusMsg({ 
@@ -726,6 +745,16 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       id="splash-screen-root"
       className="fixed inset-0 z-[99999] flex flex-col items-center justify-between bg-gradient-to-b from-[#f2f2f5] to-[#eae9ee] text-slate-800 p-8 select-none transition-all duration-300"
     >
+      {avisoInicial && avisoVisible && (
+        <div role="status" className="absolute top-4 inset-x-4 mx-auto max-w-md z-10 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-lg flex items-start gap-3">
+          <CheckCircle className="w-5 h-5 mt-0.5 text-emerald-600 flex-shrink-0" aria-hidden="true" />
+          <div className="flex-1 text-xs">
+            <p className="font-black">{avisoInicial.titulo}</p>
+            <p className="font-semibold">{avisoInicial.texto}</p>
+          </div>
+          <button type="button" onClick={() => setAvisoVisible(false)} aria-label={selectedLanguage === 'ES' ? 'Cerrar aviso' : 'Close notice'} className="p-1 text-emerald-800 hover:text-emerald-950 text-xs font-black">✕</button>
+        </div>
+      )}
       {/* Top Margin Space */}
       <div className="w-full h-4" />
 
@@ -776,7 +805,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 150, opacity: 0 }}
               transition={{ type: 'spring', damping: 25, stiffness: 350 }}
-              className="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-150 text-left flex flex-col max-h-[90vh]"
+              className="bg-white rounded-3xl w-full max-w-sm overflow-hidden shadow-2xl border border-slate-200 text-left flex flex-col max-h-[90vh]"
             >
               <div className="p-6 overflow-y-auto no-scrollbar space-y-5 relative">
                 {isBiometricScanning && (
@@ -791,7 +820,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                       <div className="absolute h-0.5 w-16 bg-[#008B81] rounded-full top-[42%] left-[16%] animate-bounce shadow-glow" />
                     </div>
                     <div className="text-center space-y-1">
-                      <p className="text-xs font-black text-slate-805 uppercase tracking-wide">
+                      <p className="text-xs font-black text-slate-900 uppercase tracking-wide">
                         {selectedLanguage === 'ES' ? 'Escaneando Biometría' : 'Scanning Biometrics'}
                       </p>
                       <p className="text-[10px] text-slate-400 font-bold">
@@ -810,7 +839,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                   </h3>
                   <button
                     onClick={() => { playClickSound(); setShowAuthModal(false); setLoginMethod(null); setStatusMsg({ type: '', text: '' }); }}
-                    className="p-1 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-500 hover:text-slate-705 transition"
+                    className="p-1 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-500 hover:text-slate-800 transition"
                   >
                     ✕
                   </button>
@@ -821,11 +850,11 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                     <div className={`p-3.5 rounded-xl text-xs font-bold leading-relaxed ${
                       statusMsg.type === 'error' ? 'bg-rose-50 text-rose-800 border border-rose-100' :
                       statusMsg.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-100' :
-                      'bg-teal-50 text-teal-850 border border-teal-100'
+                      'bg-teal-50 text-teal-900 border border-teal-100'
                     }`}>
                       {statusMsg.text}
                     </div>
-                    {statusMsg.type === 'error' && showRedirectFallback && (
+                    {statusMsg.type !== 'success' && showRedirectFallback && (
                       <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-xl space-y-2 text-[10.5px] text-indigo-900 font-medium animate-fade-in">
                         <p className="font-bold flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-indigo-600 animate-pulse" /> {selectedLanguage === 'ES' ? 'Alternativa para iPhone / iPad / Safari:' : 'Alternative for iPhone / iPad / Safari:'}</p>
                         <p>{selectedLanguage === 'ES' ? 'Las ventanas emergentes suelen bloquearse en iOS por seguridad. Usa la redirección segura completa:' : 'Pop-ups are often blocked on iOS for security. Use the full secure redirect:'}</p>
@@ -900,7 +929,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             animate={{ opacity: 1, y: 0 }}
                             className="p-4 bg-slate-50 border border-slate-200 rounded-2xl space-y-3 shadow-inner"
                           >
-                            <p className="text-[9.5px] font-black uppercase text-teal-750 tracking-wider">
+                            <p className="text-[9.5px] font-black uppercase text-teal-800 tracking-wider">
                               {selectedLanguage === 'ES' ? 'Detalles Cuenta Google' : 'Google Account Details'}
                             </p>
                             
@@ -987,7 +1016,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             <button
                               type="button"
                               onClick={() => { playClickSound(); handleQuickLogin('google'); }}
-                              className="py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-755 flex items-center justify-center gap-2 active:scale-98 transition shadow-xs cursor-pointer w-full"
+                              className="py-2.5 px-3 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 flex items-center justify-center gap-2 active:scale-98 transition shadow-xs cursor-pointer w-full"
                             >
                               <svg className="w-4 h-4" viewBox="0 0 24 24">
                                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -1119,7 +1148,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             <button
                               type="button"
                               onClick={() => { playClickSound(); handleQuickLogin('google'); }}
-                              className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-755 flex items-center justify-center gap-3 active:scale-98 transition shadow-xs cursor-pointer"
+                              className="w-full py-2.5 px-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 flex items-center justify-center gap-3 active:scale-98 transition shadow-xs cursor-pointer"
                             >
                               <svg className="w-4 h-4" viewBox="0 0 24 24">
                                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -1202,7 +1231,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               <button
                                 type="button"
                                 onClick={() => { playClickSound(); setLoginMethod(null); }}
-                                className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-650 rounded-xl text-xs font-bold transition uppercase tracking-wider"
+                                className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition uppercase tracking-wider"
                               >
                                 Volver
                               </button>

@@ -173,6 +173,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </h3>
             </div>
             <button
+              aria-label={selectedLanguage === 'ES' ? 'Cerrar Mi Cuenta' : 'Close My Account'}
               id="btn-cuenta-close"
               onClick={() => setIsCuentaOpen(false)}
               className="p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
@@ -270,7 +271,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 <div className={`p-2.5 rounded-xl text-[10.5px] font-bold ${
                   biometricEnrollMsg.type === 'success' ? 'bg-emerald-50 text-emerald-800 border border-emerald-100' :
                   biometricEnrollMsg.type === 'error' ? 'bg-rose-50 text-rose-800 border border-rose-100' :
-                  'bg-teal-50 text-teal-805 border border-teal-100'
+                  'bg-teal-50 text-teal-900 border border-teal-100'
                 }`}>
                   {biometricEnrollMsg.text}
                 </div>
@@ -409,7 +410,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             {/* --- SOPORTE TÉCNICO VINCULADO AL CHAT CON IA --- */}
             <div id="soporte-ia-card" className="bg-gradient-to-tr from-slate-50 to-indigo-50/50 rounded-2xl p-4 border border-indigo-100 shadow-2xs space-y-3 text-left">
               <div className="flex items-center gap-2">
-                <div className="p-2 bg-indigo-50 text-indigo-750 rounded-xl">
+                <div className="p-2 bg-indigo-50 text-indigo-800 rounded-xl">
                   <MessageSquare className="w-4 h-4 text-indigo-600 animate-pulse" />
                 </div>
                 <div>
@@ -437,7 +438,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     setIsCuentaOpen(false);
                     setActiveTab('insights');
                   }}
-                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-750 text-white font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-pointer transition active:scale-97 flex items-center justify-center gap-1.5 shadow-sm hover:shadow-indigo-200"
+                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-800 text-white font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-pointer transition active:scale-97 flex items-center justify-center gap-1.5 shadow-sm hover:shadow-indigo-200"
                 >
                   <Sparkles className="w-3.5 h-3.5 text-indigo-200" />
                   <span>{selectedLanguage === 'ES' ? 'Chatear con Soporte IA' : 'Chat with AI Support'}</span>
@@ -446,7 +447,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
 
             {/* Colombia fintech products registry */}
-            <div className="bg-white rounded-2xl border border-slate-150 p-4 space-y-4 shadow-sm">
+            <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex flex-col text-left">
                   <span className="text-[10px] font-black text-slate-800 tracking-wider uppercase">
@@ -457,6 +458,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </span>
                 </div>
                 <button
+                  aria-label={showAddProductSettings ? (selectedLanguage === 'ES' ? 'Cerrar formulario de producto' : 'Close product form') : (selectedLanguage === 'ES' ? 'Agregar producto' : 'Add product')}
                   type="button"
                   onClick={() => { handleTap(); setShowAddProductSettings(!showAddProductSettings); }}
                   className={`p-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-center ${
@@ -621,7 +623,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 ) : (
                   <div className="space-y-2.5">
                     {userProfile.productos.map((prod) => (
-                      <div key={prod.id} className="p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-150 transition-colors flex flex-col space-y-2 text-left">
+                      <div key={prod.id} className="p-2.5 bg-slate-50 hover:bg-slate-100 rounded-xl border border-slate-200 transition-colors flex flex-col space-y-2 text-left">
                         <div className="flex justify-between items-center w-full">
                           <div className="flex items-center gap-2">
                             <CreditCard className="w-3.5 h-3.5 text-teal-600 animate-pulse flex-shrink-0" />
@@ -664,7 +666,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                               triggerDynamicIsland(
                                 selectedLanguage === 'ES' ? "Portafolio Removido" : "Portfolio Removed", 
                                 selectedLanguage === 'ES' ? `${prod.banco} Eliminado` : `${prod.banco} Removed`, 
-                                false
+                                true
                               );
                             }}
                             className="px-1.5 py-1 text-[9px] font-black uppercase text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition cursor-pointer"

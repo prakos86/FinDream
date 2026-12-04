@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useRef, useMemo } from 'react'; 
 import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
+import { InputMiles } from './components/InputMiles';
 import { auth, setCachedAccessToken } from './firebase';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
@@ -110,6 +111,7 @@ import { SplashIntro } from './components/SplashIntro';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
+import { conCantidad, textoLimpiarMovimientos } from './textos';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 /** Segundos que el globo "Prueba importar tu extracto" queda visible por sesión (QA B8). */
@@ -1643,13 +1645,22 @@ export default function App() {
   const { aviso: notchAlert, triggerDynamicIsland, cerrar: cerrarAvisoGlobal } = useAvisoGlobal();
 
   // Aviso tras "Borrar mis datos" / "Eliminar mi cuenta" (la app recarga al terminar).
-  useEffect(() => {
-    let accion: string | null = null;
+  // Tras eliminar la cuenta se ve el splash (encima de los avisos): el mensaje va en el splash (QA #17).
+  const [accionPostBorrado] = useState<string | null>(() => {
     try {
-      accion = sessionStorage.getItem('findream_aviso_post_borrado');
+      const a = sessionStorage.getItem('findream_aviso_post_borrado');
       sessionStorage.removeItem('findream_aviso_post_borrado');
-    } catch (e) {}
-    if (!accion) return;
+      return a;
+    } catch (e) { return null; }
+  });
+  const avisoPostBorrado = accionPostBorrado
+    ? (accionPostBorrado === 'cuenta'
+        ? { titulo: selectedLanguage === 'ES' ? 'Cuenta eliminada' : 'Account deleted', texto: selectedLanguage === 'ES' ? 'Tus datos y tu usuario se borraron.' : 'Your data and login were deleted.' }
+        : { titulo: selectedLanguage === 'ES' ? 'Datos borrados' : 'Data deleted', texto: selectedLanguage === 'ES' ? 'Empiezas desde cero.' : 'You are starting from scratch.' })
+    : null;
+  useEffect(() => {
+    const accion = accionPostBorrado;
+    if (!accion || showSplash) return;
     const t = setTimeout(() => {
       if (accion === 'cuenta') {
         triggerDynamicIsland(selectedLanguage === 'ES' ? 'Cuenta eliminada' : 'Account deleted', selectedLanguage === 'ES' ? 'Tus datos y tu usuario se borraron.' : 'Your data and login were deleted.', true);
@@ -1962,8 +1973,8 @@ export default function App() {
     triggerDynamicIsland(
       selectedLanguage === 'ES' ? 'Completado' : 'Done',
       selectedLanguage === 'ES'
-        ? `Se agregaron ${allToAdd.length} movimientos (${mixedImportState.totalNuevos} nuevos + ${mixedImportState.totalDuplicados} duplicados).`
-        : `${allToAdd.length} transactions added (${mixedImportState.totalNuevos} new + ${mixedImportState.totalDuplicados} duplicates).`,
+        ? `Se ${allToAdd.length === 1 ? 'agregó' : 'agregaron'} ${conCantidad(allToAdd.length, 'movimiento', 'movimientos')} (${conCantidad(mixedImportState.totalNuevos, 'nuevo', 'nuevos')} + ${conCantidad(mixedImportState.totalDuplicados, 'duplicado', 'duplicados')}).`
+        : `${conCantidad(allToAdd.length, 'transaction', 'transactions')} added (${mixedImportState.totalNuevos} new + ${conCantidad(mixedImportState.totalDuplicados, 'duplicate', 'duplicates')}).`,
       true
     );
     playTone('success', isMuted);
@@ -2361,8 +2372,8 @@ export default function App() {
           triggerDynamicIsland(
             selectedLanguage === 'ES' ? 'Completado' : 'Done',
             selectedLanguage === 'ES'
-              ? `Se agregaron ${nuevos.length} movimientos.`
-              : `${nuevos.length} transactions added.`,
+              ? `Se ${nuevos.length === 1 ? 'agregó' : 'agregaron'} ${conCantidad(nuevos.length, 'movimiento', 'movimientos')}.`
+              : `${conCantidad(nuevos.length, 'transaction', 'transactions')} added.`,
             true
           );
           playTone('success', isMuted);
@@ -2501,7 +2512,7 @@ export default function App() {
     saveTransacciones([...duplicatesPending, ...transacciones]);
     triggerDynamicIsland(
       selectedLanguage === "ES" ? "Gastos agregados" : "Expenses added",
-      selectedLanguage === "ES" ? `Agregaste ${duplicatesPending.length} gastos` : `Added ${duplicatesPending.length} expenses`,
+      selectedLanguage === "ES" ? `Agregaste ${conCantidad(duplicatesPending.length, 'gasto', 'gastos')}` : `Added ${conCantidad(duplicatesPending.length, 'expense', 'expenses')}`,
       true
     );
     setDuplicatesPending([]);
@@ -2519,7 +2530,7 @@ export default function App() {
       saveTransacciones([...chosen, ...transacciones]);
       triggerDynamicIsland(
         selectedLanguage === "ES" ? "Gastos agregados" : "Expenses added",
-        selectedLanguage === "ES" ? `Agregaste ${chosen.length} gastos` : `Added ${chosen.length} expenses`,
+        selectedLanguage === "ES" ? `Agregaste ${conCantidad(chosen.length, 'gasto', 'gastos')}` : `Added ${conCantidad(chosen.length, 'expense', 'expenses')}`,
         true
       );
     }
@@ -2794,16 +2805,14 @@ export default function App() {
     const pais = effectiveCountry === 'CL' ? (es ? 'Chile' : 'Chile') : 'Colombia';
     requestConfirmation(
       es ? 'Limpiar movimientos' : 'Clear transactions',
-      es
-        ? `⚠️ Se eliminarán los ${borrar.length} movimientos de ${pais}. Tus sueños, presupuestos, categorías y los datos de otros países no se tocan. ¿Continuar?`
-        : `⚠️ All ${borrar.length} transactions for ${pais} will be deleted. Your dreams, budgets, categories and other countries' data are kept. Continue?`,
+      textoLimpiarMovimientos(borrar.length, pais, es ? 'ES' : 'EN'),
       () => {
         saveTransacciones(conservar);
         playTone('delete', isMuted);
         triggerDynamicIsland(
           es ? 'Movimientos eliminados' : 'Transactions deleted',
-          es ? `Se borraron ${borrar.length} movimientos de ${pais}.` : `${borrar.length} transactions for ${pais} were deleted.`,
-          false
+          es ? `Se ${borrar.length === 1 ? 'borró' : 'borraron'} ${conCantidad(borrar.length, 'movimiento', 'movimientos')} de ${pais}.` : `${conCantidad(borrar.length, 'transaction', 'transactions')} for ${pais} ${borrar.length === 1 ? 'was' : 'were'} deleted.`,
+          true
         );
       }
     );
@@ -2906,7 +2915,7 @@ export default function App() {
           portafolios: (userProfile.portafolios || []).filter(p => p.id !== id)
         };
         saveUserProfileData(updatedProfile);
-        triggerDynamicIsland("Portafolio", selectedLanguage === 'ES' ? "Activo eliminado" : "Asset removed", false);
+        triggerDynamicIsland("Portafolio", selectedLanguage === 'ES' ? "Activo eliminado" : "Asset removed", true);
         playTone('delete', isMuted);
       }
     );
@@ -3158,7 +3167,7 @@ export default function App() {
                     placeholder={selectedLanguage === 'ES' ? 'Ingresa tu PIN / Clave' : 'Enter your key'}
                     value={lockPasswordInput}
                     onChange={(e) => setLockPasswordInput(e.target.value)}
-                    className="w-full bg-slate-900/90 border border-slate-750 rounded-xl py-3 pl-10 pr-4 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-teal-550 focus:border-transparent text-center"
+                    className="w-full bg-slate-900/90 border border-slate-800 rounded-xl py-3 pl-10 pr-4 text-xs font-bold text-white focus:outline-none focus:ring-2 focus:ring-teal-600 focus:border-transparent text-center"
                   />
                 </div>
               </div>
@@ -3166,7 +3175,7 @@ export default function App() {
               {lockStatus.text && (
                 <div className={`p-2.5 rounded-lg border text-center text-[10.5px] font-bold ${
                   lockStatus.type === 'success' 
-                    ? 'bg-teal-950/40 border-teal-850 text-teal-400' 
+                    ? 'bg-teal-950/40 border-teal-900 text-teal-400' 
                     : 'bg-rose-950/40 border-rose-950 text-rose-400'
                 }`}>
                   {lockStatus.text}
@@ -3207,7 +3216,7 @@ export default function App() {
                   );
                 }, 1400);
               }}
-              className="w-full py-3 bg-slate-905 hover:bg-slate-850 border border-slate-800 hover:border-teal-500/50 rounded-xl text-xs font-black text-teal-400 flex items-center justify-center gap-2.5 transition active:scale-97 cursor-pointer group"
+              className="w-full py-3 bg-slate-900 hover:bg-slate-900 border border-slate-800 hover:border-teal-500/50 rounded-xl text-xs font-black text-teal-400 flex items-center justify-center gap-2.5 transition active:scale-97 cursor-pointer group"
             >
               <div className="relative">
                 <Fingerprint className="w-5 h-5 text-teal-400 group-hover:scale-110 transition-all animate-pulse" />
@@ -3226,7 +3235,7 @@ export default function App() {
     }
 
     return (
-      <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-905 overflow-hidden relative">
+      <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-950 overflow-hidden relative">
       {/* iOS App Top Bar Style */}
       <div className="flex justify-between items-center gap-2 px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -3275,7 +3284,7 @@ export default function App() {
           )}
 
           {/* Language Selection Dropdown */}
-          <div className="relative flex items-center bg-slate-50 hover:bg-slate-150 border border-slate-200/60 rounded-xl px-2 py-1 gap-1 shadow-2xs transition-colors">
+          <div className="relative flex items-center bg-slate-50 hover:bg-slate-200 border border-slate-200/60 rounded-xl px-2 py-1 gap-1 shadow-2xs transition-colors">
             <span className="text-[10px] font-black text-slate-700">
               {selectedLanguage === 'ES' ? '🌐 ES' : '🌐 EN'}
             </span>
@@ -3306,7 +3315,7 @@ export default function App() {
       </div>
 
       {/* Main Screen Scroll Viewport */}
-      <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-32 relative">
+      <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-[calc(11rem+env(safe-area-inset-bottom,0px))] relative">
         {activeTab === 'finance' ? (
           <div className="p-5 space-y-5">
             {/* --- FILTRO DE TIEMPO (Pill Slide iOS - NOW AT THE TOP CONSTRAINING EVERYTHING BELOW) --- */}
@@ -3380,7 +3389,7 @@ export default function App() {
           <motion.div 
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            className="bg-emerald-550 glass-card p-4 rounded-2xl shadow-sm text-white flex flex-col justify-between"
+            className="bg-emerald-600 glass-card p-4 rounded-2xl shadow-sm text-white flex flex-col justify-between"
             style={{ backgroundImage: 'linear-gradient(135deg, #10B981, #059669)' }}
           >
             <div className="flex justify-between items-center w-full">
@@ -3410,7 +3419,7 @@ export default function App() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="bg-red-550 glass-card p-4 rounded-2xl shadow-sm text-white flex flex-col justify-between"
+            className="bg-red-600 glass-card p-4 rounded-2xl shadow-sm text-white flex flex-col justify-between"
             style={{ backgroundImage: 'linear-gradient(135deg, #EF4444, #DC2626)' }}
           >
             <div className="flex justify-between items-center w-full">
@@ -3541,7 +3550,7 @@ export default function App() {
           }).filter(s => s.monto > 0);
 
           return (
-            <div className="bg-white rounded-2xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-gray-105 space-y-4 text-left">
+            <div className="bg-white rounded-2xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 space-y-4 text-left">
               <div className="flex flex-col text-left">
                 <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">{selectedLanguage === 'ES' ? 'Análisis de Gastos' : 'Spending analysis'}</h3>
                 <span className="text-[10px] text-slate-400 font-semibold mt-0.5">{selectedLanguage === 'ES' ? 'Distribución porcentual por categoría' : 'Percentage breakdown by category'} ({etiquetaFiltro(filtroSeleccionado, selectedLanguage)})</span>
@@ -3656,7 +3665,7 @@ export default function App() {
                             <span className="text-[10.5px] font-black text-slate-800">
                               ${slice.monto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                             </span>
-                            <span className="text-[9px] font-black text-slate-450 bg-slate-100 px-1.5 py-0.2 rounded-full min-w-8 text-center block">
+                            <span className="text-[9px] font-black text-slate-600 bg-slate-100 px-1.5 py-0.2 rounded-full min-w-8 text-center block">
                               {Math.round(slice.percentage)}%
                             </span>
                           </div>
@@ -4053,6 +4062,7 @@ export default function App() {
                             </p>
                           </div>
                           <button
+                            aria-label={selectedLanguage === 'ES' ? 'Editar movimiento' : 'Edit transaction'}
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
@@ -4297,6 +4307,7 @@ export default function App() {
             />
             {busquedaGasto && (
               <button
+                aria-label={selectedLanguage === 'ES' ? 'Borrar búsqueda' : 'Clear search'}
                 onClick={() => setBusquedaGasto('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
@@ -4402,7 +4413,7 @@ export default function App() {
                                     {selectedLanguage === 'ES' ? 'INGRESO' : 'INCOME'}
                                   </span>
                                   {t.formaPago && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-emerald-50 text-emerald-950 border border-emerald-150 uppercase tracking-tight">
+                                    <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-emerald-50 text-emerald-950 border border-emerald-200 uppercase tracking-tight">
                                       💰 {traducirFormaPago(t.formaPago, selectedLanguage)}
                                     </span>
                                   )}
@@ -4423,6 +4434,7 @@ export default function App() {
 
                           {/* Edit Transaction Trigger */}
                           <button
+                            aria-label={selectedLanguage === 'ES' ? 'Editar movimiento' : 'Edit transaction'}
                             id={`btn-editar-${t.id}`}
                             onClick={() => { handleTap(); setEditingTransaction(t); }}
                             className="p-1 px-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer border border-transparent hover:border-indigo-100"
@@ -4728,6 +4740,7 @@ export default function App() {
                           </div>
                         </div>
                         <button
+                          aria-label={showAddProductTab ? (selectedLanguage === 'ES' ? 'Cerrar formulario de producto' : 'Close product form') : (selectedLanguage === 'ES' ? 'Agregar producto' : 'Add product')}
                           type="button"
                           onClick={() => { handleTap(); setShowAddProductTab(!showAddProductTab); }}
                           className={`p-2 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-center ${
@@ -4744,7 +4757,7 @@ export default function App() {
                       {showAddProductTab && (
                         <form
                           key={editingProducto ? `edit-${editingProducto.id}` : 'new-prod'}
-                          className="bg-white rounded-2xl border border-slate-350 p-4 space-y-4 shadow-sm"
+                          className="bg-white rounded-2xl border border-slate-400 p-4 space-y-4 shadow-sm"
                           onSubmit={(e) => {
                             e.preventDefault();
                             const bankSel = (document.getElementById('prod-tab-bank-select') as HTMLSelectElement)?.value || activeBanks[0];
@@ -4805,7 +4818,7 @@ export default function App() {
                             const franchiseEl = document.getElementById('prod-tab-franchise-select') as HTMLSelectElement;
                             if (franchiseEl) franchiseEl.value = activeFranchises[0];
                           }}>
-                        <div className="bg-slate-100/90 p-4 rounded-xl border border-slate-350 space-y-3 text-left">
+                        <div className="bg-slate-100/90 p-4 rounded-xl border border-slate-400 space-y-3 text-left">
                           <span className="text-[10px] font-black uppercase text-[#004D40] tracking-wider block">
                             {editingProducto 
                               ? (selectedLanguage === 'ES' ? 'Editar Producto' : 'Edit Product')
@@ -4933,7 +4946,7 @@ export default function App() {
                           ) : (
                             <div className="space-y-3">
                               {filteredList.map((prod) => (
-                                <div key={prod.id} className="p-4 bg-white hover:bg-slate-50 rounded-2xl border border-slate-350 shadow-xs transition-all flex flex-col space-y-3">
+                                <div key={prod.id} className="p-4 bg-white hover:bg-slate-50 rounded-2xl border border-slate-400 shadow-xs transition-all flex flex-col space-y-3">
                                   <div className="flex justify-between items-center w-full">
                                     <div className="flex items-center gap-2.5">
                                       <div className="p-1.5 bg-teal-50 rounded-lg text-[#00897B] flex-shrink-0 border border-teal-100/50">
@@ -4960,6 +4973,7 @@ export default function App() {
                                     </div>
                                     <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
                                       <button
+                                        aria-label={selectedLanguage === 'ES' ? 'Editar producto' : 'Edit product'}
                                         type="button"
                                         onClick={() => { handleTap(); startEditingProducto(prod); }}
                                         className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer border-r border-slate-200"
@@ -4976,7 +4990,7 @@ export default function App() {
                                           triggerDynamicIsland(
                                             selectedLanguage === "ES" ? "Producto Eliminado" : "Product Removed",
                                             `${prod.banco} Eliminado`,
-                                            false
+                                            true
                                           );
                                         }}
                                         className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
@@ -5068,7 +5082,7 @@ export default function App() {
                           <h3 className="text-sm font-black text-slate-900 mt-1">
                             {selectedLanguage === 'ES' ? '¿Qué producto financiero buscas?' : 'What financial product are you seeking?'}
                           </h3>
-                          <p className="text-[10px] text-slate-450 font-medium leading-relaxed">
+                          <p className="text-[10px] text-slate-600 font-medium leading-relaxed">
                             {selectedLanguage === 'ES' 
                               ? 'Dile a la IA tus necesidades específicas (bajas tasas, sin costo, cashback) en tu país y te sugerirá las mejores opciones.' 
                               : 'Specify your needs (low rates, no fees, cashback) in your country and the AI will recommend prime choices.'}
@@ -5097,7 +5111,7 @@ export default function App() {
                                   setCustomProductQuery(tag.query);
                                   handleCustomProductSearch(tag.query);
                                 }}
-                                className="px-2.5 py-1 text-[10px] font-extrabold text-slate-900 bg-slate-200 hover:bg-slate-300 hover:text-teal-950 rounded-lg transition-all cursor-pointer border border-slate-450 hover:border-teal-400 shadow-xs"
+                                className="px-2.5 py-1 text-[10px] font-extrabold text-slate-900 bg-slate-200 hover:bg-slate-300 hover:text-teal-950 rounded-lg transition-all cursor-pointer border border-slate-500 hover:border-teal-400 shadow-xs"
                               >
                                 {tag.label}
                               </button>
@@ -5188,7 +5202,7 @@ export default function App() {
 
                           <div className="space-y-3.5">
                             {customProductRecommendations.length === 0 ? (
-                              <div className="p-8 text-center bg-white rounded-3xl border border-dashed border-slate-350 text-xs font-semibold text-slate-500">
+                              <div className="p-8 text-center bg-white rounded-3xl border border-dashed border-slate-400 text-xs font-semibold text-slate-500">
                                 {selectedLanguage === 'ES' ? 'No se encontraron ofertas viables para esta consulta. Intenta cambiar de palabras clave.' : 'No matches found. Try broadening your criteria.'}
                               </div>
                             ) : (
@@ -5217,20 +5231,20 @@ export default function App() {
                                       </div>
 
                                       {/* Cost card */}
-                                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150 flex justify-between items-center text-xs">
+                                      <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex justify-between items-center text-xs">
                                         <span className="text-slate-500 font-bold">{selectedLanguage === 'ES' ? 'Costo de Manejo:' : 'Handling Fee:'}</span>
                                         <strong className="text-indigo-900 font-black">{rec.costoMensual}</strong>
                                       </div>
 
                                       {/* AI explanation */}
-                                      <p className="text-[10.5px] text-slate-600 bg-indigo-50/25 p-3 rounded-xl border border-indigo-150/10 italic leading-normal">
+                                      <p className="text-[10.5px] text-slate-600 bg-indigo-50/25 p-3 rounded-xl border border-indigo-200/10 italic leading-normal">
                                         💡 <strong>AI Reason:</strong> {rec.razon}
                                       </p>
 
                                       {/* Benefits list */}
                                       <div className="space-y-1.5">
                                         <span className="text-[9.5px] font-black uppercase text-slate-400 tracking-widest block">{t('beneficios')}</span>
-                                        <ul className="space-y-1 text-[11px] text-slate-705">
+                                        <ul className="space-y-1 text-[11px] text-slate-800">
                                           {rec.beneficios.map((ben, bIdx) => (
                                             <li key={bIdx} className="flex items-start gap-1.5">
                                               <span className="text-[#00897B] mt-0.5 flex-shrink-0">✓</span>
@@ -5246,7 +5260,7 @@ export default function App() {
                                           <button
                                             type="button"
                                             disabled
-                                            className="w-full py-2 bg-emerald-50 text-emerald-700 border border-emerald-250 font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-not-allowed flex items-center justify-center gap-1"
+                                            className="w-full py-2 bg-emerald-50 text-emerald-700 border border-emerald-300 font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-not-allowed flex items-center justify-center gap-1"
                                           >
                                             <Check className="w-3.5 h-3.5 stroke-[3px]" />
                                             <span>{selectedLanguage === 'ES' ? 'Vinculado al Portafolio ✅' : 'Linked to active portfolio ✅'}</span>
@@ -5315,20 +5329,20 @@ export default function App() {
                                 </div>
 
                                 {/* Dynamic Cost info */}
-                                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-150 flex justify-between items-center text-xs">
+                                <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200 flex justify-between items-center text-xs">
                                   <span className="text-slate-500 font-bold">{t('costo_mensual')}:</span>
                                   <strong className="text-indigo-900 font-black">{rec.costoMensual}</strong>
                                 </div>
 
                                 {/* Reason based on expenses */}
-                                <p className="text-[10.5px] text-slate-600 bg-teal-50/20 p-3 rounded-xl border border-teal-150/10 italic leading-normal">
+                                <p className="text-[10.5px] text-slate-600 bg-teal-50/20 p-3 rounded-xl border border-teal-200/10 italic leading-normal">
                                   💡 <strong>AI Insights:</strong> {rec.razon}
                                 </p>
 
                                 {/* Bullet Benefits list */}
                                 <div className="space-y-1.5">
                                   <span className="text-[9.5px] font-black uppercase text-slate-400 tracking-widest block">{t('beneficios')}</span>
-                                  <ul className="space-y-1 text-[11px] text-slate-705">
+                                  <ul className="space-y-1 text-[11px] text-slate-800">
                                     {rec.beneficios.map((ben, bIdx) => (
                                       <li key={bIdx} className="flex items-start gap-1.5">
                                         <span className="text-[#00897B] mt-0.5 flex-shrink-0">✓</span>
@@ -5344,7 +5358,7 @@ export default function App() {
                                     <button
                                       type="button"
                                       disabled
-                                      className="w-full py-2 bg-emerald-50 text-emerald-700 border border-emerald-250 font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-not-allowed flex items-center justify-center gap-1"
+                                      className="w-full py-2 bg-emerald-50 text-emerald-700 border border-emerald-300 font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-not-allowed flex items-center justify-center gap-1"
                                     >
                                       <Check className="w-3.5 h-3.5 stroke-[3px]" />
                                       <span>{selectedLanguage === 'ES' ? 'Vinculado al Portafolio ✅' : 'Linked to active portfolio ✅'}</span>
@@ -5442,7 +5456,7 @@ export default function App() {
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Valor' : 'Value'}</label>
-                  <input type="text" inputMode="numeric" value={nuevoPortafolio.valor} onChange={e => setNuevoPortafolio({...nuevoPortafolio, valor: e.target.value.replace(/[^0-9.]/g, '')})} placeholder="$ 0" className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
+                  <InputMiles valor={Number(nuevoPortafolio.valor) || 0} onValor={n => setNuevoPortafolio({...nuevoPortafolio, valor: n > 0 ? String(n) : ''})} placeholder="$ 0" aria-label={selectedLanguage === 'ES' ? 'Valor' : 'Value'} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Plataforma' : 'Platform'}</label>
@@ -5844,9 +5858,10 @@ export default function App() {
               }
             }}
             className="w-14 h-14 bg-[#0d9488] rounded-full flex items-center justify-center text-white border-[3px] border-white shadow-lg active:scale-95 duration-200 cursor-pointer select-none"
+            aria-label={selectedLanguage === 'ES' ? 'Agregar movimiento' : 'Add transaction'}
             title={selectedLanguage === 'ES' ? 'Presiona para elegir; mantén presionado para dictar con voz' : 'Tap to choose; press and hold to dictate by voice'}
           >
-            <Plus className="w-7 h-7 stroke-[3px]" />
+            <Plus className="w-7 h-7 stroke-[3px]" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -5861,7 +5876,7 @@ export default function App() {
         </div>
       )}
 
-      <div id="bottom-nav-scroll" className="absolute bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-gray-150 grid grid-cols-8 items-center justify-items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] px-1 overflow-hidden">
+      <div id="bottom-nav-scroll" className="absolute bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-gray-200 grid grid-cols-8 items-center justify-items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] px-1 overflow-hidden">
         {tabOrder.slice(0, 3).map((tabId) => {
           const tab = ALL_TABS.find(t => t.id === tabId);
           if (!tab) return null;
@@ -5998,6 +6013,7 @@ export default function App() {
                   </h3>
                 </div>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar categorías' : 'Close categories'}
                   onClick={() => { handleTap(); setShowManageCategories(false); }}
                   className="p-1.5 hover:bg-slate-100 rounded-full text-slate-400 transition"
                 >
@@ -6012,7 +6028,7 @@ export default function App() {
                 </h4>
                 <div className="grid grid-cols-1 gap-2 max-h-[220px] overflow-y-auto pr-1">
                   {categorias.map((c) => (
-                    <div key={c.nombre} className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-150 rounded-xl">
+                    <div key={c.nombre} className="flex items-center justify-between p-2.5 bg-slate-50 border border-slate-200 rounded-xl">
                       <div 
                         className="flex items-center gap-2.5 cursor-pointer flex-1"
                         onClick={() => {
@@ -6083,7 +6099,7 @@ export default function App() {
                           className={`p-2.5 rounded-xl border text-xs font-bold flex flex-col items-center justify-center transition-all cursor-pointer ${
                             yaExiste
                               ? 'border-emerald-100 bg-emerald-50 text-emerald-700 font-extrabold cursor-default opacity-85'
-                              : 'border-slate-150 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 active:scale-95 shadow-3xs'
+                              : 'border-slate-200 bg-white hover:bg-slate-50 hover:border-slate-300 text-slate-700 active:scale-95 shadow-3xs'
                           }`}
                         >
                           <span className="text-base shrink-0 mb-1">
@@ -6104,7 +6120,7 @@ export default function App() {
                 </div>
 
                 {/* 2. SECCIÓN DE CREACIÓN PERSONALIZADA */}
-                <div className="border-t border-dashed border-slate-150 pt-4 space-y-3.5">
+                <div className="border-t border-dashed border-slate-200 pt-4 space-y-3.5">
                   <h4 className="text-[10px] font-black uppercase tracking-wider text-slate-500">
                     {selectedLanguage === 'ES' ? '2. O crea una Personalizada' : '2. Or Create Custom Category'}
                   </h4>
@@ -6153,7 +6169,7 @@ export default function App() {
                             className={`p-2 rounded-xl border text-base font-bold flex flex-col items-center justify-center transition-all cursor-pointer ${
                               isSelected
                                 ? 'border-[#312E81] bg-indigo-50 leading-none shadow-3xs ring-2 ring-[#312E81]/30 scale-102'
-                                : 'border-slate-150 hover:bg-slate-50 hover:border-slate-300'
+                                : 'border-slate-200 hover:bg-slate-50 hover:border-slate-300'
                             }`}
                           >
                             <span>{iconData.label}</span>
@@ -6189,7 +6205,7 @@ export default function App() {
                             type="button"
                             onClick={() => { handleTap(); setNewCatColor(col); }}
                             className={`w-6 h-6 rounded-full border transition-all cursor-pointer flex items-center justify-center ${
-                              isSel ? 'ring-2 ring-indigo-650 scale-110 shadow-3xs border-white' : 'border-transparent hover:scale-105'
+                              isSel ? 'ring-2 ring-indigo-700 scale-110 shadow-3xs border-white' : 'border-transparent hover:scale-105'
                             }`}
                             style={{ backgroundColor: col }}
                           >
@@ -6245,6 +6261,7 @@ export default function App() {
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-[17px] font-black text-slate-900 tracking-tight">{selectedLanguage === 'ES' ? 'Nuevo Movimiento' : 'New Transaction'}</h3>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar nuevo movimiento' : 'Close new transaction'}
                   id="btn-sheet-close"
                   onClick={() => setIsAddingOpen(false)}
                   className="p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
@@ -6387,7 +6404,7 @@ export default function App() {
                     id="btn-choice-cancel"
                     type="button"
                     onClick={() => setIsAddingOpen(false)}
-                    className="w-full py-2.5 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-150 rounded-xl cursor-pointer mt-2"
+                    className="w-full py-2.5 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-200 rounded-xl cursor-pointer mt-2"
                   >
                     {selectedLanguage === 'ES' ? 'Cerrar' : 'Close'}
                   </button>
@@ -6489,6 +6506,7 @@ export default function App() {
                   {selectedLanguage === 'ES' ? 'Modificar Movimiento' : 'Modify Transaction'}
                 </h3>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar edición' : 'Close editing'}
                   id="btn-edit-sheet-close"
                   onClick={() => setEditingTransaction(null)}
                   className="p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
@@ -6567,6 +6585,7 @@ export default function App() {
                   </h3>
                 </div>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar registro rápido' : 'Close quick entry'}
                   onClick={() => {
                     handleTap();
                     setQuickAddOpen(false);
@@ -6644,7 +6663,7 @@ export default function App() {
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white cursor-pointer"
                   >
                     {getMergedPaymentMethods().map(p => (
-                      <option key={p} value={p}>{traducirFormaPago(p, selectedLanguage)}</option>
+                      <option key={p} value={p}>{/^efectivo$/i.test(p) ? '💵 ' : ''}{traducirFormaPago(p, selectedLanguage)}</option>
                     ))}
                   </select>
                 </div>
@@ -6705,6 +6724,7 @@ export default function App() {
                   {selectedLanguage === 'ES' ? 'Editar Activo' : 'Edit Asset'}
                 </h3>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar edición del activo' : 'Close asset editing'}
                   type="button"
                   onClick={() => setEditingPortafolio(null)}
                   className="p-2 bg-slate-100 rounded-full text-slate-500 hover:text-slate-800 transition"
@@ -6720,7 +6740,7 @@ export default function App() {
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Valor' : 'Value'}</label>
-                  <input type="text" inputMode="numeric" value={editPortafolioValor} onChange={e => setEditPortafolioValor(e.target.value.replace(/[^0-9.]/g, ''))} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
+                  <InputMiles valor={Math.round(parseFloat(editPortafolioValor) || 0)} onValor={n => setEditPortafolioValor(n > 0 ? String(n) : '')} aria-label={selectedLanguage === 'ES' ? 'Valor' : 'Value'} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
                 </div>
                 <div>
                   <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Plataforma / Banco' : 'Platform / Bank'}</label>
@@ -6731,7 +6751,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setEditingPortafolio(null)}
-                    className="flex-1 py-3 text-xs font-black text-slate-600 bg-slate-100 hover:bg-slate-250 rounded-xl cursor-pointer text-center border border-slate-200"
+                    className="flex-1 py-3 text-xs font-black text-slate-600 bg-slate-100 hover:bg-slate-300 rounded-xl cursor-pointer text-center border border-slate-200"
                   >
                     {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
                   </button>
@@ -6845,7 +6865,7 @@ export default function App() {
                 exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 350 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[270px] w-full text-center shadow-2xl border border-gray-150 overflow-hidden"
+                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[270px] w-full text-center shadow-2xl border border-gray-200 overflow-hidden"
               >
                 <div className="p-5">
                   <h4 className="text-[16px] font-extrabold text-slate-900 leading-tight">
@@ -6931,7 +6951,7 @@ export default function App() {
                 exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 350 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[280px] w-full text-center shadow-2xl border border-gray-150 overflow-hidden"
+                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[280px] w-full text-center shadow-2xl border border-gray-200 overflow-hidden"
               >
                 <div className="p-5 pb-4">
                   <div className="text-3xl mb-2">💳</div>
@@ -6971,7 +6991,7 @@ export default function App() {
                         triggerDynamicIsland(
                           selectedLanguage === 'ES' ? "Compra Eliminada" : "Purchase Deleted", 
                           selectedLanguage === 'ES' ? "Se borró la compra completa con sus cuotas." : "The entire purchase and its installments were deleted.", 
-                          false
+                          true
                         );
                       }
                       setDeleteCuotaDialog({ isOpen: false, tx: null });
@@ -7027,7 +7047,7 @@ export default function App() {
                         triggerDynamicIsland(
                           selectedLanguage === 'ES' ? "Cuota Eliminada" : "Installment Deleted", 
                           selectedLanguage === 'ES' ? "Se borró únicamente esta cuota mensual." : "Only this monthly installment was deleted.", 
-                          false
+                          true
                         );
                       }
                       setDeleteCuotaDialog({ isOpen: false, tx: null });
@@ -7072,7 +7092,7 @@ export default function App() {
                 exit={{ scale: 0.9, opacity: 0 }}
                 transition={{ type: 'spring', damping: 25, stiffness: 350 }}
                 onClick={(e) => e.stopPropagation()}
-                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[270px] w-full text-center shadow-2xl border border-gray-150 overflow-hidden"
+                className="bg-white/95 backdrop-blur-md rounded-2xl max-w-[270px] w-full text-center shadow-2xl border border-gray-200 overflow-hidden"
               >
                 <div className="p-5">
                   <div className="text-3xl mb-2">⚠️</div>
@@ -7188,7 +7208,7 @@ export default function App() {
                 </div>
 
                 {/* Try redirect fallback */}
-                <div className="mt-4 pt-3 border-t border-slate-850 flex flex-col gap-2">
+                <div className="mt-4 pt-3 border-t border-slate-900 flex flex-col gap-2">
                   <p className="text-[10px] text-slate-400 text-center leading-normal">
                     ¿Problemas con el modo privado y la pantalla de carga?
                   </p>
@@ -7202,7 +7222,7 @@ export default function App() {
                         alert("Error al intentar redirección: " + String(e));
                       }
                     }}
-                    className="w-full py-1.5 bg-slate-800 hover:bg-slate-755 text-slate-400 hover:text-white rounded-lg text-[10px] font-semibold transition-colors cursor-pointer"
+                    className="w-full py-1.5 bg-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg text-[10px] font-semibold transition-colors cursor-pointer"
                   >
                     {selectedLanguage === 'ES' ? 'Intentar redirección de Google' : 'Try Google redirect'}
                   </button>
@@ -7246,6 +7266,7 @@ export default function App() {
             isMuted={isMuted}
             onToggleMute={() => setIsMuted(!isMuted)}
             selectedLanguage={selectedLanguage}
+            avisoInicial={avisoPostBorrado}
           />
         )}
       </AnimatePresence>
@@ -7360,7 +7381,7 @@ export default function App() {
                   setPdfPasswordModalOpen(false);
                   if (pdfPasswordReject) pdfPasswordReject(new Error('User cancelled password prompt'));
                 }}
-                className="flex-1 py-3 bg-slate-100 text-slate-600 text-xs font-black rounded-2xl hover:bg-slate-150 transition-colors"
+                className="flex-1 py-3 bg-slate-100 text-slate-600 text-xs font-black rounded-2xl hover:bg-slate-200 transition-colors"
               >
                 {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
               </button>
