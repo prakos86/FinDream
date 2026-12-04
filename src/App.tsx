@@ -3228,15 +3228,15 @@ export default function App() {
     return (
       <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-905 overflow-hidden relative">
       {/* iOS App Top Bar Style */}
-      <div className="flex justify-between items-center px-5 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
-        <div className="flex items-center gap-2.5">
+      <div className="flex justify-between items-center gap-2 px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
           {/* Detailed beautiful turquoise vector logo of FinDream attached reference */}
           <div className="relative w-11 h-11 flex items-center justify-center bg-white rounded-xl border border-teal-100 p-0.5 flex-shrink-0 shadow-xs">
             <FinDreamLogo size="sm" variant="icon-only" animated={false} />
           </div>
-          <div>
-            <h1 className="text-[17px] font-black tracking-tight text-slate-900 leading-tight flex items-center gap-1.5">
-              {activeTab === 'finance' 
+          <div className="min-w-0">
+            <h1 className="text-[17px] font-black tracking-tight text-slate-900 leading-tight flex items-center gap-1.5 min-w-0">
+              <span className="truncate">{activeTab === 'finance' 
                 ? t('tab_resumen') 
                 : activeTab === 'cloud' 
                   ? t('tab_sueno') 
@@ -3250,18 +3250,18 @@ export default function App() {
                           ? t('MI_RUTA')
                         : activeTab === 'recurrentes'
                           ? (selectedLanguage === 'ES' ? 'Recurrentes' : 'Recurring')
-                          : t('tab_insights')}
-              <span>{effectiveCountry === 'CO' ? '🇨🇴' : '🇨🇱'}</span>
+                          : t('tab_insights')}</span>
+              <span className="shrink-0">{effectiveCountry === 'CO' ? '🇨🇴' : '🇨🇱'}</span>
             </h1>
           </div>
         </div>
 
         {/* --- COUNTRY, LANGUAGE AND USER PROFILE SECTION --- */}
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
           {MULTIPAIS_HABILITADO && (
             <div className="relative flex items-center bg-slate-50 hover:bg-slate-100 border border-slate-200/60 rounded-xl px-1.5 py-1 gap-1 shadow-2xs transition-colors">
-              <span className="text-[10px] font-black text-slate-700 flex items-center gap-0.5">
-                {selectedCountry === 'CO' ? '🇨🇴  COP' : '🇨🇱  CLP'}
+              <span className="text-[10px] font-black text-slate-700 flex items-center gap-1 whitespace-nowrap">
+                {selectedCountry === 'CO' ? '🇨🇴 COP' : '🇨🇱 CLP'}
               </span>
               <select
                 value={selectedCountry}
@@ -3292,13 +3292,15 @@ export default function App() {
           {/* --- MI CUENTA BUTTON --- */}
           <button
             id="btn-mi-cuenta"
+            aria-label={t('mi_cuenta')}
+            title={t('mi_cuenta')}
             onClick={() => { handleTap(); setIsCuentaOpen(true); }}
             className="flex items-center gap-1 px-2 py-1 bg-gradient-to-tr from-[#00897B]/5 to-[#00897B]/15 hover:from-[#00897B]/15 hover:to-[#00897B]/25 text-[#00796B] rounded-xl text-[10.5px] font-black tracking-tight transition-all cursor-pointer border border-[#00897B]/20 active:scale-95 shadow-sm"
           >
             <div className="w-4.5 h-4.5 rounded-full bg-[#00897B] text-white flex items-center justify-center font-bold text-[9px]">
               {userProfile.nombre ? userProfile.nombre.charAt(0).toUpperCase() : 'P'}
             </div>
-            <span className="font-extrabold whitespace-nowrap">{t('mi_cuenta')}</span>
+            <span className="font-extrabold whitespace-nowrap hidden min-[430px]:inline">{t('mi_cuenta')}</span>
           </button>
         </div>
       </div>
@@ -4383,7 +4385,7 @@ export default function App() {
                                   </span>
                                   {t.formaPago && (
                                     <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-slate-100 text-slate-800 border border-slate-200 uppercase tracking-tight">
-                                      💳 {traducirFormaPago(t.formaPago, selectedLanguage)}
+                                      {/^efectivo/i.test(t.formaPago) ? '💵' : '💳'} {traducirFormaPago(t.formaPago, selectedLanguage)}
                                     </span>
                                   )}
                                   {t.cuotasTotal && t.cuotaActual && (
@@ -5525,13 +5527,13 @@ export default function App() {
                       </div>
                       <div>
                         <h4 className="text-xs font-black text-slate-800 uppercase tracking-widest">{t('optimizar_sueno')}</h4>
-                        <p className="text-[9px] text-slate-400">Recomendaciones personalizadas</p>
+                        <p className="text-[9px] text-slate-500">{selectedLanguage === 'ES' ? 'Recomendaciones personalizadas' : 'Personalized recommendations'}</p>
                       </div>
                     </div>
 
                     <div className="space-y-2 text-xs">
                       <p className="text-[11px] text-slate-600 leading-relaxed">
-                        {t('consejo_gasto')} <strong className="text-slate-800">{translateCategory(majorGasto.nombre)}</strong> con <strong className="text-slate-800">{formatCurrency(majorGasto.total)}</strong> ({majorGasto.percentage}% del total).
+                        {t('consejo_gasto')} <strong className="text-slate-800">{translateCategory(majorGasto.nombre)}</strong> {selectedLanguage === 'ES' ? 'con' : 'with'} <strong className="text-slate-800">{formatCurrency(majorGasto.total)}</strong> ({majorGasto.percentage}% {selectedLanguage === 'ES' ? 'del total' : 'of total'}).
                       </p>
                       <p className="text-[11.5px] text-[#00897B] font-semibold bg-[#E0F2F1]/30 p-3 rounded-xl border border-[#00897B]/10 leading-relaxed">
                         💡 <strong>{t('consejo_ahorro')}:</strong> {t('consejo_ahorro_desc', { cat: translateCategory(majorGasto.nombre), amount: formatCurrency(Math.round(majorGasto.total * 0.15)) })}
@@ -6880,7 +6882,7 @@ export default function App() {
                         className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                       >
                         {confirmDialog.select.options.map(o => (
-                          <option key={o} value={o}>{o}</option>
+                          <option key={o} value={o}>{traducirFormaPago(o, selectedLanguage)}</option>
                         ))}
                       </select>
                     </label>

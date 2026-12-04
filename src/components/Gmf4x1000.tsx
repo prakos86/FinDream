@@ -50,7 +50,7 @@ export const Gmf4x1000: React.FC<Gmf4x1000Props> = ({ transaccionesPeriodo, peri
       >
         <span className="flex items-center gap-2 text-xs font-black text-slate-800">
           <Calculator className="w-4 h-4 text-amber-600" />
-          4x1000 (GMF) · {(GMF_TASA * 100).toFixed(1).replace('.', ',')}%
+          4x1000 (GMF) · {es ? (GMF_TASA * 100).toFixed(1).replace('.', ',') : (GMF_TASA * 100).toFixed(1)}%
         </span>
         <span className="flex items-center gap-2">
           <span className="text-[11px] font-black text-amber-700">{mostrar(cop(cuentaExenta ? gmfPeriodoExenta : gmf))}</span>

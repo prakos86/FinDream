@@ -458,7 +458,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="bg-white rounded-t-[36px] w-full max-w-lg p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto no-scrollbar"
+              className="bg-white rounded-t-[36px] w-full max-w-md p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto no-scrollbar"
             >
               <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
               

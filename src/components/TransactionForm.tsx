@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { hoyLocal } from '../fechas';
+import { formatearNumero } from '../formatoMoneda';
 import { traducirCategoria } from '../etiquetas';
 import { errorMontoMovimiento } from '../validaciones';
 import { motion } from 'motion/react';
@@ -183,8 +184,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       playTone('success', isMuted);
       triggerDynamicIsland(
         popupTipo === 'Ingreso' ? (selectedLanguage === 'ES' ? "¡Ingreso añadido!" : "Income added!") : (selectedLanguage === 'ES' ? "¡Gasto registrado!" : "Expense recorded!"), 
-        `${popupTipo === 'Ingreso' ? '+' : '-'}$${num.toLocaleString('es-CO')}`, 
-        popupTipo === 'Ingreso'
+        `${popupTipo === 'Ingreso' ? '+' : '-'}$${formatearNumero(num)}`, 
+        true // éxito: icono de check también para gastos (QA ronda 2)
       );
       
       onSave(nueva);

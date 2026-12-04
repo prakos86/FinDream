@@ -49,13 +49,13 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-3.5">
         {/* Tarjeta de Superavit */}
         <div className="bg-white rounded-xl p-3 border-l-4 border-teal-500 shadow-xs">
-          <p className="text-[10px] font-bold text-slate-500 mb-0.5">
+          <p className="text-[10px] font-bold text-slate-600 mb-0.5">
             {selectedLanguage === 'ES' ? 'Tu plan' : 'Your plan'}
           </p>
           <p className="text-lg font-black text-teal-600">
-            ${Math.round(ahorroPlan).toLocaleString('es-CO')}{selectedLanguage === 'ES' ? '/mes' : '/mo'}
+            ${Math.round(ahorroPlan).toLocaleString('es-CO')}<span className="text-xs font-bold">{selectedLanguage === 'ES' ? '/mes' : '/mo'}</span>
           </p>
-          <p className="text-[9px] font-semibold text-slate-400 mt-0.5">
+          <p className="text-[9px] font-semibold text-slate-600 mt-0.5">
             {selectedLanguage === 'ES'
               ? `Ahorro disponible estimado: $${Math.max(0, ahorroPotencial).toLocaleString('es-CO')}/mes`
               : `Estimated available savings: $${Math.max(0, ahorroPotencial).toLocaleString('es-CO')}/mo`}
@@ -64,7 +64,7 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
 
         {/* Proyeccion */}
         <div className="bg-white rounded-xl p-3 border-l-4 border-indigo-500 shadow-xs">
-          <p className="text-[10px] font-bold text-slate-500 mb-0.5">
+          <p className="text-[10px] font-bold text-slate-600 mb-0.5">
             {selectedLanguage === 'ES' ? 'Fecha proyectada' : 'Projected date'}
           </p>
           <p className="text-sm font-black text-indigo-600">
@@ -72,13 +72,13 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
               ? (selectedLanguage === 'ES' ? 'Indefinida' : 'Undefined')
               : getFormattedMonth(fechaProyectada)}
           </p>
-          <p className="text-[9px] font-semibold text-slate-400 mt-0.5">
-            {mesesFaltantes === 999
-              ? (selectedLanguage === 'ES' ? 'Ahorro requerido' : 'Savings required')
-              : (selectedLanguage === 'ES'
-                  ? `En aprox. ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`
-                  : `In approx. ${mesesFaltantes} ${mesesFaltantes === 1 ? 'month' : 'months'}`)}
-          </p>
+          {mesesFaltantes !== 999 && (
+            <p className="text-[9px] font-semibold text-slate-600 mt-0.5">
+              {selectedLanguage === 'ES'
+                ? `En aprox. ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`
+                : `In approx. ${mesesFaltantes} ${mesesFaltantes === 1 ? 'month' : 'months'}`}
+            </p>
+          )}
         </div>
       </div>
 

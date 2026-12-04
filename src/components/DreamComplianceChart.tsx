@@ -1480,7 +1480,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     textAnchor="end"
                     className="font-mono text-[9px] fill-slate-500 font-extrabold"
                   >
-                    ${Math.round(yVal).toLocaleString('es-CO', { notation: 'compact', compactDisplay: 'short' })}
+                    ${Math.round(yVal).toLocaleString(selectedLanguage === 'ES' ? 'es-CO' : 'en-US', { notation: 'compact', compactDisplay: 'short' })}
                   </text>
                 </g>
               );

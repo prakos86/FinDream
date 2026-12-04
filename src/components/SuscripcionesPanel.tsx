@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Suscripcion } from '../types';
@@ -67,7 +68,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
     noSubs: isEn ? "No subscriptions yet. Click the + button to add one!" : "Aún no tienes suscripciones. ¡Haz clic en el botón + para agregar una!",
     addTitle: isEn ? "New Subscription" : "Nueva Suscripción",
     editTitle: isEn ? "Edit Subscription" : "Editar Suscripción",
-    name: isEn ? "Name (e.g., Netflix)" : "Nombre (ej. Netflix, Spotify)",
+    name: isEn ? "Name (E.g. Netflix, Spotify)" : "Nombre (Ej. Netflix, Spotify)",
     amount: isEn ? "Amount" : "Monto",
     currency: isEn ? "Currency" : "Moneda",
     freq: isEn ? "Frequency" : "Frecuencia",
@@ -299,16 +300,23 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
         )}
       </div>
 
-      {/* Persistent Floating Action Button (FAB) relative to viewport for frictionless entry at any scroll depth */}
-      <div className="fixed bottom-24 right-6 z-40">
-        <button
-          onClick={handleOpenAdd}
-          className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-4.5 py-3.5 rounded-full shadow-[0_8px_30px_rgba(79,70,229,0.4)] hover:shadow-[0_8px_30px_rgba(79,70,229,0.65)] active:scale-95 transition-all cursor-pointer border border-white/10"
-        >
-          <Plus className="w-5 h-5 stroke-[3]" />
-          <span className="text-xs uppercase tracking-wider font-black">{isEn ? 'Add' : 'Agregar'}</span>
-        </button>
-      </div>
+      {/* Botón flotante: se pinta dentro del marco del teléfono (#ios-app-container, igual que la barra inferior).
+          Antes era `fixed` respecto a la ventana y en pantallas anchas quedaba fuera del marco. */}
+      {(() => {
+        const fab = (
+          <div className="absolute bottom-24 right-5 z-40">
+            <button
+              onClick={handleOpenAdd}
+              className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-4.5 py-3.5 rounded-full shadow-[0_8px_30px_rgba(79,70,229,0.4)] hover:shadow-[0_8px_30px_rgba(79,70,229,0.65)] active:scale-95 transition-all cursor-pointer border border-white/10"
+            >
+              <Plus className="w-5 h-5 stroke-[3]" />
+              <span className="text-xs uppercase tracking-wider font-black">{isEn ? 'Add' : 'Agregar'}</span>
+            </button>
+          </div>
+        );
+        const marco = typeof document !== 'undefined' ? document.getElementById('ios-app-container') : null;
+        return marco ? createPortal(fab, marco) : null;
+      })()}
 
 
 
@@ -349,7 +357,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                   type="text" 
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
-                  placeholder={isEn ? "e.g. Netflix, Spotify, iCloud" : "ej. Netflix, Spotify, iCloud"}
+                  placeholder={isEn ? "E.g. Netflix, Spotify, iCloud" : "Ej. Netflix, Spotify, iCloud"}
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:border-indigo-500 focus:bg-white outline-none transition-colors"
                   maxLength={50}
                   required
@@ -368,7 +376,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                     min="0"
                     value={monto}
                     onChange={(e) => setMonto(e.target.value)}
-                    placeholder="0.00"
+                    placeholder={moneda === 'USD' ? (isEn ? 'E.g. 9.99' : 'Ej. 9,99') : (isEn ? 'E.g. 15.000' : 'Ej. 15.000')}
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:border-indigo-500 focus:bg-white outline-none transition-colors"
                     required
                   />
@@ -465,7 +473,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.92, y: 15 }}
               transition={{ type: "spring", duration: 0.3 }}
-              className="fixed inset-x-4 top-[35%] max-w-sm mx-auto bg-white rounded-2xl p-5 border border-slate-150 shadow-2xl z-50 flex flex-col items-center text-center space-y-4"
+              className="fixed inset-x-4 top-[35%] max-w-sm mx-auto bg-white rounded-2xl p-5 border border-slate-200 shadow-2xl z-50 flex flex-col items-center text-center space-y-4"
             >
               <div className="w-12 h-12 bg-rose-50 rounded-full flex items-center justify-center text-rose-500 animate-bounce">
                 <Trash2 className="w-6 h-6 stroke-[2.5]" />
