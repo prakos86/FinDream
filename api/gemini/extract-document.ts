@@ -36,11 +36,16 @@ Extract the following information for each transaction:
 - nombre: A short description/name of the transaction.
 - categoria: You MUST use EXACTLY one of these category names (copy the exact string, preserving accents and casing): Vivienda, Alimentación, Transporte, Compras, Viajes, Cuidado Personal y Entretenimiento, Salud, Servicios, Educación, Mascotas, Moda y Estilo, Otros. If none fits precisely, use Otros.
 - banco: If the document shows a bank logo, entity name, or payment platform, extract its name.
+- tipo: "Ingreso" for money coming IN (salary / nómina, transfers or deposits received, abonos to a savings or checking account, interest paid to the user) or "Gasto" for money going OUT (purchases, charges, withdrawals, bills). In a savings/checking account statement or CSV with signed amounts, positive amounts are usually "Ingreso" and negative ones "Gasto". Receipts and invoices are always "Gasto".
 - medioPago: The payment instrument of the document, ONLY one of: "credito" (credit card statement or purchase), "debito" (debit card / PSE / checking or savings account), "transferencia" (bank transfer), "efectivo" (cash receipt). Use null if you cannot tell.
 
-When the document is a CREDIT CARD or BANK STATEMENT:
-* Extract individual purchase/charge line items as transactions (with their date, description and amount).
-* DO NOT extract as expenses: payments to the card ("Pago tarjeta", "Pago recibido", negative amounts), credits/refunds (abonos), available balance, total limit, minimum payment, accumulated points, or summary totals.
+When the document is a CREDIT CARD STATEMENT:
+* Extract individual purchase/charge line items as transactions (with their date, description and amount) with tipo "Gasto".
+* DO NOT extract: payments to the card ("Pago tarjeta", "Pago recibido", negative amounts), credits/refunds, available balance, total limit, minimum payment, accumulated points, or summary totals.
+
+When the document is a SAVINGS / CHECKING ACCOUNT STATEMENT or a CSV / spreadsheet of account movements:
+* Extract EVERY movement, both incomes (tipo "Ingreso", e.g. "NOMINA", "PAGO NOMINA", "ABONO", "TRANSFERENCIA RECIBIDA") and expenses (tipo "Gasto"). Never drop the income rows.
+* DO NOT extract running balances (saldo), opening/closing balance lines, or summary totals.
 * Ignore lines marked "Sin Movimientos".
 * Use each individual operation date ("Fecha Operación") for the transaction's fecha, not the statement issue date.
 
@@ -52,7 +57,8 @@ Return ONLY a JSON array of objects with this structure (example):
     "nombre": "name/description",
     "categoria": "category name",
     "banco": "bank or platform name",
-    "medioPago": "credito | debito | transferencia | efectivo | null"
+    "medioPago": "credito | debito | transferencia | efectivo | null",
+    "tipo": "Gasto | Ingreso"
   }
 ]
 If a value cannot be found, return null for that field.

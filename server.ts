@@ -645,11 +645,16 @@ Extract the following information for each transaction:
 - nombre: A short description/name of the transaction.
 - categoria: Infer the best logical category for the transaction (e.g., Alimentación, Transporte, Compras, Vivienda, Viajes, Mascotas, etc).
 - banco: If the document shows a bank logo, entity name, or payment platform, extract its name.
+- tipo: "Ingreso" for money coming IN (salary / nómina, transfers or deposits received, abonos to a savings or checking account) or "Gasto" for money going OUT. Receipts and invoices are always "Gasto".
 - medioPago: The payment instrument of the document, ONLY one of: "credito" (credit card statement or purchase), "debito" (debit card / PSE / checking or savings account), "transferencia" (bank transfer), "efectivo" (cash receipt). Use null if you cannot tell.
 
-When the document is a CREDIT CARD or BANK STATEMENT:
-* Extract individual purchase/charge line items as transactions (with their date, description and amount).
-* DO NOT extract as expenses: payments to the card ("Pago tarjeta", "Pago recibido", negative amounts), credits/refunds (abonos), available balance, total limit, minimum payment, accumulated points, or summary totals.
+When the document is a CREDIT CARD STATEMENT:
+* Extract individual purchase/charge line items as transactions (with their date, description and amount) with tipo "Gasto".
+* DO NOT extract: payments to the card ("Pago tarjeta", "Pago recibido", negative amounts), credits/refunds, available balance, total limit, minimum payment, accumulated points, or summary totals.
+
+When the document is a SAVINGS / CHECKING ACCOUNT STATEMENT or a CSV / spreadsheet of account movements:
+* Extract EVERY movement, both incomes (tipo "Ingreso") and expenses (tipo "Gasto"). Never drop the income rows.
+* DO NOT extract running balances (saldo) or summary totals.
 * Ignore lines marked "Sin Movimientos".
 * Use the individual operation date ("Fecha Operación") for each transaction's fecha, not the statement date.
 
@@ -661,7 +666,8 @@ Return ONLY a JSON array of objects with this structure (example):
     "nombre": "name/description",
     "categoria": "category name",
     "banco": "bank or platform name",
-    "medioPago": "credito | debito | transferencia | efectivo | null"
+    "medioPago": "credito | debito | transferencia | efectivo | null",
+    "tipo": "Gasto | Ingreso"
   }
 ]
 If a value cannot be found, return null for that field.

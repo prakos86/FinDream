@@ -89,3 +89,17 @@ export const serieMensual = (
   for (const p of puntos) p.balance = p.ingresos - p.gastos;
   return puntos;
 };
+
+/**
+ * Separa los movimientos del país activo (los que "Limpiar datos" borra) del resto, que se conserva.
+ * Los registros antiguos sin `paisMoneda` cuentan como de Colombia.
+ */
+export const separarMovimientosPorPais = (
+  transacciones: Transaccion[],
+  moneda: MonedaPais
+): { conservar: Transaccion[]; borrar: Transaccion[] } => {
+  const conservar: Transaccion[] = [];
+  const borrar: Transaccion[] = [];
+  for (const t of transacciones) (monedaDeTransaccion(t) === moneda ? borrar : conservar).push(t);
+  return { conservar, borrar };
+};

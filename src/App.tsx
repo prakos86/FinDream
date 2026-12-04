@@ -66,7 +66,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 
 import { extractPdfText, normalizarMonto, spreadsheetToCsv, monedaDePais } from './documentParsing';
-import { deduplicarLote, separarDuplicados, inferirFormaPago, formaPagoMasFrecuente } from './importacion';
+import { deduplicarLote, separarDuplicados, inferirFormaPago, formaPagoMasFrecuente, leerCsvMovimientos, categoriasDesdeIA, interpretarTipo, textoResumenLote, formatearMontoImport } from './importacion';
 
 // Se re-exportan para no romper importaciones existentes.
 export { extractPdfText, normalizarMonto };
@@ -96,6 +96,7 @@ import {
 } from './presupuestos';
 import { textoPresupuesto } from './presupuestosTextos';
 import { fechaLocalISO, debeRegistrarseHoy, crearTransaccionRecurrente, tipoRecurrente } from './recurrentes';
+import { separarMovimientosPorPais } from './movimientos';
 import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
 import { TransactionForm } from './components/TransactionForm';
@@ -1576,6 +1577,8 @@ export default function App() {
     onConfirm: (seleccion?: string) => void;
     // Selector opcional dentro del diálogo (p. ej. forma de pago al importar)
     select?: { label: string; options: string[]; value: string };
+    // Vista previa opcional (importación): lista de movimientos que se van a agregar
+    vistaPrevia?: { descripcion: string; detalle: string; monto: string; esIngreso: boolean }[];
   }>({
     isOpen: false,
     title: '',
@@ -1605,13 +1608,15 @@ export default function App() {
     title: string,
     message: string,
     onConfirm: (seleccion?: string) => void,
-    select?: { label: string; options: string[]; value: string }
+    select?: { label: string; options: string[]; value: string },
+    vistaPrevia?: { descripcion: string; detalle: string; monto: string; esIngreso: boolean }[]
   ) => {
     setConfirmDialog({
       isOpen: true,
       title,
       message,
       select,
+      vistaPrevia,
       onConfirm: (seleccion?: string) => {
         onConfirm(seleccion);
         setConfirmDialog(prev => ({ ...prev, isOpen: false }));
@@ -2178,21 +2183,40 @@ export default function App() {
           fileBase64 = window.btoa(binary);
         }
 
-        const response = await apiFetch('/api/gemini/extract-document', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ fileBase64, mimeType, textContent, country: selectedCountry })
-        });
+        // CSV/Excel con encabezados reconocibles: montos, fechas e ingresos/gastos se leen directo del archivo
+        // (la IA solo propone categorías). Así no se pierden los ingresos (QA A3).
+        const monedaImport = monedaDePais(effectiveCountry);
+        const filasCsv = mimeType === 'text/csv' ? leerCsvMovimientos(textContent, monedaImport) : null;
 
-        if (!response.ok) throw new Error('Error en el servidor');
-        const dataArray = await response.json();
-        
-        const parsedArray = Array.isArray(dataArray) ? dataArray : [dataArray];
+        let dataArray: any = [];
+        try {
+          const response = await apiFetch('/api/gemini/extract-document', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ fileBase64, mimeType, textContent, country: selectedCountry })
+          });
+          if (!response.ok) throw new Error('Error en el servidor');
+          dataArray = await response.json();
+        } catch (errIA) {
+          if (!filasCsv) throw errIA;
+          console.warn('IA no disponible; se importa el CSV sin categorías', errIA);
+        }
+
+        const respuestaIA: any[] = (Array.isArray(dataArray) ? dataArray : [dataArray]).filter(Boolean);
+        const primeraIA = respuestaIA[0] || {};
+        const parsedArray: any[] = filasCsv
+          ? categoriasDesdeIA(filasCsv, respuestaIA, monedaImport).map(f => ({
+              fecha: f.fecha, monto: f.monto, nombre: f.descripcion, categoria: f.categoria, tipo: f.tipo,
+              banco: primeraIA.banco, medioPago: primeraIA.medioPago,
+            }))
+          : respuestaIA;
+        const esCuenta = parsedArray.some(d => interpretarTipo(d.tipo, d.monto) === 'Ingreso');
         
         let currentCatsPhoto = [...categorias];
         const newTxList = parsedArray.map(data => {
+          const tipoMov = interpretarTipo(data.tipo, data.monto);
           let cat = 'Otros';
-          if (data.categoria) {
+          if (tipoMov === 'Gasto' && data.categoria) {
             let matchedCat = currentCatsPhoto.find(c => c.nombre.toLowerCase() === data.categoria.toLowerCase());
             if (!matchedCat) {
               matchedCat = currentCatsPhoto.find(c => data.categoria.toLowerCase().includes(c.nombre.toLowerCase()) || 
@@ -2217,17 +2241,18 @@ export default function App() {
           }
           
           const forma = inferirFormaPago(
-            { medioPago: data.medioPago, banco: data.banco, origen: esExtracto ? 'extracto' : 'recibo' },
+            { medioPago: data.medioPago, banco: data.banco, origen: esExtracto ? 'extracto' : 'recibo', esCuenta },
             getMergedPaymentMethods()
           );
           
           const tx: Transaccion = {
             id: Math.random().toString(36).substring(2, 9),
-            tipo: 'Gasto', // Safest logic for uploaded receipts
-            monto: normalizarMonto(data.monto, monedaDePais(effectiveCountry)) || 0,
-            categoria: cat,
+            tipo: tipoMov,
+            // El signo solo dice si es ingreso o gasto: el monto se guarda siempre positivo
+            monto: Math.abs(normalizarMonto(data.monto, monedaImport) || 0),
+            ...(tipoMov === 'Gasto' ? { categoria: cat } : {}),
             fecha: normalizarFecha(data.fecha || ''),
-            descripcion: data.nombre || `Gasto en ${cat}`,
+            descripcion: data.nombre || (tipoMov === 'Ingreso' ? (selectedLanguage === 'ES' ? 'Ingreso importado' : 'Imported income') : `Gasto en ${cat}`),
             formaPago: forma,
             paisMoneda: effectiveCountry === 'CL' ? 'CLP' : 'COP',
           };
@@ -2272,7 +2297,14 @@ export default function App() {
       lote.map(t => t.formaPago || metodosPago[0]),
       metodosPago[0]
     );
-    const totalLote = lote.reduce((sum, t) => sum + t.monto, 0).toLocaleString();
+    const monedaLote = monedaDePais(effectiveCountry);
+    const resumenLote = textoResumenLote(lote, monedaLote, selectedLanguage);
+    const vistaPreviaLote = lote.map(t => ({
+      descripcion: t.descripcion,
+      detalle: `${t.fecha}${t.tipo === 'Gasto' && t.categoria ? ` · ${t.categoria}` : ''}`,
+      monto: `${t.tipo === 'Ingreso' ? '+' : '-'}${formatearMontoImport(t.monto, monedaLote)}`,
+      esIngreso: t.tipo === 'Ingreso',
+    }));
     const avisoDup = dupsPrevios.length > 0
       ? (selectedLanguage === 'ES'
           ? ` ${dupsPrevios.length === 1 ? '1 parece estar repetido' : `${dupsPrevios.length} parecen estar repetidos`} (ya lo tienes registrado); después te pregunto qué hacer.`
@@ -2282,8 +2314,8 @@ export default function App() {
     requestConfirmation(
       selectedLanguage === 'ES' ? 'Confirmar importación' : 'Confirm Import',
       selectedLanguage === 'ES'
-        ? `Se encontraron ${lote.length} movimientos por un total de $${totalLote}.${avisoDup} ¿Deseas agregarlos?`
-        : `Found ${lote.length} transactions totaling $${totalLote}.${avisoDup} Do you want to add them?`,
+        ? `${resumenLote}${avisoDup} ¿Deseas agregarlos?`
+        : `${resumenLote}${avisoDup} Do you want to add them?`,
       async (formaPagoElegida?: string) => {
         // Forma de pago: la inferida por movimiento, salvo que el usuario haya elegido otra en el diálogo
         const aplicarForma = (lista: Transaccion[]) =>
@@ -2369,7 +2401,8 @@ export default function App() {
         label: selectedLanguage === 'ES' ? 'Forma de pago' : 'Payment method',
         options: metodosPago,
         value: formaPagoSugerida,
-      }
+      },
+      vistaPreviaLote
     );
     e.target.value = '';
   };
@@ -2727,13 +2760,23 @@ export default function App() {
   };
 
   const handleClearAll = () => {
+    // Solo borra los movimientos del país activo (QA M9): los de otro país se conservan.
+    const { conservar, borrar } = separarMovimientosPorPais(transacciones, monedaDePais(effectiveCountry));
+    const es = selectedLanguage === 'ES';
+    const pais = effectiveCountry === 'CL' ? (es ? 'Chile' : 'Chile') : 'Colombia';
     requestConfirmation(
-      "Limpiar todo",
-      "⚠️ ¿Estás seguro de que deseas eliminar TODOS los movimientos registrados?",
+      es ? 'Limpiar movimientos' : 'Clear transactions',
+      es
+        ? `⚠️ Se eliminarán los ${borrar.length} movimientos de ${pais}. Tus sueños, presupuestos, categorías y los datos de otros países no se tocan. ¿Continuar?`
+        : `⚠️ All ${borrar.length} transactions for ${pais} will be deleted. Your dreams, budgets, categories and other countries' data are kept. Continue?`,
       () => {
-        saveTransacciones([]);
+        saveTransacciones(conservar);
         playTone('delete', isMuted);
-        triggerDynamicIsland("Borrando todo", "La base de datos fue limpiada.", false);
+        triggerDynamicIsland(
+          es ? 'Movimientos eliminados' : 'Transactions deleted',
+          es ? `Se borraron ${borrar.length} movimientos de ${pais}.` : `${borrar.length} transactions for ${pais} were deleted.`,
+          false
+        );
       }
     );
   };
@@ -2827,13 +2870,22 @@ export default function App() {
   };
 
   const handleDeletePortafolio = (id: string) => {
-    const updatedProfile = {
-      ...userProfile,
-      portafolios: (userProfile.portafolios || []).filter(p => p.id !== id)
-    };
-    saveUserProfileData(updatedProfile);
-    triggerDynamicIsland("Portafolio", selectedLanguage === 'ES' ? "Activo eliminado" : "Asset removed", false);
-    playTone('delete', isMuted);
+    const activo = (userProfile.portafolios || []).find(p => p.id === id);
+    requestConfirmation(
+      selectedLanguage === 'ES' ? 'Eliminar activo' : 'Delete asset',
+      selectedLanguage === 'ES'
+        ? `¿Seguro que quieres eliminar "${activo?.nombre || 'este activo'}" de tu portafolio?`
+        : `Are you sure you want to delete "${activo?.nombre || 'this asset'}" from your portfolio?`,
+      () => {
+        const updatedProfile = {
+          ...userProfile,
+          portafolios: (userProfile.portafolios || []).filter(p => p.id !== id)
+        };
+        saveUserProfileData(updatedProfile);
+        triggerDynamicIsland("Portafolio", selectedLanguage === 'ES' ? "Activo eliminado" : "Asset removed", false);
+        playTone('delete', isMuted);
+      }
+    );
   };
 
   const handleAddCategory = () => {
@@ -6733,6 +6785,22 @@ export default function App() {
                   <p className="text-xs text-gray-500 mt-2 leading-relaxed">
                     {confirmDialog.message}
                   </p>
+                  {confirmDialog.vistaPrevia && confirmDialog.vistaPrevia.length > 0 && (
+                    <ul
+                      aria-label={selectedLanguage === 'ES' ? 'Movimientos a importar' : 'Transactions to import'}
+                      className="mt-3 max-h-40 overflow-y-auto text-left divide-y divide-gray-100 border border-gray-100 rounded-lg"
+                    >
+                      {confirmDialog.vistaPrevia.map((v, i) => (
+                        <li key={i} className="flex items-center justify-between gap-2 px-2 py-1.5">
+                          <span className="min-w-0">
+                            <span className="block text-[11px] font-semibold text-slate-800 truncate">{v.descripcion}</span>
+                            <span className="block text-[10px] text-gray-500">{v.detalle}</span>
+                          </span>
+                          <span className={`text-[11px] font-bold shrink-0 ${v.esIngreso ? 'text-teal-700' : 'text-rose-700'}`}>{v.monto}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                   {confirmDialog.select && (
                     <label className="block mt-3 text-left">
                       <span className="text-[11px] font-semibold text-gray-500">{confirmDialog.select.label}</span>
