@@ -175,8 +175,8 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
         </g>
 
 
-        {/* --- EURO CURRENCY SYMBOL (€) --- */}
-        {/* Beautiful serif-like bold Euro currency symbol nestled in loop center */}
+        {/* --- SÍMBOLO DE PESO ($) --- */}
+        {/* FinDream es para COP y CLP: el logo usa «$», no «€» (UX 1, A1) */}
         <motion.text
           x="100"
           y="132"
@@ -190,7 +190,7 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
           className="origin-center"
           style={{ transformOrigin: '112px 120px' }}
         >
-          €
+          $
         </motion.text>
 
 

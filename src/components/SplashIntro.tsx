@@ -8,6 +8,7 @@ import { correoValido } from '../validacionesAuth';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile } from 'firebase/auth';
 import { loadOrCreateUserProfile } from '../userDoc';
 import { FinDreamLogo } from './FinDreamLogo';
+import { textosPortada } from '../portadaTextos';
 
 // Helper to prevent infinite stuck states (e.g. offline Firestore, pending promises on flacky connections)
 function withTimeout<T>(promise: Promise<T>, ms: number, errorMsg = 'Timeout'): Promise<T> {
@@ -30,6 +31,8 @@ interface SplashIntroProps {
 }
 
 export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, onToggleMute, selectedLanguage, avisoInicial }) => {
+  const tp = textosPortada(selectedLanguage);
+  const [verContrasena, setVerContrasena] = useState(false);
   const [avisoVisible, setAvisoVisible] = useState(!!avisoInicial);
   useEffect(() => {
     if (!avisoInicial) return;
@@ -758,37 +761,45 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       {/* Top Margin Space */}
       <div className="w-full h-4" />
 
-      {/* Main Content Viewport - Elegant Brand Logo Only */}
-      <div className="flex-1 w-full max-w-lg flex flex-col items-center justify-center relative px-6 animate-fade-in">
-        <FinDreamLogo size="xl" variant="full" animated={true} />
-      </div>
+      {/* Portada con propuesta de valor (UX 1, A1): qué es, para quién y cuánto cuesta */}
+      <main className="flex-1 w-full max-w-md flex flex-col items-center justify-center relative px-2 animate-fade-in overflow-y-auto no-scrollbar" aria-labelledby="portada-titular">
+        <FinDreamLogo size="md" variant="full" animated={true} />
+        <h1 id="portada-titular" className="mt-3 text-[22px] leading-tight font-black text-slate-900 text-center tracking-tight">{tp.titular}</h1>
+        <p className="mt-2 text-[13px] font-semibold text-slate-600 text-center">{tp.subtitulo}</p>
+        <ul className="mt-5 w-full space-y-2.5" aria-label={selectedLanguage === 'ES' ? 'Qué puedes hacer con FinDream' : 'What you can do with FinDream'}>
+          {tp.beneficios.map((b) => (
+            <li key={b.titulo} className="flex items-start gap-3 bg-white/80 border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-sm">
+              <span className="text-xl leading-none mt-0.5" aria-hidden="true">{b.icono}</span>
+              <span className="text-left">
+                <span className="block text-[13px] font-black text-slate-800">{b.titulo}</span>
+                <span className="block text-[12px] font-medium text-slate-600">{b.texto}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-[11px] font-black uppercase tracking-wider text-[#00796B]">{tp.sello}</p>
+      </main>
 
-      {/* Footer Area with Action Buttons */}
-      <div className="w-full max-w-sm pb-12 px-6 flex flex-col items-center gap-5 z-40">
-        <div className="w-full flex flex-col gap-3.5">
-          <motion.button
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.6 }}
-            className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#00897B] to-[#004D40] hover:from-[#009688] text-white text-xs font-black uppercase tracking-wider hover:opacity-97 shadow-xl shadow-teal-100/30 cursor-pointer active:scale-98 transition-all flex items-center justify-center gap-2"
-            onClick={() => { playClickSound(); setAuthMode('suscribirse'); setShowAuthModal(true); }}
-          >
-            <Sparkles className="w-4 h-4 fill-white" />
-            <span>{selectedLanguage === 'ES' ? 'Suscribirse' : 'Subscribe'}</span>
-          </motion.button>
-          
-          <div className="text-center">
-            <span className="text-xs text-slate-500 font-bold">
-              {selectedLanguage === 'ES' ? '¿Ya eres usuario?' : 'Already a user?'}{' '}
-              <button
-                onClick={() => { playClickSound(); setAuthMode('login'); setShowAuthModal(true); }}
-                className="font-black text-[#00796B] hover:underline cursor-pointer bg-transparent border-none p-0 inline text-xs"
-              >
-                {selectedLanguage === 'ES' ? 'Iniciar sesión' : 'Log In'}
-              </button>
-            </span>
-          </div>
-        </div>
+      {/* Acciones: crear cuenta (principal) y entrar (secundaria), UX 1 A2 */}
+      <div className="w-full max-w-sm pb-8 pt-4 px-2 flex flex-col items-center gap-3 z-40">
+        <motion.button
+          type="button"
+          initial={{ opacity: 0, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.3 }}
+          className="w-full min-h-[48px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#00897B] to-[#004D40] hover:from-[#009688] text-white text-sm font-black tracking-wide shadow-xl shadow-teal-100/30 cursor-pointer active:scale-98 transition-all flex items-center justify-center gap-2"
+          onClick={() => { playClickSound(); setAuthMode('suscribirse'); setShowAuthModal(true); }}
+        >
+          <Sparkles className="w-4 h-4 fill-white" aria-hidden="true" />
+          <span>{tp.crearCuenta}</span>
+        </motion.button>
+        <button
+          type="button"
+          onClick={() => { playClickSound(); setAuthMode('login'); setShowAuthModal(true); }}
+          className="w-full min-h-[48px] py-3 px-6 rounded-2xl bg-white border-2 border-[#00796B] text-[#00695C] text-sm font-black cursor-pointer hover:bg-teal-50 transition"
+        >
+          {tp.yaTengoCuenta}
+        </button>
       </div>
 
       {/* --- AUTHENTICATION OVERLAY SHEET --- */}
@@ -833,11 +844,11 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                 )}
                 <div className="flex justify-between items-center pb-2 border-b border-gray-100">
                   <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">
-                    {authMode === 'suscribirse' 
-                      ? (selectedLanguage === 'ES' ? 'Suscribirse a FinDream 💎' : 'Subscribe to FinDream 💎') 
-                      : (selectedLanguage === 'ES' ? 'Iniciar Sesión' : 'Log In')}
+                    {authMode === 'suscribirse' ? tp.tituloRegistro : tp.tituloLogin}
                   </h3>
                   <button
+                    type="button"
+                    aria-label={tp.cerrar}
                     onClick={() => { playClickSound(); setShowAuthModal(false); setLoginMethod(null); setStatusMsg({ type: '', text: '' }); }}
                     className="p-1 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-500 hover:text-slate-800 transition"
                   >
@@ -1024,7 +1035,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.62-.63-1.01-1.38-1.19-2.63z" />
                                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                               </svg>
-                              <span className="text-[11px]">{selectedLanguage === 'ES' ? 'Unirse con Google' : 'Join with Google'}</span>
+                              <span className="text-[11px]">{tp.continuarGoogle}</span>
                             </button>
                           </div>
 
@@ -1097,7 +1108,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔑</span>
                             <input
-                              type="password"
+                              type={verContrasena ? 'text' : 'password'}
                               required
                               minLength={6}
                               autoComplete="new-password"
@@ -1108,6 +1119,15 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               onChange={(e) => setRegPassword(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                             />
+                            <button
+                              type="button"
+                              onClick={() => setVerContrasena(v => !v)}
+                              aria-label={verContrasena ? tp.ocultarContrasena : tp.mostrarContrasena}
+                              aria-pressed={verContrasena}
+                              className="absolute right-1 top-1/2 -translate-y-1/2 px-2 py-1.5 text-[11px] font-black text-[#00695C]"
+                            >
+                              {verContrasena ? '🙈' : '👁️'}
+                            </button>
                           </div>
                         </div>
 
@@ -1117,7 +1137,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                           className="w-full py-3 bg-gradient-to-r from-teal-600 to-[#312E81] text-white font-black text-xs uppercase tracking-wider rounded-xl hover:opacity-95 shadow-lg active:scale-98 transition flex items-center justify-center gap-1.5"
                         >
                           {isVerifying ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                          <span>{selectedLanguage === 'ES' ? 'Confirmar Suscripción' : 'Create account'}</span>
+                          <span>{tp.confirmarRegistro}</span>
                         </button>
                       </form>
                     )}
