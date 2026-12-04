@@ -176,9 +176,9 @@ describe('ronda 2 de QA sobre #23', () => {
     expect(d).toContain('${isSelected ? "text-indigo-100" : "text-slate-700"}`}>');
     expect(d).not.toContain('text-slate-450');
   });
-  it('barra inferior con etiquetas compactas y nombre completo accesible', () => {
-    expect(app).toContain("tab_suscripciones: { ES: 'Suscrip.'");
-    expect(app).toContain('aria-label={t(tab.label as any)}');
+  it('barra inferior: 4 pestañas con nombre accesible (UX 1 A5 reemplaza las etiquetas compactas)', () => {
+    expect(app).toContain('aria-label={etiqueta}');
+    expect(app).toContain('grid grid-cols-5');
   });
   it('VALOR del activo con separador de miles y placeholders con puntos', () => {
     expect(app).toContain('<InputMiles valor={Number(nuevoPortafolio.valor) || 0}');

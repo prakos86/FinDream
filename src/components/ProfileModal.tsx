@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { FinDreamLogo } from './FinDreamLogo';
 import { ZonaCuenta } from './ZonaCuenta';
+import { textosNav } from '../navegacion';
 import { UserProfile, ProductoFinanciero } from '../types';
 
 // Financial Lists
@@ -101,6 +102,8 @@ interface ProfileModalProps {
   triggerDynamicIsland: (text: string, subtext: string, isPositive: boolean) => void;
   getProductUtilizado: (prod: ProductoFinanciero) => number;
   setActiveTab: (tab: any) => void;
+  /** Abre Prako (el único asistente) con una pregunta sugerida. */
+  onAbrirPrako?: (pregunta?: string) => void;
   setShowSplash: (show: boolean) => void;
   selectedCountry: 'CO' | 'CL';
   /** Corta la sincronización con Firestore antes de borrar datos/cuenta. */
@@ -127,10 +130,12 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   triggerDynamicIsland,
   getProductUtilizado,
   setActiveTab,
+  onAbrirPrako,
   setShowSplash,
   selectedCountry,
   detenerSincronizacion = () => {}
 }) => {
+  const tn = textosNav(selectedLanguage === 'EN' ? 'EN' : 'ES');
   const [confirmandoSalida, setConfirmandoSalida] = React.useState(false);
   const [productoPorBorrar, setProductoPorBorrar] = React.useState<string | null>(null);
   const activeBanks = getBanks(selectedCountry);
@@ -407,43 +412,29 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
             </div>
 
-            {/* --- SOPORTE TÉCNICO VINCULADO AL CHAT CON IA --- */}
-            <div id="soporte-ia-card" className="bg-gradient-to-tr from-slate-50 to-indigo-50/50 rounded-2xl p-4 border border-indigo-100 shadow-2xs space-y-3 text-left">
+            {/* --- AYUDA: un solo asistente, Prako (UX 1, M4) --- */}
+            <div id="soporte-ia-card" className="bg-teal-50/60 rounded-2xl p-4 border border-teal-200 space-y-3 text-left">
               <div className="flex items-center gap-2">
-                <div className="p-2 bg-indigo-50 text-indigo-800 rounded-xl">
-                  <MessageSquare className="w-4 h-4 text-indigo-600 animate-pulse" />
+                <div className="p-2 bg-white text-[#00695C] rounded-xl border border-teal-100">
+                  <MessageSquare className="w-4 h-4" aria-hidden="true" />
                 </div>
-                <div>
-                  <span className="text-[9px] font-black text-indigo-800 tracking-widest uppercase block">
-                    {selectedLanguage === 'ES' ? 'Soporte Técnico Especializado' : 'Specialized Tech Support'}
-                  </span>
-                  <h4 className="text-xs font-black text-slate-900 mt-0.5">
-                    {selectedLanguage === 'ES' ? 'Asistente de Soporte con IA Findream' : 'Findream AI Support Assistant'}
-                  </h4>
-                </div>
+                <h4 className="text-sm font-black text-slate-900">{tn.soporteTitulo}</h4>
               </div>
-
-              <p className="text-[10.5px] text-slate-600 font-bold leading-normal">
-                {selectedLanguage === 'ES'
-                  ? "¿Tienes dudas sobre el app, problemas con el registro de tus portafolios, o necesitas ideas de ahorro? Chatea directamente con nuestro Asistente de Soporte con IA."
-                  : "Have system questions, technical issues managing your accounts, savings targets or portfolio registries? Instant chat with our dedicated Support System Assistant."}
-              </p>
-
-              <div className="pt-0.5">
-                <button
-                  type="button"
-                  id="btn-soport-chat-ia"
-                  onClick={() => {
-                    handleTap();
-                    setIsCuentaOpen(false);
-                    setActiveTab('insights');
-                  }}
-                  className="w-full py-2.5 bg-indigo-600 hover:bg-indigo-800 text-white font-black text-[10.5px] uppercase tracking-wider rounded-xl cursor-pointer transition active:scale-97 flex items-center justify-center gap-1.5 shadow-sm hover:shadow-indigo-200"
-                >
-                  <Sparkles className="w-3.5 h-3.5 text-indigo-200" />
-                  <span>{selectedLanguage === 'ES' ? 'Chatear con Soporte IA' : 'Chat with AI Support'}</span>
-                </button>
-              </div>
+              <p className="text-xs text-slate-700 font-semibold leading-normal">{tn.soporteTexto}</p>
+              <button
+                type="button"
+                id="btn-soport-chat-ia"
+                onClick={() => {
+                  handleTap();
+                  setIsCuentaOpen(false);
+                  if (onAbrirPrako) onAbrirPrako(tn.soporteTextoPregunta);
+                  else setActiveTab('insights');
+                }}
+                className="w-full min-h-[44px] py-2.5 bg-[#00796B] hover:bg-[#00695C] text-white font-black text-xs rounded-xl cursor-pointer transition flex items-center justify-center gap-1.5"
+              >
+                <Sparkles className="w-4 h-4" aria-hidden="true" />
+                <span>{tn.soporteBoton}</span>
+              </button>
             </div>
 
             {/* Colombia fintech products registry */}
