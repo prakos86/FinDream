@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react'; 
+import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { auth, setCachedAccessToken } from './firebase';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
@@ -98,6 +99,8 @@ import { textoPresupuesto } from './presupuestosTextos';
 import { fechaLocalISO, debeRegistrarseHoy, crearTransaccionRecurrente, tipoRecurrente } from './recurrentes';
 import { separarMovimientosPorPais } from './movimientos';
 import { errorActivoPortafolio } from './validaciones';
+import { formatearNumero } from './formatoMoneda';
+import { formasDePagoPorDefecto, formatearSaldo, progresoGasto, etiquetaFiltro, delPais } from './pais';
 import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
 import { TransactionForm } from './components/TransactionForm';
@@ -106,6 +109,7 @@ import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
+import { traducirFormaPago, traducirCategoria } from './etiquetas';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 /** Segundos que el globo "Prueba importar tu extracto" queda visible por sesión (QA B8). */
@@ -488,7 +492,7 @@ const translateProduct = (p: string, lang: 'ES' | 'EN'): string => {
     'Leasing Habitacional': 'Housing Leasing',
     'Cupo Rotativo / Crediágil': 'Revolving Credit / Credit Line'
   };
-  return mapping[p] || p;
+  return mapping[p] || traducirFormaPago(p, lang);
 };
 
 const translateFranchise = (f: string, lang: 'ES' | 'EN'): string => {
@@ -498,24 +502,7 @@ const translateFranchise = (f: string, lang: 'ES' | 'EN'): string => {
   return f;
 };
 
-const translateCategory = (cat: string, lang: 'ES' | 'EN'): string => {
-  if (lang === 'ES') return cat;
-  const mapping: Record<string, string> = {
-    'Vivienda': 'Housing',
-    'Alimentación': 'Food / Groceries',
-    'Transporte': 'Transportation',
-    'Compras': 'Shopping',
-    'Viajes': 'Travel',
-    'Cuidado Personal y Entretenimiento': 'Personal Care & Entertainment',
-    'Salud': 'Health',
-    'Servicios': 'Utilities',
-    'Educación': 'Education',
-    'Mascotas': 'Pets',
-    'Moda y Estilo': 'Fashion & Style',
-    'Otros': 'Others'
-  };
-  return mapping[cat] || cat;
-};
+const translateCategory = (cat: string, lang: 'ES' | 'EN'): string => traducirCategoria(cat, lang);
 
 interface RecommendedProduct {
   id: string;
@@ -780,6 +767,18 @@ const ALL_TABS = [
   { id: "ruta",          label: "MI_RUTA",           icon: "Navigation", tabKey: "ruta" },
 ];
 
+// Etiquetas compactas para la barra inferior: con 8 columnas, a 375–446 px cada una mide ~47–55 px y
+// «Suscripciones», «Portafolio» o «Asesor IA» se pegaban o se cortaban (QA ronda 2). El nombre completo
+// queda en title y aria-label.
+const ETIQUETA_TAB_CORTA: Record<string, { ES: string; EN: string }> = {
+  tab_suscripciones: { ES: 'Suscrip.', EN: 'Subs.' },
+  tab_portafolio: { ES: 'Portaf.', EN: 'Portf.' },
+  tab_insights: { ES: 'Asesor', EN: 'Advisor' },
+  tab_productos: { ES: 'Producto', EN: 'Product' },
+};
+const etiquetaTabCorta = (clave: string, completa: string, idioma: 'ES' | 'EN'): string =>
+  ETIQUETA_TAB_CORTA[clave]?.[idioma] ?? completa;
+
 export default function App() {
   // Customizable categories state loaded from localStorage with premium defaults
   const [categorias, setCategorias] = useState<Omit<Categoria, 'monto'>[]>(() => CATEGORIAS_POR_DEFECTO.map(c => ({ ...c })));
@@ -982,11 +981,12 @@ export default function App() {
       CL: { symbol: '$', locale: 'es-CL' },
     };
     const { symbol, locale } = currencySettings[effectiveCountry] || { symbol: '$', locale: 'es-CO' };
-    const formatted = val.toLocaleString(locale, {
+    // Signo delante del símbolo: "-$45.990" (antes "$-45.990")
+    const formatted = Math.abs(val).toLocaleString(locale, {
       minimumFractionDigits: 0,
       maximumFractionDigits: 0
     });
-    return `${symbol}${formatted}`;
+    return `${val < 0 ? '-' : ''}${symbol}${formatted}`;
   };
 
   // Navigation tabs state
@@ -1383,7 +1383,7 @@ export default function App() {
   };
 
   const getMergedPaymentMethods = (): string[] => {
-    const defaults = ['Efectivo', 'Tarjeta de Débito', 'Tarjeta de Crédito', 'PSE / Débito', 'Transferencia Bancaria'];
+    const defaults = formasDePagoPorDefecto(effectiveCountry);
     if (userProfile.productos && userProfile.productos.length > 0) {
       const bankProducts = userProfile.productos.map(p => {
         const aliasStr = p.alias ? ` (${p.alias})` : '';
@@ -1490,7 +1490,7 @@ export default function App() {
     setActiveSuenoId(newSueno.id);
     localStorage.setItem('finanza_suenos_active_id_v2', newSueno.id);
     playTone('success', isMuted);
-    triggerDynamicIsland("Nuevo Sueño", `"${nombre}" Añadido`, true);
+    triggerDynamicIsland((selectedLanguage === 'ES' ? "Nuevo Sueño" : "New dream"), (selectedLanguage === 'ES' ? `"${nombre}" añadido` : `"${nombre}" added`), true);
   };
 
   // UF oficial (solo se consulta en Chile)
@@ -1520,8 +1520,8 @@ export default function App() {
 
   const handleDeleteSueno = (id: string) => {
     requestConfirmation(
-      "Eliminar Sueño",
-      "¿Estás seguro de que deseas eliminar este sueño? La planificación asociada se perderá.",
+      selectedLanguage === 'ES' ? "Eliminar Sueño" : "Delete Dream",
+      selectedLanguage === 'ES' ? "¿Estás seguro de que deseas eliminar este sueño? La planificación asociada se perderá." : "Are you sure you want to delete this dream? Its planning will be lost.",
       () => {
         const filtered = suenos.filter(s => s.id !== id);
         saveSuenosList(filtered);
@@ -1533,7 +1533,7 @@ export default function App() {
           localStorage.setItem('finanza_suenos_active_id_v2', '');
         }
         playTone('delete', isMuted);
-        triggerDynamicIsland("Sueño Eliminado", "Se removió de tu lista.", false);
+        triggerDynamicIsland((selectedLanguage === 'ES' ? "Sueño eliminado" : "Dream deleted"), (selectedLanguage === 'ES' ? "Se removió de tu lista." : "Removed from your list."), false);
       }
     );
   };
@@ -1577,7 +1577,7 @@ export default function App() {
   const [quickAddMonto, setQuickAddMonto] = useState('');
   const [quickAddDescripcion, setQuickAddDescripcion] = useState('');
   const [quickAddFormaPago, setQuickAddFormaPago] = useState('Efectivo');
-  const [quickAddFecha, setQuickAddFecha] = useState(() => new Date().toISOString().substring(0, 10));
+  const [quickAddFecha, setQuickAddFecha] = useState(() => hoyLocal());
 
   // Custom iOS Confirm Dialog State (completely bypassing blocked iframe popups)
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -1891,8 +1891,8 @@ export default function App() {
                 ? (selectedLanguage === 'ES' ? 'Ingreso Recurrente Registrado' : 'Recurring Income Registered')
                 : (selectedLanguage === 'ES' ? 'Gasto Recurrente Registrado' : 'Recurring Expense Registered'), {
               body: selectedLanguage === 'ES'
-                ? `Se registró automáticamente: ${g.nombre} por $${g.monto.toLocaleString()}`
-                : `Automatically registered: ${g.nombre} for $${g.monto.toLocaleString()}`,
+                ? `Se registró automáticamente: ${g.nombre} por $${g.monto.toLocaleString('es-CO')}`
+                : `Automatically registered: ${g.nombre} for $${g.monto.toLocaleString('es-CO')}`,
             });
           } catch (e) {
             console.warn("Browser notification blocked:", e);
@@ -2329,7 +2329,7 @@ export default function App() {
     const resumenLote = textoResumenLote(lote, monedaLote, selectedLanguage);
     const vistaPreviaLote = lote.map(t => ({
       descripcion: t.descripcion,
-      detalle: `${t.fecha}${t.tipo === 'Gasto' && t.categoria ? ` · ${t.categoria}` : ''}`,
+      detalle: `${fechaLegible(t.fecha, selectedLanguage)}${t.tipo === 'Gasto' && t.categoria ? ` · ${translateCategory(t.categoria)}` : ''}`,
       monto: `${t.tipo === 'Ingreso' ? '+' : '-'}${formatearMontoImport(t.monto, monedaLote)}`,
       esIngreso: t.tipo === 'Ingreso',
     }));
@@ -2772,15 +2772,15 @@ export default function App() {
     }
 
     requestConfirmation(
-      "Eliminar movimiento",
-      "¿Estás seguro de que quieres eliminar este movimiento?",
+      selectedLanguage === 'ES' ? "Eliminar movimiento" : "Delete transaction",
+      selectedLanguage === 'ES' ? "¿Estás seguro de que quieres eliminar este movimiento?" : "Are you sure you want to delete this transaction?",
       () => {
         const filtered = transacciones.filter(t => t.id !== id);
         saveTransacciones(filtered);
         playTone('delete', isMuted);
         triggerDynamicIsland(
-          "Movimiento Borrado", 
-          `${tipo === 'Ingreso' ? '-' : '+'}$${monto.toLocaleString('es-ES')}`, 
+          (selectedLanguage === 'ES' ? "Movimiento borrado" : "Transaction deleted"), 
+          `${tipo === 'Ingreso' ? '-' : '+'}$${monto.toLocaleString('es-CO')}`, 
           false
         );
       }
@@ -2816,7 +2816,7 @@ export default function App() {
         tipo: 'Ingreso',
         monto: 4200,
         descripcion: 'Salario Recibido',
-        fecha: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString()
+        fecha: fechaLocalISO(new Date(Date.now() - 5 * 24 * 3600 * 1000))
       },
       {
         id: 'ex-2',
@@ -2824,7 +2824,7 @@ export default function App() {
         monto: 950,
         categoria: categorias.length > 0 ? categorias[0].nombre : 'Otros',
         descripcion: 'Abono Hipotecario',
-        fecha: new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString()
+        fecha: fechaLocalISO(new Date(Date.now() - 4 * 24 * 3600 * 1000))
       },
       {
         id: 'ex-3',
@@ -2832,7 +2832,7 @@ export default function App() {
         monto: 124,
         categoria: 'Alimentación',
         descripcion: 'Compra quincenal Alsuper',
-        fecha: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString()
+        fecha: fechaLocalISO(new Date(Date.now() - 3 * 24 * 3600 * 1000))
       },
       {
         id: 'ex-4',
@@ -2840,7 +2840,7 @@ export default function App() {
         monto: 85,
         categoria: 'Transporte',
         descripcion: 'Tarjeta recarga Metro',
-        fecha: new Date(Date.now() - 1 * 24 * 3600 * 1000).toISOString()
+        fecha: fechaLocalISO(new Date(Date.now() - 1 * 24 * 3600 * 1000))
       },
       {
         id: 'ex-5',
@@ -2848,7 +2848,7 @@ export default function App() {
         monto: 340,
         categoria: 'Viajes',
         descripcion: 'Reserva Hotel Fin de Semana',
-        fecha: new Date().toISOString()
+        fecha: hoyLocal()
       },
       {
         id: 'ex-6',
@@ -2856,12 +2856,12 @@ export default function App() {
         monto: 55,
         categoria: 'Compras',
         descripcion: 'Auriculares deportivos',
-        fecha: new Date().toISOString()
+        fecha: hoyLocal()
       },
     ];
     saveTransacciones(demo);
     playTone('success', isMuted);
-    triggerDynamicIsland("Datos de ejemplo", "Se cargaron 6 movimientos.", true);
+    triggerDynamicIsland((selectedLanguage === 'ES' ? "Datos de ejemplo" : "Sample data"), (selectedLanguage === 'ES' ? "Se cargaron 6 movimientos." : "6 transactions loaded."), true);
   };
 
   const handleTap = () => {
@@ -2915,12 +2915,12 @@ export default function App() {
   const handleAddCategory = () => {
     console.log('[Cat] newCatName al confirmar:', newCatName);
     if (!newCatName.trim()) {
-      triggerDynamicIsland("Escribe nombre", "Ingresa un nombre para la categoría", false);
+      triggerDynamicIsland((selectedLanguage === 'ES' ? "Escribe un nombre" : "Enter a name"), (selectedLanguage === 'ES' ? "Ingresa un nombre para la categoría" : "Enter a name for the category"), false);
       return;
     }
     const nameExists = categorias.some(c => c.nombre.toLowerCase() === newCatName.trim().toLowerCase());
     if (nameExists) {
-      triggerDynamicIsland("Ya existe", "Esta categoría ya se encuentra registrada", false);
+      triggerDynamicIsland((selectedLanguage === 'ES' ? "Ya existe" : "Already exists"), (selectedLanguage === 'ES' ? "Esta categoría ya se encuentra registrada" : "This category already exists"), false);
       return;
     }
     const newCat = {
@@ -2931,7 +2931,7 @@ export default function App() {
     saveCategorias([...categorias, newCat]);
     setNewCatName('');
     setIconManuallySet(false);
-    triggerDynamicIsland("Añadida", `Categoría "${newCat.nombre}" agregada con éxito`, true);
+    triggerDynamicIsland((selectedLanguage === 'ES' ? "Añadida" : "Added"), (selectedLanguage === 'ES' ? `Categoría "${newCat.nombre}" agregada con éxito` : `Category "${newCat.nombre}" added`), true);
     playTone('success', isMuted);
     // NO cerrar el modal ni redirigir: el usuario puede seguir agregando
   };
@@ -2943,7 +2943,7 @@ export default function App() {
       c => c.nombre.toLowerCase() === nombre.toLowerCase()
     );
     if (yaExiste) {
-      triggerDynamicIsland("Ya existe", `"${nombre}" ya está en tus categorías`, false);
+      triggerDynamicIsland((selectedLanguage === 'ES' ? "Ya existe" : "Already exists"), (selectedLanguage === 'ES' ? `"${nombre}" ya está en tus categorías` : `"${nombre}" is already in your categories`), false);
       return;
     }
     const colorByIcon: Record<string, string> = {
@@ -2953,13 +2953,13 @@ export default function App() {
     };
     const newCat = { nombre, icon, color: colorByIcon[icon] || '#008B81' };
     saveCategorias([...categorias, newCat]);
-    triggerDynamicIsland("Añadida", `Categoría "${nombre}" agregada con éxito`, true);
+    triggerDynamicIsland((selectedLanguage === 'ES' ? "Añadida" : "Added"), (selectedLanguage === 'ES' ? `Categoría "${nombre}" agregada con éxito` : `Category "${nombre}" added`), true);
     playTone('success', isMuted);
   };
 
   const handleDeleteCategory = (nombre: string) => {
     if (nombre === 'Otros') {
-      triggerDynamicIsland("No permitido", "La categoría de respaldo no se puede borrar", false);
+      triggerDynamicIsland((selectedLanguage === 'ES' ? "No permitido" : "Not allowed"), (selectedLanguage === 'ES' ? "La categoría de respaldo no se puede borrar" : "The fallback category cannot be deleted"), false);
       return;
     }
     // --- NUEVO: bloquear si tiene gastos asociados ---
@@ -2983,12 +2983,12 @@ export default function App() {
     }
     // --- FIN NUEVO ---
     requestConfirmation(
-      "Eliminar Categoría",
-      `¿Estás seguro de que quieres eliminar la categoría "${nombre}"?`,
+      selectedLanguage === 'ES' ? "Eliminar Categoría" : "Delete Category",
+      selectedLanguage === 'ES' ? `¿Estás seguro de que quieres eliminar la categoría "${nombre}"?` : `Are you sure you want to delete the category "${nombre}"?`,
       () => {
         const filtered = categorias.filter(c => c.nombre !== nombre);
         saveCategorias(filtered);
-        triggerDynamicIsland("Eliminada", `Categoría "${nombre}" borrada`, false);
+        triggerDynamicIsland((selectedLanguage === 'ES' ? "Eliminada" : "Deleted"), (selectedLanguage === 'ES' ? `Categoría "${nombre}" borrada` : `Category "${nombre}" deleted`), false);
         playTone('delete', isMuted);
         
         // Smoothly close categories modal and navigate home
@@ -2999,12 +2999,12 @@ export default function App() {
   };
 
   const simulateCloudSync = () => {    playTone('voice', isMuted);
-    triggerDynamicIsland("FinDream Cloud", "Comenzando respaldo...", true);
+    triggerDynamicIsland("FinDream Cloud", (selectedLanguage === 'ES' ? "Comenzando respaldo..." : "Starting backup..."), true);
     
     setTimeout(() => {      const now = new Date();
       
       playTone('success', isMuted);
-      triggerDynamicIsland("Nube Actualizada", "Sincronización completa", true);
+      triggerDynamicIsland((selectedLanguage === 'ES' ? "Nube actualizada" : "Cloud updated"), (selectedLanguage === 'ES' ? "Sincronización completa" : "Sync complete"), true);
     }, 2000);
   };
 
@@ -3041,6 +3041,21 @@ export default function App() {
   const majorGasto = getMajorGastoCat();
 
   // App Main Render within optional Simulator Screen
+  // Datos del país activo (sin field `paisMoneda` = Colombia). Los sueños se separan por país y no se convierten (QA M8).
+  const monedaPaisActivo = effectiveCountry === 'CL' ? 'CLP' : 'COP';
+  const transaccionesPais = useMemo(
+    () => delPais(transacciones, monedaPaisActivo),
+    [transacciones, monedaPaisActivo]
+  );
+  const suenosPais = useMemo(
+    () => delPais(suenos, monedaPaisActivo),
+    [suenos, monedaPaisActivo]
+  );
+  const recurrentesPais = useMemo(
+    () => delPais(gastosRecurrentes, monedaPaisActivo),
+    [gastosRecurrentes, monedaPaisActivo]
+  );
+
   const renderAppContent = () => {
     if (isAppLocked) {
       return (
@@ -3213,15 +3228,15 @@ export default function App() {
     return (
       <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-905 overflow-hidden relative">
       {/* iOS App Top Bar Style */}
-      <div className="flex justify-between items-center px-5 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
-        <div className="flex items-center gap-2.5">
+      <div className="flex justify-between items-center gap-2 px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
           {/* Detailed beautiful turquoise vector logo of FinDream attached reference */}
           <div className="relative w-11 h-11 flex items-center justify-center bg-white rounded-xl border border-teal-100 p-0.5 flex-shrink-0 shadow-xs">
             <FinDreamLogo size="sm" variant="icon-only" animated={false} />
           </div>
-          <div>
-            <h1 className="text-[17px] font-black tracking-tight text-slate-900 leading-tight flex items-center gap-1.5">
-              {activeTab === 'finance' 
+          <div className="min-w-0">
+            <h1 className="text-[17px] font-black tracking-tight text-slate-900 leading-tight flex items-center gap-1.5 min-w-0">
+              <span className="truncate">{activeTab === 'finance' 
                 ? t('tab_resumen') 
                 : activeTab === 'cloud' 
                   ? t('tab_sueno') 
@@ -3235,18 +3250,18 @@ export default function App() {
                           ? t('MI_RUTA')
                         : activeTab === 'recurrentes'
                           ? (selectedLanguage === 'ES' ? 'Recurrentes' : 'Recurring')
-                          : t('tab_insights')}
-              <span>{effectiveCountry === 'CO' ? '🇨🇴' : '🇨🇱'}</span>
+                          : t('tab_insights')}</span>
+              <span className="shrink-0">{effectiveCountry === 'CO' ? '🇨🇴' : '🇨🇱'}</span>
             </h1>
           </div>
         </div>
 
         {/* --- COUNTRY, LANGUAGE AND USER PROFILE SECTION --- */}
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
           {MULTIPAIS_HABILITADO && (
             <div className="relative flex items-center bg-slate-50 hover:bg-slate-100 border border-slate-200/60 rounded-xl px-1.5 py-1 gap-1 shadow-2xs transition-colors">
-              <span className="text-[10px] font-black text-slate-700 flex items-center gap-0.5">
-                {selectedCountry === 'CO' ? '🇨🇴  COP' : '🇨🇱  CLP'}
+              <span className="text-[10px] font-black text-slate-700 flex items-center gap-1 whitespace-nowrap">
+                {selectedCountry === 'CO' ? '🇨🇴 COP' : '🇨🇱 CLP'}
               </span>
               <select
                 value={selectedCountry}
@@ -3277,13 +3292,15 @@ export default function App() {
           {/* --- MI CUENTA BUTTON --- */}
           <button
             id="btn-mi-cuenta"
+            aria-label={t('mi_cuenta')}
+            title={t('mi_cuenta')}
             onClick={() => { handleTap(); setIsCuentaOpen(true); }}
             className="flex items-center gap-1 px-2 py-1 bg-gradient-to-tr from-[#00897B]/5 to-[#00897B]/15 hover:from-[#00897B]/15 hover:to-[#00897B]/25 text-[#00796B] rounded-xl text-[10.5px] font-black tracking-tight transition-all cursor-pointer border border-[#00897B]/20 active:scale-95 shadow-sm"
           >
             <div className="w-4.5 h-4.5 rounded-full bg-[#00897B] text-white flex items-center justify-center font-bold text-[9px]">
               {userProfile.nombre ? userProfile.nombre.charAt(0).toUpperCase() : 'P'}
             </div>
-            <span className="font-extrabold whitespace-nowrap">{t('mi_cuenta')}</span>
+            <span className="font-extrabold whitespace-nowrap hidden min-[430px]:inline">{t('mi_cuenta')}</span>
           </button>
         </div>
       </div>
@@ -3312,7 +3329,7 @@ export default function App() {
                           transition={{ type: 'spring', stiffness: 350, damping: 30 }}
                         />
                       )}
-                      {f === 'Personalizado' ? (selectedLanguage === 'ES' ? 'Rango' : 'Range') : f}
+                      {etiquetaFiltro(f, selectedLanguage)}
                     </button>
                   );
                 })}
@@ -3380,10 +3397,10 @@ export default function App() {
             </div>
             <div className="mt-2.5">
               <span className="text-2xl font-extrabold block">
-                {hideBalances ? "******" : `$${totalActivos.toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+                {hideBalances ? "******" : formatearSaldo(totalActivos, effectiveCountry)}
               </span>
               <span className="text-[10px] text-emerald-100 flex items-center gap-1 mt-1">
-                <TrendingUp className="w-3 h-3" /> ingresos vigentes
+                <TrendingUp className="w-3 h-3" /> {selectedLanguage === 'ES' ? 'ingresos vigentes' : 'current income'}
               </span>
             </div>
           </motion.div>
@@ -3410,7 +3427,7 @@ export default function App() {
             </div>
             <div className="mt-2.5">
               <span className="text-2xl font-extrabold block">
-                {hideBalances ? "******" : `$${totalPasivos.toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+                {hideBalances ? "******" : formatearSaldo(totalPasivos, effectiveCountry)}
               </span>
               <span className="text-[10px] text-red-100 flex items-center gap-1 mt-1">
                 <TrendingDown className="w-3 h-3" /> {selectedLanguage === 'ES' ? 'egresos calculados' : 'calculated expenses'}
@@ -3421,7 +3438,7 @@ export default function App() {
                     <Repeat className="w-2.5 h-2.5" />
                     {selectedLanguage === 'ES' ? 'Recurrentes: ' : 'Recurring: '}
                     <span className="font-black text-white">
-                      {hideBalances ? "***" : `$${totalRecurrentesPeriodo.toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+                      {hideBalances ? "***" : `$${totalRecurrentesPeriodo.toLocaleString('es-CO', { maximumFractionDigits: 0 })}`}
                     </span>
                   </span>
                 </div>
@@ -3434,7 +3451,7 @@ export default function App() {
         <div id="balance-resumen" className="bg-white p-4 rounded-2xl shadow-[0_2px_8px_rgba(0,0,0,0.03)] border border-gray-100">
           <div className="flex justify-between items-center text-xs text-gray-500 mb-1">
             <div className="flex items-center gap-1.5">
-              <span>Balance de Operaciones ({filtroSeleccionado})</span>
+              <span>{selectedLanguage === 'ES' ? 'Balance de Operaciones' : 'Operating balance'} ({etiquetaFiltro(filtroSeleccionado, selectedLanguage)})</span>
               <button 
                 onClick={(e) => { e.stopPropagation(); handleTap(); setHideBalances(!hideBalances); }}
                 className="p-0.5 text-slate-400 hover:text-slate-600 rounded-md transition cursor-pointer"
@@ -3443,20 +3460,20 @@ export default function App() {
                 {hideBalances ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
               </button>
             </div>
-            <span className="font-semibold text-gray-700">Progreso Gasto</span>
+            <span className="font-semibold text-gray-700">{selectedLanguage === 'ES' ? 'Progreso Gasto' : 'Spending progress'}</span>
           </div>
           <div className="flex justify-between items-baseline mb-2">
             <span className={`text-2xl font-black ${totalActivos - totalPasivos >= 0 ? 'text-slate-900' : 'text-rose-600'}`}>
-              {hideBalances ? "******" : `$${(totalActivos - totalPasivos).toLocaleString('es-ES', { minimumFractionDigits: 0 })}`}
+              {hideBalances ? "******" : formatearSaldo(totalActivos - totalPasivos, effectiveCountry)}
             </span>
             <span className="text-xs font-semibold text-rose-600">
-              {totalActivos > 0 ? `${Math.min(Math.round((totalPasivos / totalActivos) * 100), 100)}%` : '0%'}
+              {progresoGasto(totalActivos, totalPasivos, selectedLanguage).texto}
             </span>
           </div>
           <div className="w-full bg-gray-100 h-2 rounded-full overflow-hidden">
             <div 
               className={`h-full rounded-full transition-all duration-500 ${totalActivos - totalPasivos >= 0 ? 'bg-indigo-600' : 'bg-rose-500'}`}
-              style={{ width: `${totalActivos > 0 ? Math.min((totalPasivos / totalActivos) * 100, 100) : 0}%` }}
+              style={{ width: `${progresoGasto(totalActivos, totalPasivos, selectedLanguage).porcentaje}%` }}
             />
           </div>
         </div>
@@ -3486,8 +3503,9 @@ export default function App() {
         {/* --- 4x1000 (GMF): solo Colombia --- */}
         {effectiveCountry === 'CO' && (
           <Gmf4x1000
+            idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
             transaccionesPeriodo={transaccionesFiltradas}
-            periodoLabel={filtroSeleccionado === 'Personalizado' ? 'rango elegido' : filtroSeleccionado}
+            periodoLabel={filtroSeleccionado === 'Personalizado' ? (selectedLanguage === 'ES' ? 'rango elegido' : 'selected range') : etiquetaFiltro(filtroSeleccionado, selectedLanguage)}
             hideBalances={hideBalances}
           />
         )}
@@ -3497,8 +3515,9 @@ export default function App() {
           transacciones={transacciones}
           moneda={effectiveCountry === 'CL' ? 'CLP' : 'COP'}
           hideBalances={hideBalances}
+          idioma={selectedLanguage}
           onExportResultado={(ok, mensaje) => {
-            triggerDynamicIsland(ok ? "Exportación lista" : "Error al exportar", mensaje, ok);
+            triggerDynamicIsland(ok ? (selectedLanguage === 'ES' ? "Exportación lista" : "Export ready") : (selectedLanguage === 'ES' ? "Error al exportar" : "Export failed"), mensaje, ok);
             playTone(ok ? 'success' : 'delete', isMuted);
           }}
         />
@@ -3524,8 +3543,8 @@ export default function App() {
           return (
             <div className="bg-white rounded-2xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-gray-105 space-y-4 text-left">
               <div className="flex flex-col text-left">
-                <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">Análisis de Gastos</h3>
-                <span className="text-[10px] text-slate-400 font-semibold mt-0.5">Distribución porcentual por categoría ({filtroSeleccionado})</span>
+                <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">{selectedLanguage === 'ES' ? 'Análisis de Gastos' : 'Spending analysis'}</h3>
+                <span className="text-[10px] text-slate-400 font-semibold mt-0.5">{selectedLanguage === 'ES' ? 'Distribución porcentual por categoría' : 'Percentage breakdown by category'} ({etiquetaFiltro(filtroSeleccionado, selectedLanguage)})</span>
               </div>
 
               {totalGastosFiltrados === 0 ? (
@@ -3533,8 +3552,8 @@ export default function App() {
                   <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto text-slate-400">
                     <PieChart className="w-5 h-5" />
                   </div>
-                  <p className="text-xs font-bold text-slate-500">No hay gastos en {filtroSeleccionado} para graficar</p>
-                  <p className="text-[9.5px] text-slate-400 font-semibold leading-tight">Registra egresos para ver la gráfica interactiva</p>
+                  <p className="text-xs font-bold text-slate-500">{selectedLanguage === 'ES' ? <>No hay gastos en {filtroSeleccionado} para graficar</> : <>No expenses in {etiquetaFiltro(filtroSeleccionado, selectedLanguage)} to chart</>}</p>
+                  <p className="text-[9.5px] text-slate-400 font-semibold leading-tight">{selectedLanguage === 'ES' ? 'Registra egresos para ver la gráfica interactiva' : 'Record expenses to see the interactive chart'}</p>
                 </div>
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
@@ -3572,7 +3591,7 @@ export default function App() {
                                   className="text-[9.5px] md:text-[10px] font-extrabold" 
                                   style={{ pointerEvents: 'none' }}
                                 >
-                                  {`${payload.nombre} ${(percent * 100).toFixed(0)}%`}
+                                  {`${translateCategory(payload.nombre)} ${(percent * 100).toFixed(0)}%`}
                                 </text>
                               );
                             }}
@@ -3605,7 +3624,7 @@ export default function App() {
                         ${(hoveredSlice 
                           ? getCategoriaMonto(hoveredSlice) 
                           : totalGastosFiltrados
-                        ).toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                        ).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                       </span>
                     </div>
                   </div>
@@ -3630,12 +3649,12 @@ export default function App() {
                               style={{ backgroundColor: slice.color }}
                             />
                             <span className="text-[10.5px] font-bold text-slate-700">
-                              {slice.nombre}
+                              {translateCategory(slice.nombre)}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 text-right flex-shrink-0">
                             <span className="text-[10.5px] font-black text-slate-800">
-                              ${slice.monto.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                              ${slice.monto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                             </span>
                             <span className="text-[9px] font-black text-slate-450 bg-slate-100 px-1.5 py-0.2 rounded-full min-w-8 text-center block">
                               {Math.round(slice.percentage)}%
@@ -3680,7 +3699,7 @@ export default function App() {
                     setQuickAddMonto('');
                     setQuickAddDescripcion('');
                     setQuickAddFormaPago('Efectivo');
-                    setQuickAddFecha(new Date().toISOString().substring(0, 10));
+                    setQuickAddFecha(hoyLocal());
                     setQuickAddOpen(true);
                   }}
                   className="bg-white rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] border border-gray-100 hover:border-[#00897B]/30 hover:shadow-xs flex flex-col justify-between min-h-[110px] cursor-pointer transition-all"
@@ -3705,7 +3724,7 @@ export default function App() {
                         {selectedLanguage === 'ES' ? 'Monto' : 'Amount'}
                       </span>
                       <span className="text-[15px] font-black text-slate-800">
-                        ${val.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                        ${val.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                       </span>
                     </div>
 
@@ -3937,7 +3956,7 @@ export default function App() {
                     {selectedLanguage === 'ES' ? 'Total compras' : 'Total purchases'}
                   </p>
                   <p className="text-[12px] font-black text-slate-800 leading-tight">
-                    {sumaTotal.toLocaleString('es-ES', { maximumFractionDigits: 0 })}
+                    {sumaTotal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                   </p>
                 </div>
                 <div className="bg-violet-50 rounded-2xl p-3 text-center shadow-sm border border-violet-200">
@@ -3945,7 +3964,7 @@ export default function App() {
                     {selectedLanguage === 'ES' ? 'Cuota este mes' : 'This month'}
                   </p>
                   <p className="text-[12px] font-black text-violet-700 leading-tight">
-                    {sumaMes.toLocaleString('es-ES', { maximumFractionDigits: 0 })}
+                    {sumaMes.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                   </p>
                 </div>
                 <div className="bg-emerald-50 rounded-2xl p-3 text-center shadow-sm border border-emerald-200">
@@ -3953,7 +3972,7 @@ export default function App() {
                     {selectedLanguage === 'ES' ? 'Pagado' : 'Paid'}
                   </p>
                   <p className="text-[12px] font-black text-emerald-700 leading-tight">
-                    {sumaPagado.toLocaleString('es-ES', { maximumFractionDigits: 0 })}
+                    {sumaPagado.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                   </p>
                 </div>
                 <div className="bg-rose-50 rounded-2xl p-3 text-center shadow-sm border border-rose-200">
@@ -3961,7 +3980,7 @@ export default function App() {
                     {selectedLanguage === 'ES' ? 'Pendiente' : 'Pending'}
                   </p>
                   <p className="text-[12px] font-black text-rose-600 leading-tight">
-                    {sumaPendiente.toLocaleString('es-ES', { maximumFractionDigits: 0 })}
+                    {sumaPendiente.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                   </p>
                 </div>
               </div>
@@ -4027,10 +4046,10 @@ export default function App() {
                         <div className="flex items-start gap-1.5 shrink-0">
                           <div className="text-right">
                             <p className="text-sm font-black text-rose-500">
-                              -${primera.monto.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                              -${primera.monto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                             </p>
                             <p className="text-[10px] text-slate-400 mt-0.5">
-                              Total {montoTotal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                              Total {montoTotal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                             </p>
                           </div>
                           <button
@@ -4098,7 +4117,7 @@ export default function App() {
                                 {selectedLanguage === 'ES' ? 'Cuota' : 'Installment'}
                               </p>
                               <p className="text-xs font-black text-rose-500">
-                                -{primera.monto.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                -{primera.monto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                               </p>
                             </div>
                             <div className="bg-slate-50 rounded-xl p-2.5 text-center">
@@ -4106,7 +4125,7 @@ export default function App() {
                                 {selectedLanguage === 'ES' ? 'Total' : 'Total'}
                               </p>
                               <p className="text-xs font-black text-slate-600">
-                                {montoTotal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                {montoTotal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                               </p>
                             </div>
                             <div className="bg-slate-50 rounded-xl p-2.5 text-center">
@@ -4114,7 +4133,7 @@ export default function App() {
                                 {selectedLanguage === 'ES' ? 'Por pagar' : 'Remaining'}
                               </p>
                               <p className="text-xs font-black text-indigo-600">
-                                {montoPendiente.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                {montoPendiente.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                               </p>
                             </div>
                           </div>
@@ -4177,7 +4196,7 @@ export default function App() {
                                         : esPagada ? 'text-indigo-500'
                                         : 'text-slate-300'
                                     }`}>
-                                      -{montoVal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                      -{montoVal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                                     </p>
                                     {(() => {
                                       const txReal = esNueva ? cuotas.find(t => (t.cuotaActual ?? 1) === idx + 1) : primera;
@@ -4218,8 +4237,9 @@ export default function App() {
             <div className="space-y-3 pt-2">
           <div className="flex flex-col gap-3">
             <div className="flex justify-between items-center">
-              <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">Historial de Movimientos</h3>
-              {transacciones.length > 0 && (
+              <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">{selectedLanguage === 'ES' ? 'Historial de Movimientos' : 'Transaction history'}</h3>
+              {/* Solo si el país activo tiene movimientos (QA M9: se veía con el país vacío) */}
+              {transaccionesPais.length > 0 && (
                 <button 
                   id="btn-clear-all"
                   onClick={handleClearAll}
@@ -4300,13 +4320,13 @@ export default function App() {
                     : 'Take a photo of your bank statement and AI registers everything in seconds. You can also add manually.'}
                 </p>
                 <button
-                  onClick={() => { handleTap(); setIsAddingOpen(true); }}
+                  onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('choice'); setIsAddingOpen(true); }}
                   className="w-full bg-[#008B81] text-white py-2.5 rounded-xl font-black text-xs mb-2 cursor-pointer"
                 >
                   {selectedLanguage === 'ES' ? '📸 Importar extracto' : '📸 Import statement'}
                 </button>
                 <button
-                  onClick={() => { handleTap(); setIsAddingOpen(true); }}
+                  onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('choice'); setIsAddingOpen(true); }}
                   className="w-full border border-[#008B81] text-[#008B81] py-2.5 rounded-xl font-black text-xs cursor-pointer"
                 >
                   {selectedLanguage === 'ES' ? '+ Agregar manual' : '+ Add manually'}
@@ -4365,7 +4385,7 @@ export default function App() {
                                   </span>
                                   {t.formaPago && (
                                     <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-slate-100 text-slate-800 border border-slate-200 uppercase tracking-tight">
-                                      💳 {t.formaPago}
+                                      {/^efectivo/i.test(t.formaPago) ? '💵' : '💳'} {traducirFormaPago(t.formaPago, selectedLanguage)}
                                     </span>
                                   )}
                                   {t.cuotasTotal && t.cuotaActual && (
@@ -4383,13 +4403,13 @@ export default function App() {
                                   </span>
                                   {t.formaPago && (
                                     <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-emerald-50 text-emerald-950 border border-emerald-150 uppercase tracking-tight">
-                                      💰 {t.formaPago}
+                                      💰 {traducirFormaPago(t.formaPago, selectedLanguage)}
                                     </span>
                                   )}
                                 </>
                               )}
                               <span className="text-slate-600 font-bold">
-                                • {formatSafeDateString(t.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                                • {fechaCorta(t.fecha, selectedLanguage)}
                               </span>
                             </span>
                           </div>
@@ -4398,7 +4418,7 @@ export default function App() {
                         {/* Right amount and delete operations */}
                         <div className="flex items-center gap-1.5 shrink-0 ml-1.5">
                           <span className={`text-sm font-black max-w-[100px] truncate ${isExpense ? 'text-rose-700' : 'text-emerald-700'}`}>
-                            {isExpense ? '-' : '+'}${t.monto.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                            {isExpense ? '-' : '+'}${t.monto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                           </span>
 
                           {/* Edit Transaction Trigger */}
@@ -4406,7 +4426,7 @@ export default function App() {
                             id={`btn-editar-${t.id}`}
                             onClick={() => { handleTap(); setEditingTransaction(t); }}
                             className="p-1 px-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer border border-transparent hover:border-indigo-100"
-                            title="Editar movimiento"
+                            title={selectedLanguage === 'ES' ? 'Editar movimiento' : 'Edit transaction'}
                           >
                             <MoreHorizontal className="w-4 h-4 text-slate-700 font-extrabold" />
                           </button>
@@ -4416,7 +4436,7 @@ export default function App() {
                             id={`btn-borrar-${t.id}`}
                             onClick={() => handleBorrarTransaccion(t.id, t.monto, t.tipo)}
                             className="p-1 px-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-all cursor-pointer"
-                            title="Eliminar movimiento"
+                            title={selectedLanguage === 'ES' ? 'Eliminar movimiento' : 'Delete transaction'}
                           >
                             <Trash className="w-4 h-4" />
                           </button>
@@ -4455,7 +4475,7 @@ export default function App() {
                                 </span>
                                 <div className="flex items-center gap-2">
                                   <span className="text-[10px] font-black text-rose-500">
-                                    -{valorCuota.toLocaleString('es-ES')}
+                                    -{valorCuota.toLocaleString('es-CO')}
                                   </span>
                                   <span className="text-[9px] text-slate-400 font-bold">
                                     {estaExpandida ? '▲' : '▼'}
@@ -4463,7 +4483,7 @@ export default function App() {
                                 </div>
                               </div>
                               <div className="text-[9px] text-slate-400 font-bold mb-1.5 text-right">
-                                {selectedLanguage === 'ES' ? 'Total' : 'Total'} {montoTotal.toLocaleString('es-ES')}
+                                {selectedLanguage === 'ES' ? 'Total' : 'Total'} {montoTotal.toLocaleString('es-CO')}
                               </div>
                               <div className="relative h-1.5 bg-slate-100 rounded-full">
                                 <div
@@ -4483,7 +4503,7 @@ export default function App() {
                                       {selectedLanguage === 'ES' ? 'Cuota' : 'Installment'}
                                     </p>
                                     <p className="text-[11px] font-black text-rose-500">
-                                      -{valorCuota.toLocaleString('es-ES')}
+                                      -{valorCuota.toLocaleString('es-CO')}
                                     </p>
                                   </div>
                                   <div className="bg-slate-50 rounded-xl p-2 text-center">
@@ -4491,7 +4511,7 @@ export default function App() {
                                       {selectedLanguage === 'ES' ? 'Total' : 'Total'}
                                     </p>
                                     <p className="text-[11px] font-black text-slate-600">
-                                      {montoTotal.toLocaleString('es-ES')}
+                                      {montoTotal.toLocaleString('es-CO')}
                                     </p>
                                   </div>
                                   <div className="bg-slate-50 rounded-xl p-2 text-center">
@@ -4499,7 +4519,7 @@ export default function App() {
                                       {selectedLanguage === 'ES' ? 'Por pagar' : 'Remaining'}
                                     </p>
                                     <p className="text-[11px] font-black text-indigo-600">
-                                      {montoPendiente.toLocaleString('es-ES')}
+                                      {montoPendiente.toLocaleString('es-CO')}
                                     </p>
                                   </div>
                                 </div>
@@ -4561,7 +4581,7 @@ export default function App() {
                                             : esPagada ? 'text-indigo-500'
                                             : 'text-slate-300'
                                         }`}>
-                                          -{valorCuota.toLocaleString('es-ES')}
+                                          -{valorCuota.toLocaleString('es-CO')}
                                         </p>
                                       </div>
                                     );
@@ -4595,7 +4615,7 @@ export default function App() {
           <div id="dream-tab-content" className="p-5 space-y-5 text-left flex-1 flex flex-col justify-between">
             <div className="space-y-5">
               <DreamComplianceChart
-                suenos={suenos}
+                suenos={suenosPais}
                 activeSuenoId={activeSuenoId}
                 realAhorroNeto={realAhorroNeto}
                 totalActivos={totalActivos}
@@ -4663,12 +4683,12 @@ export default function App() {
                       <div className="bg-gradient-to-tr from-[#0F172A] to-[#1E293B] text-white rounded-3xl p-5 shadow-lg space-y-4 border border-slate-800">
                         <div className="flex justify-between items-center pb-2 border-b border-slate-800/80">
                           <div className="space-y-0.5 text-left">
-                            <span className="text-[9px] font-black uppercase text-teal-400 tracking-widest block">Resumen de Cupos</span>
-                            <h4 className="text-xs font-black text-slate-100">Consumo General de Portafolio</h4>
+                            <span className="text-[9px] font-black uppercase text-teal-400 tracking-widest block">{selectedLanguage === 'ES' ? 'Resumen de Cupos' : 'Credit limits summary'}</span>
+                            <h4 className="text-xs font-black text-slate-100">{selectedLanguage === 'ES' ? 'Consumo General de Portafolio' : 'Overall portfolio usage'}</h4>
                           </div>
                           <div className="text-right">
                             <span className="text-[10px] font-black text-teal-400 bg-teal-950/55 border border-teal-800/40 px-2.5 py-0.5 rounded-full select-none">
-                              {pctSafe}% Usado
+                              {pctSafe}% {selectedLanguage === 'ES' ? 'Usado' : 'Used'}
                             </span>
                           </div>
                         </div>
@@ -4685,12 +4705,12 @@ export default function App() {
                           </div>
                           <div className="flex justify-between items-center text-xs">
                             <div className="flex flex-col text-left">
-                              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Consumido / Deuda</span>
-                              <span className="font-extrabold text-[#F1F5F9]">${totalConsumido.toLocaleString('es-ES', { minimumFractionDigits: 0 })}</span>
+                              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{selectedLanguage === 'ES' ? 'Consumido / Deuda' : 'Used / Debt'}</span>
+                              <span className="font-extrabold text-[#F1F5F9]">${totalConsumido.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
                             </div>
                             <div className="flex flex-col text-right">
-                              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Cupo / Límite Total</span>
-                              <span className="font-extrabold text-[#F1F5F9]">${totalCupo.toLocaleString('es-ES', { minimumFractionDigits: 0 })}</span>
+                              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{selectedLanguage === 'ES' ? 'Cupo / Límite Total' : 'Total limit'}</span>
+                              <span className="font-extrabold text-[#F1F5F9]">${totalCupo.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
                             </div>
                           </div>
                         </div>
@@ -4853,7 +4873,7 @@ export default function App() {
                                 type="number"
                                 id="prod-tab-total-input"
                                 defaultValue={editingProducto?.montoTotal || ''}
-                                placeholder="Ej: 10000000"
+                                placeholder={selectedLanguage === 'ES' ? `Ej: ${formatearNumero(10000000)}` : `E.g. ${formatearNumero(10000000)}`}
                                 className="w-full bg-white border border-slate-400 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition"
                               />
                             </div>
@@ -4865,7 +4885,7 @@ export default function App() {
                                 type="number"
                                 id="prod-tab-used-input"
                                 defaultValue={editingProducto?.montoUtilizado !== undefined ? editingProducto.montoUtilizado : ''}
-                                placeholder="Ej: 1000000"
+                                placeholder={selectedLanguage === 'ES' ? `Ej: ${formatearNumero(1000000)}` : `E.g. ${formatearNumero(1000000)}`}
                                 className="w-full bg-white border border-slate-400 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition"
                               />
                             </div>
@@ -4974,11 +4994,11 @@ export default function App() {
                                         <span className="font-bold text-slate-700">
                                           {selectedLanguage === 'ES' ? 'Utilizado/Pagado: ' : 'Used/Paid: '}
                                           <strong className="text-slate-900 font-extrabold">
-                                            ${getProductUtilizado(prod).toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                            ${getProductUtilizado(prod).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                                           </strong>
                                           <span className="mx-1 text-slate-400">/</span>
                                           <strong className="text-[#00897B] font-extrabold">
-                                            ${prod.montoTotal.toLocaleString('es-ES', { minimumFractionDigits: 0 })}
+                                            ${prod.montoTotal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                                           </strong>
                                         </span>
                                         <span className="font-black text-[#00897B] bg-teal-50 px-1.5 py-0.2 rounded-md border border-teal-100/65">
@@ -5063,7 +5083,9 @@ export default function App() {
                           <div className="flex flex-wrap gap-1.5">
                             {[
                               { label: selectedLanguage === 'ES' ? 'Sin Cuota de Manejo 💳' : 'No Annual Fee Card 💳', query: selectedLanguage === 'ES' ? 'Busco una tarjeta de crédito sin cuota de manejo' : 'Looking for a credit card with absolutely no annual handling fees' },
-                              { label: selectedLanguage === 'ES' ? 'CDT Alta Rentabilidad 📈' : 'High Yield CDT 📈', query: selectedLanguage === 'ES' ? 'Quiero ver opciones de CDT a 90 o 180 días con las mejores tasas de interés' : 'What are the best high yield CDTs or savings certificates around 90-180 days?' },
+                              effectiveCountry === 'CL'
+                                ? { label: selectedLanguage === 'ES' ? 'Depósito a Plazo 📈' : 'Time Deposit 📈', query: selectedLanguage === 'ES' ? 'Quiero ver opciones de depósito a plazo a 90 o 180 días con las mejores tasas en Chile' : 'What are the best 90 or 180 day time deposit rates in Chile?' }
+                                : { label: selectedLanguage === 'ES' ? 'CDT Alta Rentabilidad 📈' : 'High Yield CDT 📈', query: selectedLanguage === 'ES' ? 'Quiero ver opciones de CDT a 90 o 180 días con las mejores tasas de interés' : 'What are the best high yield CDTs or savings certificates around 90-180 days?' },
                               { label: selectedLanguage === 'ES' ? 'Cuenta con Cashback 💰' : 'Cashback Checking Account 💰', query: selectedLanguage === 'ES' ? 'Busco una cuenta de ahorros que devuelva dinero por comprar' : 'Seeking a digital savings account that offers cashback on daily purchases' },
                               { label: selectedLanguage === 'ES' ? 'Fintech de Bajo Interés 📱' : 'Low Interest Fintech 📱', query: selectedLanguage === 'ES' ? 'Busco un crédito rápido de bajo costo o cooperativa transparente' : 'Recommend digital loans or fintech services with transparent fast approval' }
                             ].map((tag, idx) => (
@@ -5381,8 +5403,12 @@ export default function App() {
                   </p>
                   <p className="text-xs text-slate-500 leading-relaxed mb-3">
                     {selectedLanguage === 'ES'
-                      ? 'Agrega tus inversiones, CDTs o acciones para ver cuanto vale todo lo que tienes.'
-                      : 'Add your investments, bonds or stocks to see your total net worth.'}
+                      ? (effectiveCountry === 'CL'
+                        ? 'Agrega tus inversiones, depósitos a plazo o acciones para ver cuánto vale todo lo que tienes.'
+                        : 'Agrega tus inversiones, CDTs o acciones para ver cuánto vale todo lo que tienes.')
+                      : (effectiveCountry === 'CL'
+                        ? 'Add your investments, time deposits or stocks to see your total net worth.'
+                        : 'Add your investments, CDTs (term deposits) or stocks to see your total net worth.')}
                   </p>
                 </div>
               ) : (
@@ -5455,7 +5481,7 @@ export default function App() {
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                💡 Consejos IA
+                {selectedLanguage === 'ES' ? '💡 Consejos IA' : '💡 AI Tips'}
               </button>
             </div>
 
@@ -5464,7 +5490,7 @@ export default function App() {
                 selectedLanguage={selectedLanguage}
                 selectedCountry={effectiveCountry}
                 userProfile={userProfile}
-                suenos={suenos}
+                suenos={suenosPais}
                 activeSuenoId={activeSuenoId}
                 totalActivos={totalActivos}
                 totalPasivos={totalPasivos}
@@ -5501,13 +5527,13 @@ export default function App() {
                       </div>
                       <div>
                         <h4 className="text-xs font-black text-slate-800 uppercase tracking-widest">{t('optimizar_sueno')}</h4>
-                        <p className="text-[9px] text-slate-400">Recomendaciones personalizadas</p>
+                        <p className="text-[9px] text-slate-500">{selectedLanguage === 'ES' ? 'Recomendaciones personalizadas' : 'Personalized recommendations'}</p>
                       </div>
                     </div>
 
                     <div className="space-y-2 text-xs">
                       <p className="text-[11px] text-slate-600 leading-relaxed">
-                        {t('consejo_gasto')} <strong className="text-slate-800">{translateCategory(majorGasto.nombre)}</strong> con <strong className="text-slate-800">{formatCurrency(majorGasto.total)}</strong> ({majorGasto.percentage}% del total).
+                        {t('consejo_gasto')} <strong className="text-slate-800">{translateCategory(majorGasto.nombre)}</strong> {selectedLanguage === 'ES' ? 'con' : 'with'} <strong className="text-slate-800">{formatCurrency(majorGasto.total)}</strong> ({majorGasto.percentage}% {selectedLanguage === 'ES' ? 'del total' : 'of total'}).
                       </p>
                       <p className="text-[11.5px] text-[#00897B] font-semibold bg-[#E0F2F1]/30 p-3 rounded-xl border border-[#00897B]/10 leading-relaxed">
                         💡 <strong>{t('consejo_ahorro')}:</strong> {t('consejo_ahorro_desc', { cat: translateCategory(majorGasto.nombre), amount: formatCurrency(Math.round(majorGasto.total * 0.15)) })}
@@ -5517,8 +5543,8 @@ export default function App() {
                 ) : (
                   <div className="text-center p-8 bg-slate-100 rounded-2xl flex flex-col items-center">
                     <span className="text-3xl mb-3">🤓</span>
-                    <h3 className="text-sm font-bold text-slate-700">Sin datos para analizar</h3>
-                    <p className="text-xs text-slate-500 mt-2">Registra gastos para comenzar a recibir insights personalizados de la IA.</p>
+                    <h3 className="text-sm font-bold text-slate-700">{selectedLanguage === 'ES' ? 'Sin datos para analizar' : 'No data to analyze'}</h3>
+                    <p className="text-xs text-slate-500 mt-2">{selectedLanguage === 'ES' ? 'Registra gastos para comenzar a recibir insights personalizados de la IA.' : 'Record expenses to start getting personalized AI insights.'}</p>
                   </div>
                 )}
               </div>
@@ -5549,8 +5575,8 @@ export default function App() {
 
             {/* Etapa 1 — Conocete */}
             {(() => {
-              const tieneGastos = transacciones.length > 0;
-              const progreso = tieneGastos ? Math.min(100, Math.round((transacciones.length / 20) * 100)) : 0;
+              const tieneGastos = transaccionesPais.length > 0;
+              const progreso = tieneGastos ? Math.min(100, Math.round((transaccionesPais.length / 20) * 100)) : 0;
               return (
                 <div
                   className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${tieneGastos ? 'border-teal-400 bg-teal-50 shadow-sm' : 'border-slate-200 bg-white'}`}
@@ -5576,7 +5602,7 @@ export default function App() {
                     <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[9px] text-slate-400">{transacciones.length} movimientos registrados</p>
+                    <p className="text-[9px] text-slate-400">{transaccionesPais.length} {selectedLanguage === 'ES' ? (transaccionesPais.length === 1 ? 'movimiento registrado' : 'movimientos registrados') : (transaccionesPais.length === 1 ? 'transaction recorded' : 'transactions recorded')}</p>
                     <p className="text-[9px] font-bold text-teal-600">{progreso}%</p>
                   </div>
                 </div>
@@ -5585,8 +5611,8 @@ export default function App() {
 
             {/* Etapa 2 — Organizate */}
             {(() => {
-              const tieneRecurrentes = gastosRecurrentes.length > 0;
-              const progreso = tieneRecurrentes ? Math.min(100, Math.round((gastosRecurrentes.length / 5) * 100)) : 0;
+              const tieneRecurrentes = recurrentesPais.length > 0;
+              const progreso = tieneRecurrentes ? Math.min(100, Math.round((recurrentesPais.length / 5) * 100)) : 0;
               return (
                 <div
                   className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${tieneRecurrentes ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-slate-200 bg-white'}`}
@@ -5612,7 +5638,7 @@ export default function App() {
                     <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[9px] text-slate-400">{gastosRecurrentes.filter(g => tipoRecurrente(g) === 'Gasto').length} gastos fijos configurados</p>
+                    <p className="text-[9px] text-slate-400">{recurrentesPais.filter(g => tipoRecurrente(g) === 'Gasto').length} {selectedLanguage === 'ES' ? 'gastos fijos configurados' : 'fixed expenses set up'}</p>
                     <p className="text-[9px] font-bold text-indigo-600">{progreso}%</p>
                   </div>
                 </div>
@@ -5621,8 +5647,8 @@ export default function App() {
 
             {/* Etapa 3 — Suena */}
             {(() => {
-              const tieneSuenos = suenos.length > 0;
-              const progreso = tieneSuenos ? Math.min(100, Math.round((suenos.length / 3) * 100)) : 0;
+              const tieneSuenos = suenosPais.length > 0;
+              const progreso = tieneSuenos ? Math.min(100, Math.round((suenosPais.length / 3) * 100)) : 0;
               return (
                 <div
                   className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${tieneSuenos ? 'border-amber-400 bg-amber-50 shadow-sm' : 'border-slate-200 bg-white'}`}
@@ -5648,7 +5674,7 @@ export default function App() {
                     <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[9px] text-slate-400">{suenos.length} {selectedLanguage === 'ES' ? 'metas creadas' : 'goals created'}</p>
+                    <p className="text-[9px] text-slate-400">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'meta creada' : 'metas creadas') : (suenosPais.length === 1 ? 'goal created' : 'goals created')}</p>
                     <p className="text-[9px] font-bold text-amber-600">{progreso}%</p>
                   </div>
                 </div>
@@ -5697,10 +5723,10 @@ export default function App() {
 
             {/* Etapa 5 — Logra */}
             {(() => {
-              const suenosCumplidos = suenos.filter(s =>
+              const suenosCumplidos = suenosPais.filter(s =>
                 s.ahorroAcumulado !== undefined && s.meta > 0 && s.ahorroAcumulado >= s.meta
               ).length;
-              const progreso = suenosCumplidos > 0 ? 100 : (suenos.length > 0 ? 30 : 0);
+              const progreso = suenosCumplidos > 0 ? 100 : (suenosPais.length > 0 ? 30 : 0);
               return (
                 <div
                   className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${suenosCumplidos > 0 ? 'border-emerald-400 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white'}`}
@@ -5732,7 +5758,7 @@ export default function App() {
                   <div className="flex justify-between mt-1">
                     <p className="text-[9px] text-slate-400">
                       {suenosCumplidos > 0
-                        ? (selectedLanguage === 'ES' ? suenosCumplidos + ' meta(s) cumplida(s)' : suenosCumplidos + ' goal(s) achieved')
+                        ? (selectedLanguage === 'ES' ? suenosCumplidos + (suenosCumplidos === 1 ? ' meta cumplida' : ' metas cumplidas') : suenosCumplidos + (suenosCumplidos === 1 ? ' goal achieved' : ' goals achieved'))
                         : (selectedLanguage === 'ES' ? 'Cumple tu primera meta para desbloquear' : 'Complete your first goal to unlock')}
                     </p>
                     <p className="text-[9px] font-bold text-emerald-600">{progreso}%</p>
@@ -5747,14 +5773,14 @@ export default function App() {
                 {selectedLanguage === 'ES' ? '✦ Tu asesor IA dice' : '✦ Your AI advisor says'}
               </p>
               <p className="text-sm font-bold leading-relaxed">
-                {transacciones.length === 0
+                {transaccionesPais.length === 0
                   ? (selectedLanguage === 'ES'
                     ? 'Comienza importando tus gastos del mes. El primer paso es conocer tu situación actual.'
                     : 'Start by importing your monthly expenses. The first step is knowing your current situation.')
-                  : suenos.length === 0
+                  : suenosPais.length === 0
                   ? (selectedLanguage === 'ES'
-                    ? 'Ya tienes ' + transacciones.length + ' movimientos registrados. Es momento de definir hacia dónde quieres ir.'
-                    : 'You have ' + transacciones.length + ' transactions recorded. Time to define where you want to go.')
+                    ? 'Ya tienes ' + transaccionesPais.length + (transaccionesPais.length === 1 ? ' movimiento registrado' : ' movimientos registrados') + '. Es momento de definir hacia dónde quieres ir.'
+                    : 'You have ' + transaccionesPais.length + (transaccionesPais.length === 1 ? ' transaction recorded' : ' transactions recorded') + '. Time to define where you want to go.')
                   : (selectedLanguage === 'ES'
                   ? 'Vas por buen camino. Sigue registrando y la IA te dará recomendaciones personalizadas.'
                   : 'You are on the right track. Keep recording and AI will give you personalized recommendations.')}
@@ -5818,7 +5844,7 @@ export default function App() {
               }
             }}
             className="w-14 h-14 bg-[#0d9488] rounded-full flex items-center justify-center text-white border-[3px] border-white shadow-lg active:scale-95 duration-200 cursor-pointer select-none"
-            title="Presiona para elegir; mantén presionado para dictar con voz"
+            title={selectedLanguage === 'ES' ? 'Presiona para elegir; mantén presionado para dictar con voz' : 'Tap to choose; press and hold to dictate by voice'}
           >
             <Plus className="w-7 h-7 stroke-[3px]" />
           </button>
@@ -5846,6 +5872,7 @@ export default function App() {
             <button
               key={`btn-${tabId}`}
               id={`tab-btn-${tabId}`}
+              aria-label={t(tab.label as any)}
               onMouseDown={() => handleTabLongPress(tabId)}
               onTouchStart={() => handleTabLongPress(tabId)}
               onMouseUp={handleTabPressEnd}
@@ -5876,8 +5903,8 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[9px] sm:text-[10px] font-black mt-1 tracking-tight leading-tight max-w-full px-0.5 text-center w-full break-words hyphens-auto" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
-                {t(tab.label as any)}
+              <span title={t(tab.label as any)} className="text-[9px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0 text-center w-full whitespace-nowrap overflow-hidden hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+                {etiquetaTabCorta(tab.label, t(tab.label as any), selectedLanguage as 'ES' | 'EN')}
               </span>
               {isReorderMode && (
                 <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-teal-500 animate-ping" />
@@ -5899,6 +5926,7 @@ export default function App() {
             <button
               key={`btn-${tabId}`}
               id={`tab-btn-${tabId}`}
+              aria-label={t(tab.label as any)}
               onMouseDown={() => handleTabLongPress(tabId)}
               onTouchStart={() => handleTabLongPress(tabId)}
               onMouseUp={handleTabPressEnd}
@@ -5929,8 +5957,8 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[9px] sm:text-[10px] font-black mt-1 tracking-tight leading-tight max-w-full px-0.5 text-center w-full break-words hyphens-auto" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
-                {t(tab.label as any)}
+              <span title={t(tab.label as any)} className="text-[9px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0 text-center w-full whitespace-nowrap overflow-hidden hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+                {etiquetaTabCorta(tab.label, t(tab.label as any), selectedLanguage as 'ES' | 'EN')}
               </span>
               {isReorderMode && (
                 <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-teal-500 animate-ping" />
@@ -6062,7 +6090,7 @@ export default function App() {
                             {iconData.label.split(' ')[0]}
                           </span>
                           <span className="text-[9px] leading-tight font-extrabold tracking-tight block text-center truncate w-full">
-                            {iconData.name}
+                            {translateCategory(iconData.name)}
                           </span>
                           {yaExiste && (
                             <span className="text-[8px] bg-emerald-500 text-white rounded-full px-1.5 py-0.2 mt-1 scale-90">
@@ -6215,7 +6243,7 @@ export default function App() {
               <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4" />
 
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-[17px] font-black text-slate-900 tracking-tight">Nuevo Movimiento</h3>
+                <h3 className="text-[17px] font-black text-slate-900 tracking-tight">{selectedLanguage === 'ES' ? 'Nuevo Movimiento' : 'New Transaction'}</h3>
                 <button
                   id="btn-sheet-close"
                   onClick={() => setIsAddingOpen(false)}
@@ -6227,7 +6255,7 @@ export default function App() {
 
               {popupInitialChoice === 'choice' ? (
                 <div className="space-y-6 pt-2 pb-4 text-center">
-                  <p className="text-xs font-semibold text-gray-500">¿Cómo deseas registrar tu nuevo movimiento?</p>
+                  <p className="text-xs font-semibold text-gray-500">{selectedLanguage === 'ES' ? '¿Cómo deseas registrar tu nuevo movimiento?' : 'How do you want to record your new transaction?'}</p>
                   
                   <div className="grid grid-cols-2 gap-4">
                     {/* Manual Form Choice */}
@@ -6243,9 +6271,9 @@ export default function App() {
                       <div className="p-3 bg-slate-900 text-white rounded-full mb-3 shadow-md">
                         <Sparkles className="w-6 h-6 text-indigo-400" />
                       </div>
-                      <span className="text-xs font-extrabold text-slate-800">Escribir Manual</span>
+                      <span className="text-xs font-extrabold text-slate-800">{selectedLanguage === 'ES' ? 'Escribir Manual' : 'Type Manually'}</span>
                       <span className="text-[9px] text-gray-400 mt-1 block h-8 leading-relaxed">
-                        Ingresa montos y detalles con el teclado
+                        {selectedLanguage === 'ES' ? 'Ingresa montos y detalles con el teclado' : 'Enter amounts and details with the keyboard'}
                       </span>
                     </button>
 
@@ -6265,9 +6293,9 @@ export default function App() {
                       <div className="p-3 bg-indigo-600 text-white rounded-full mb-3 shadow-[0_4px_10px_rgba(79,70,229,0.25)]">
                         <Mic className="w-6 h-6" />
                       </div>
-                      <span className="text-xs font-extrabold text-slate-800">Dictar por Voz</span>
+                      <span className="text-xs font-extrabold text-slate-800">{selectedLanguage === 'ES' ? 'Dictar por Voz' : 'Dictate by Voice'}</span>
                       <span className="text-[9px] text-gray-400 mt-1 block h-8 leading-relaxed">
-                        Habla y captura automáticamente el monto y categoría
+                        {selectedLanguage === 'ES' ? 'Habla y captura automáticamente el monto y categoría' : 'Speak and capture the amount and category automatically'}
                       </span>
                     </button>
 
@@ -6347,9 +6375,9 @@ export default function App() {
                         {isImportingSheets ? <Loader2 className="w-6 h-6 animate-spin" /> : <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>}
                       </div>
                       <div className="flex flex-col text-left">
-                        <span className="text-xs font-extrabold text-slate-800">Conectar Google Sheets</span>
+                        <span className="text-xs font-extrabold text-slate-800">{selectedLanguage === 'ES' ? 'Conectar Google Sheets' : 'Connect Google Sheets'}</span>
                         <span className="text-[9px] text-gray-400 mt-1 leading-relaxed">
-                          La IA extraerá y analizará el movimiento desde tu hoja de cálculo.
+                          {selectedLanguage === 'ES' ? 'La IA extraerá y analizará el movimiento desde tu hoja de cálculo.' : 'AI will extract and analyze the transaction from your spreadsheet.'}
                         </span>
                       </div>
                     </button>
@@ -6361,7 +6389,7 @@ export default function App() {
                     onClick={() => setIsAddingOpen(false)}
                     className="w-full py-2.5 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-150 rounded-xl cursor-pointer mt-2"
                   >
-                    Cerrar
+                    {selectedLanguage === 'ES' ? 'Cerrar' : 'Close'}
                   </button>
                 </div>
               ) : (
@@ -6533,9 +6561,9 @@ export default function App() {
 
               <div className="flex justify-between items-center mb-4">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#00897B] block">Gasto Rápido</span>
+                  <span className="text-[10px] font-black uppercase tracking-wider text-[#00897B] block">{selectedLanguage === 'ES' ? 'Gasto Rápido' : 'Quick expense'}</span>
                   <h3 className="text-[16px] font-black text-slate-900 tracking-tight">
-                    Registrar en {translateCategory(quickAddCategory)}
+                    {selectedLanguage === 'ES' ? 'Registrar en' : 'Record in'} {translateCategory(quickAddCategory)}
                   </h3>
                 </div>
                 <button
@@ -6554,7 +6582,7 @@ export default function App() {
                   e.preventDefault();
                   const valueFloat = parseFloat(quickAddMonto);
                   if (isNaN(valueFloat) || valueFloat <= 0) {
-                    triggerDynamicIsland("Error", "Monto inválido", false);
+                    triggerDynamicIsland("Error", (selectedLanguage === 'ES' ? "Monto inválido" : "Invalid amount"), false);
                     return;
                   }
 
@@ -6564,7 +6592,7 @@ export default function App() {
                     categoria: quickAddCategory,
                     descripcion: quickAddDescripcion.trim() || `Gasto en ${quickAddCategory}`,
                     formaPago: quickAddFormaPago,
-                    fecha: quickAddFecha || new Date().toISOString().substring(0, 10)
+                    fecha: quickAddFecha || hoyLocal()
                   };
 
                   saveTransacciones([
@@ -6574,12 +6602,12 @@ export default function App() {
 
                   setQuickAddOpen(false);
                   playTone('success', isMuted);
-                  triggerDynamicIsland("Gasto Registrado", `Monto: $${valueFloat.toLocaleString()}`, true);
+                  triggerDynamicIsland((selectedLanguage === 'ES' ? "Gasto registrado" : "Expense recorded"), (selectedLanguage === 'ES' ? `Monto: $${valueFloat.toLocaleString('es-CO')}` : `Amount: $${valueFloat.toLocaleString('es-CO')}`), true);
                 }}
                 className="space-y-4 pt-1 pb-4"
               >
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Monto total ($)</label>
+                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Monto total ($)' : 'Total amount ($)'}</label>
                   <div className="relative flex items-center col">
                     <div className="absolute left-4 top-0 bottom-0 flex items-center justify-center pointer-events-none">
                       <span className="font-black text-lg text-slate-400">$</span>
@@ -6597,11 +6625,11 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Descripción (Opcional)</label>
+                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Descripción (Opcional)' : 'Description (optional)'}</label>
                   <input
                     type="text"
                     maxLength={40}
-                    placeholder={`Ej: Compra rápida en ${quickAddCategory}`}
+                    placeholder={selectedLanguage === 'ES' ? `Ej: Compra rápida en ${translateCategory(quickAddCategory)}` : `E.g. Quick purchase: ${translateCategory(quickAddCategory)}`}
                     value={quickAddDescripcion}
                     onChange={(e) => setQuickAddDescripcion(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white"
@@ -6609,20 +6637,20 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Forma de pago</label>
+                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Forma de pago' : 'Payment method'}</label>
                   <select
                     value={quickAddFormaPago}
                     onChange={(e) => { handleTap(); setQuickAddFormaPago(e.target.value); }}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white cursor-pointer"
                   >
                     {getMergedPaymentMethods().map(p => (
-                      <option key={p} value={p}>{p}</option>
+                      <option key={p} value={p}>{traducirFormaPago(p, selectedLanguage)}</option>
                     ))}
                   </select>
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Fecha del Movimiento</label>
+                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
                   <input
                     type="date"
                     value={quickAddFecha}
@@ -6640,13 +6668,13 @@ export default function App() {
                     }}
                     className="flex-1 py-3 bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold rounded-xl text-xs transition duration-200 cursor-pointer"
                   >
-                    Cancelar
+                    {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
                     className="flex-1 py-3 bg-[#00897B] hover:bg-[#00796B] text-white font-extrabold rounded-xl text-xs shadow-md transition duration-200 cursor-pointer text-center"
                   >
-                    Registrar Gasto
+                    {selectedLanguage === 'ES' ? 'Registrar Gasto' : 'Record expense'}
                   </button>
                 </div>
               </form>
@@ -6760,7 +6788,7 @@ export default function App() {
             <div className="flex items-start gap-2">
               <span className="text-yellow-600 mt-0.5">⚠️</span>
               <p className="text-[11px] text-yellow-800 font-medium leading-snug">
-                FinDream está guardando datos localmente en tu dispositivo. <strong className="font-bold font-sans">Inicia sesión</strong> para habilitar el guardado automático de la nube.
+                FinDream está guardando datos localmente en tu dispositivo. <strong className="font-bold font-sans">{selectedLanguage === 'ES' ? 'Inicia sesión' : 'Sign in'}</strong> para habilitar el guardado automático de la nube.
                 <button
                   type="button"
                   onClick={() => setShowAuthGuide(true)}
@@ -6774,7 +6802,7 @@ export default function App() {
               onClick={handleBannerSignIn}
               className="w-full sm:w-auto px-4 py-1.5 bg-yellow-600 hover:bg-yellow-700 active:scale-95 transition-all rounded-lg text-[11px] font-black tracking-wide text-white shadow-sm whitespace-nowrap uppercase cursor-pointer"
             >
-              Iniciar sesión Google
+              {selectedLanguage === 'ES' ? 'Iniciar sesión Google' : 'Sign in with Google'}
             </button>
           </div>
         )}
@@ -6854,7 +6882,7 @@ export default function App() {
                         className="mt-1 w-full rounded-lg border border-gray-200 bg-white px-2 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-400"
                       >
                         {confirmDialog.select.options.map(o => (
-                          <option key={o} value={o}>{o}</option>
+                          <option key={o} value={o}>{traducirFormaPago(o, selectedLanguage)}</option>
                         ))}
                       </select>
                     </label>
@@ -6868,14 +6896,14 @@ export default function App() {
                     onClick={() => { handleTap(); setConfirmDialog(prev => ({ ...prev, isOpen: false })); }}
                     className="py-3 px-4 text-sm font-semibold text-indigo-600 hover:bg-gray-50 active:bg-gray-100 border-r border-gray-100 transition-colors cursor-pointer"
                   >
-                    Cancelar
+                    {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
                   </button>
                   <button
                     type="button"
                     onClick={() => { handleTap(); confirmDialog.onConfirm(confirmDialog.select?.value); }}
                     className="py-3 px-4 text-sm font-bold text-rose-600 hover:bg-rose-50 active:bg-rose-100 transition-colors cursor-pointer"
                   >
-                    Confirmar
+                    {selectedLanguage === 'ES' ? 'Confirmar' : 'Confirm'}
                   </button>
                 </div>
               </motion.div>
@@ -7093,7 +7121,7 @@ export default function App() {
                   <div className="flex items-center gap-2">
                     <span className="text-xl">🔑</span>
                     <h3 className="text-[15px] font-bold text-white tracking-wide">
-                      Guía del Inicio de Sesión
+                      {selectedLanguage === 'ES' ? 'Guía del Inicio de Sesión' : 'Sign-in guide'}
                     </h3>
                   </div>
                   <button
@@ -7114,9 +7142,9 @@ export default function App() {
                   <div className="flex gap-2.5 items-start bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/65">
                     <span className="text-base mt-0.5">↗️</span>
                     <div>
-                      <strong className="text-white block text-[11px] mb-0.5">1. Abre la App en Pestaña Nueva</strong>
+                      <strong className="text-white block text-[11px] mb-0.5">{selectedLanguage === 'ES' ? '1. Abre la App en Pestaña Nueva' : '1. Open the app in a new tab'}</strong>
                       <p className="text-[10px] text-slate-400">
-                        Los iframes de AI Studio bloquean pantallas de login. Utiliza el botón de <strong>"Abrir en pestaña nueva ↗️"</strong> del panel superior derecho en AI Studio.
+                        {selectedLanguage === 'ES' ? <>Los iframes de AI Studio bloquean pantallas de login. Utiliza el botón de <strong>"Abrir en pestaña nueva ↗️"</strong> del panel superior derecho en AI Studio.</> : <>AI Studio iframes block sign-in screens. Use the <strong>"Open in new tab ↗️"</strong> button at the top right of AI Studio.</>}
                       </p>
                     </div>
                   </div>
@@ -7125,9 +7153,9 @@ export default function App() {
                   <div className="flex gap-2.5 items-start bg-slate-900/40 p-2.5 rounded-xl border border-slate-800/65">
                     <span className="text-base mt-0.5">🕵️</span>
                     <div>
-                      <strong className="text-white block text-[11px] mb-0.5">2. Desactiva Navegación Privada</strong>
+                      <strong className="text-white block text-[11px] mb-0.5">{selectedLanguage === 'ES' ? '2. Desactiva Navegación Privada' : '2. Turn off private browsing'}</strong>
                       <p className="text-[10px] text-slate-400">
-                        El modo privado de Safari/Chrome bloquea las cookies de sesión temporal de Google. Usa una pestaña normal.
+                        {selectedLanguage === 'ES' ? 'El modo privado de Safari/Chrome bloquea las cookies de sesión temporal de Google. Usa una pestaña normal.' : 'Safari/Chrome private mode blocks Google\'s temporary session cookies. Use a normal tab.'}
                       </p>
                     </div>
                   </div>
@@ -7135,7 +7163,7 @@ export default function App() {
                   {/* Step 3: Public Link */}
                   <div className="bg-gradient-to-br from-indigo-950/30 to-indigo-900/10 p-3 rounded-xl border border-indigo-900/40 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-indigo-400 font-bold tracking-wider uppercase">Link Público Oficial</span>
+                      <span className="text-[10px] text-indigo-400 font-bold tracking-wider uppercase">{selectedLanguage === 'ES' ? 'Link Público Oficial' : 'Official public link'}</span>
                       <span className="text-[9px] bg-indigo-500/10 text-indigo-300 px-1.5 py-0.5 rounded-full font-semibold">Listo</span>
                     </div>
                     <div className="bg-black/30 p-2 rounded-lg border border-slate-800/60 text-[10px] font-mono select-all overflow-hidden break-all text-slate-300">
@@ -7176,7 +7204,7 @@ export default function App() {
                     }}
                     className="w-full py-1.5 bg-slate-800 hover:bg-slate-755 text-slate-400 hover:text-white rounded-lg text-[10px] font-semibold transition-colors cursor-pointer"
                   >
-                    Intentar redirección de Google
+                    {selectedLanguage === 'ES' ? 'Intentar redirección de Google' : 'Try Google redirect'}
                   </button>
                 </div>
               </motion.div>
@@ -7316,13 +7344,13 @@ export default function App() {
               🔒 PDF Protegido
             </h3>
             <p className="text-xs font-semibold text-slate-400">
-              Escribe la contraseña para desbloquear el archivo y poder leerlo.
+              {selectedLanguage === 'ES' ? 'Escribe la contraseña para desbloquear el archivo y poder leerlo.' : 'Enter the password to unlock the file so it can be read.'}
             </p>
             <input
               type="password"
               value={pdfPasswordInput}
               onChange={(e) => setPdfPasswordInput(e.target.value)}
-              placeholder="Contraseña del PDF"
+              placeholder={selectedLanguage === 'ES' ? 'Contraseña del PDF' : 'PDF password'}
               className="w-full text-center py-2.5 px-3 border border-slate-200 rounded-2xl bg-slate-50 text-xs font-bold text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]"
             />
             <div className="flex gap-2">
@@ -7334,7 +7362,7 @@ export default function App() {
                 }}
                 className="flex-1 py-3 bg-slate-100 text-slate-600 text-xs font-black rounded-2xl hover:bg-slate-150 transition-colors"
               >
-                Cancelar
+                {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
               </button>
               <button
                 type="button"
@@ -7344,7 +7372,7 @@ export default function App() {
                 }}
                 className="flex-1 py-3 bg-[#00897B] text-white text-xs font-black rounded-2xl hover:bg-[#00796B] transition-colors"
               >
-                Aceptar
+                {selectedLanguage === 'ES' ? 'Aceptar' : 'OK'}
               </button>
             </div>
           </div>
@@ -7510,7 +7538,7 @@ export default function App() {
                             {dup.descripcion}
                           </p>
                           <div className="flex items-center gap-1.5 text-[9.5px] text-slate-400 font-semibold uppercase mt-0.5">
-                            <span>{dup.categoria}</span>
+                            <span>{translateCategory(dup.categoria)}</span>
                             <span>•</span>
                             <span>{dup.fecha}</span>
                           </div>
@@ -7519,7 +7547,7 @@ export default function App() {
                           <span className={`text-xs font-black ${
                             dup.tipo === 'Ingreso' ? 'text-teal-600' : 'text-slate-800'
                           }`}>
-                            {dup.tipo === 'Ingreso' ? '+' : '-'}${dup.monto.toLocaleString()}
+                            {dup.tipo === 'Ingreso' ? '+' : '-'}${dup.monto.toLocaleString('es-CO')}
                           </span>
                         </div>
                       </div>

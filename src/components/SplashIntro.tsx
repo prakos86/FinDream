@@ -827,14 +827,14 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                     </div>
                     {statusMsg.type === 'error' && showRedirectFallback && (
                       <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-xl space-y-2 text-[10.5px] text-indigo-900 font-medium animate-fade-in">
-                        <p className="font-bold flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-indigo-600 animate-pulse" /> Alternativa para iPhone / iPad / Safari:</p>
-                        <p>Las ventanas emergentes suelen bloquearse en iOS por seguridad. Usa la redirección segura completa:</p>
+                        <p className="font-bold flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-indigo-600 animate-pulse" /> {selectedLanguage === 'ES' ? 'Alternativa para iPhone / iPad / Safari:' : 'Alternative for iPhone / iPad / Safari:'}</p>
+                        <p>{selectedLanguage === 'ES' ? 'Las ventanas emergentes suelen bloquearse en iOS por seguridad. Usa la redirección segura completa:' : 'Pop-ups are often blocked on iOS for security. Use the full secure redirect:'}</p>
                         <button
                           type="button"
                           onClick={() => { playClickSound(); handleQuickLogin('google', true); }}
                           className="w-full py-2 px-3 bg-[#312E81] hover:bg-[#252361] text-white rounded-lg text-[10px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition"
                         >
-                          <span>Iniciar con Redirección</span>
+                          <span>{selectedLanguage === 'ES' ? 'Iniciar con Redirección' : 'Sign in with redirect'}</span>
                         </button>
                       </div>
                     )}
@@ -846,7 +846,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                     {googleChooserLoading ? (
                       <div className="flex flex-col items-center justify-center py-10 space-y-4">
                         <div className="w-12 h-12 border-4 border-solid border-slate-100 border-t-teal-600 rounded-full animate-spin" />
-                        <p className="text-xs text-slate-500 font-bold">Iniciando sesión segura con Google...</p>
+                        <p className="text-xs text-slate-500 font-bold">{selectedLanguage === 'ES' ? 'Iniciando sesión segura con Google...' : 'Signing in securely with Google...'}</p>
                       </div>
                     ) : (
                       <div className="space-y-4">
@@ -857,7 +857,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.62-.63-1.01-1.38-1.19-2.63z" />
                             <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                           </svg>
-                          <span className="text-xs text-slate-500 font-bold">Selecciona una cuenta de Google</span>
+                          <span className="text-xs text-slate-500 font-bold">{selectedLanguage === 'ES' ? 'Selecciona una cuenta de Google' : 'Choose a Google account'}</span>
                         </div>
 
                         {/* Interactive Primary Account Option: Prakash Dowlani */}
@@ -927,7 +927,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                 type="email"
                                 required
                                 aria-label={selectedLanguage === 'ES' ? 'Correo de Google' : 'Google email'}
-                                placeholder="Ej: diana@gmail.com"
+                                placeholder={selectedLanguage === 'ES' ? "Ej: diana@gmail.com" : "E.g. diana@gmail.com"}
                                 value={customGoogleEmail}
                                 onChange={(e) => setCustomGoogleEmail(e.target.value)}
                                 className="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -963,7 +963,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             onClick={() => { playClickSound(); setShowGoogleChooser(false); }}
                             className="text-xs font-black text-teal-700 hover:underline cursor-pointer bg-transparent py-1 px-3"
                           >
-                            Volver a métodos de acceso
+                            {selectedLanguage === 'ES' ? 'Volver a métodos de acceso' : 'Back to sign-in options'}
                           </button>
                         </div>
                       </div>
@@ -1020,7 +1020,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               disabled={isVerifying}
                               aria-label={selectedLanguage === 'ES' ? 'Tu nombre completo' : 'Your full name'}
                               autoComplete="name"
-                              placeholder="Ej: Prakos"
+                              placeholder={selectedLanguage === 'ES' ? "Ej: Prakos" : "E.g. Prakos"}
                               value={regName}
                               onChange={(e) => setRegName(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -1029,7 +1029,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                         </div>
 
                         <div>
-                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">Tu Correo Electrónico</label>
+                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Tu Correo Electrónico' : 'Your email'}</label>
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Mail className="w-3.5 h-3.5" /></span>
                             <input
@@ -1047,7 +1047,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                         </div>
 
                         <div>
-                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">Celular / Teléfono (Opcional)</label>
+                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Celular / Teléfono (Opcional)' : 'Phone (optional)'}</label>
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Phone className="w-3.5 h-3.5" /></span>
                             <input
@@ -1064,7 +1064,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                         </div>
 
                         <div>
-                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">Contraseña</label>
+                          <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Contraseña' : 'Password'}</label>
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔑</span>
                             <input
@@ -1074,7 +1074,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               autoComplete="new-password"
                               disabled={isVerifying}
                               aria-label={selectedLanguage === 'ES' ? 'Contraseña nueva' : 'New password'}
-                              placeholder="Crea una contraseña (mín. 6 caracteres)"
+                              placeholder={selectedLanguage === 'ES' ? 'Crea una contraseña (mín. 6 caracteres)' : 'Create a password (min. 6 characters)'}
                               value={regPassword}
                               onChange={(e) => setRegPassword(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -1088,7 +1088,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                           className="w-full py-3 bg-gradient-to-r from-teal-600 to-[#312E81] text-white font-black text-xs uppercase tracking-wider rounded-xl hover:opacity-95 shadow-lg active:scale-98 transition flex items-center justify-center gap-1.5"
                         >
                           {isVerifying ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                          <span>Confirmar Suscripción</span>
+                          <span>{selectedLanguage === 'ES' ? 'Confirmar Suscripción' : 'Create account'}</span>
                         </button>
                       </form>
                     )}
@@ -1112,7 +1112,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                 <Fingerprint className="w-5 h-5 text-teal-600 group-hover:scale-110 transition-transform animate-pulse" />
                                 <ScanFace className="w-3 h-3 text-emerald-600 absolute -bottom-1 -right-1 bg-white rounded-full p-0.2" />
                               </div>
-                              <span>Ingresar con FaceID / Huella</span>
+                              <span>{selectedLanguage === 'ES' ? 'Ingresar con FaceID / Huella' : 'Sign in with Face ID / fingerprint'}</span>
                             </button>
 
                             {/* Google Button */}
@@ -1127,7 +1127,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.62-.63-1.01-1.38-1.19-2.63z" />
                                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                               </svg>
-                              <span>Iniciar sesión con Google</span>
+                              <span>{selectedLanguage === 'ES' ? 'Iniciar sesión con Google' : 'Sign in with Google'}</span>
                             </button>
 
                             <div className="flex items-center gap-3 py-1.5">
@@ -1143,14 +1143,14 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               className="w-full py-2.5 px-4 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-bold text-slate-700 flex items-center justify-center gap-2 active:scale-98 transition"
                             >
                               <Mail className="w-4 h-4 text-slate-500" />
-                              <span>Iniciar sesión con Correo</span>
+                              <span>{selectedLanguage === 'ES' ? 'Iniciar sesión con Correo' : 'Sign in with email'}</span>
                             </button>
                           </div>
                         ) : (
                           // EMAIL ACCESSIBILITY
                           <form onSubmit={handleAuthSubmit} className="space-y-4">
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">Tu Correo Electrónico</label>
+                              <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Tu Correo Electrónico' : 'Your email'}</label>
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Mail className="w-3.5 h-3.5" /></span>
                                 <input
@@ -1159,7 +1159,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                   disabled={isVerifying}
                                   aria-label={selectedLanguage === 'ES' ? 'Tu correo electrónico' : 'Your email'}
                                   autoComplete="email"
-                                  placeholder="Ej: mi-correo@gmail.com"
+                                  placeholder={selectedLanguage === 'ES' ? "Ej: mi-correo@gmail.com" : "E.g. my-email@gmail.com"}
                                   value={regEmail}
                                   onChange={(e) => { setRegEmail(e.target.value); setResetMsg(null); }}
                                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -1168,7 +1168,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             </div>
 
                             <div>
-                              <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">Contraseña</label>
+                              <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Contraseña' : 'Password'}</label>
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔑</span>
                                 <input
@@ -1177,7 +1177,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                   autoComplete="current-password"
                                   disabled={isVerifying}
                                   aria-label={selectedLanguage === 'ES' ? 'Contraseña' : 'Password'}
-                                  placeholder="Ingresa tu contraseña"
+                                  placeholder={selectedLanguage === 'ES' ? 'Ingresa tu contraseña' : 'Enter your password'}
                                   value={regPassword}
                                   onChange={(e) => setRegPassword(e.target.value)}
                                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"

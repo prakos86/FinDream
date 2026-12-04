@@ -1,4 +1,5 @@
 import type { MonedaPais } from './movimientos';
+import { formatearDinero } from './formatoMoneda';
 import type { AlertaPresupuesto } from './presupuestos';
 
 export type Idioma = 'ES' | 'EN';
@@ -82,7 +83,7 @@ const TEXTOS = {
     cancelar: 'Cancel',
     categoria: 'Category',
     limite: 'Monthly limit',
-    limitePlaceholder: 'E.g. 800,000',
+    limitePlaceholder: 'E.g. 800.000',
     sugerencia: 'Suggested: {monto} (average of {n} months)',
     sugerenciaUnMes: 'Suggested: {monto} (based on last month)',
     usarSugerencia: 'Use',
@@ -153,7 +154,7 @@ export const TEXTOS_PRESUPUESTO = TEXTOS;
 export const formatoMoneda = (n: number, moneda: MonedaPais, ocultar = false): string =>
   ocultar
     ? '******'
-    : n.toLocaleString(moneda === 'CLP' ? 'es-CL' : 'es-CO', { style: 'currency', currency: moneda, maximumFractionDigits: 0 });
+    : formatearDinero(n);
 
 /** Título y detalle de un aviso, listos para mostrar (reutilizable por notificaciones push). */
 export const mensajeAlerta = (
