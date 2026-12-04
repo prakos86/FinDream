@@ -7,7 +7,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { InputMiles } from './components/InputMiles';
 import { auth, setCachedAccessToken } from './firebase';
-import { paisDispositivo, guardarPaisDispositivo, paisCuentaEnCache, leerPaisCuenta, guardarPaisCuenta, resolverPais, type PaisApp } from './paisCuenta';
+import { paisDispositivo, guardarPaisDispositivo, paisCuentaEnCache, leerPaisCuenta, guardarPaisCuenta } from './paisCuenta';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged } from 'firebase/auth';
@@ -1169,7 +1169,7 @@ export default function App() {
         leerPaisCuenta(uid)
           .then((p) => {
             if (auth.currentUser?.uid !== uid) return;
-            setSelectedCountry(resolverPais({ conSesion: true, paisCuenta: p ?? enCache }));
+            setSelectedCountry(p);
           })
           .catch((e) => {
             console.warn('[pais] No se pudo leer el país de la cuenta', e);
