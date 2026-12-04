@@ -42,3 +42,27 @@ describe('ronda UX 1 sobre #28', () => {
     expect(leer('src', 'components', 'TendenciaMensual.tsx')).toContain('initialDimension');
   });
 });
+
+import { diasAlCambiarFrecuencia, DIAS_INGRESO_DEFECTO, FRECUENCIA_INGRESO_DEFECTO, factorMensual } from '../../src/recurrentes';
+
+describe('ingreso recurrente: Mensual con un día (ronda QA #28, baja)', () => {
+  it('el ingreso nuevo abre en Mensual con un solo día y cuenta 1 vez al mes', () => {
+    expect(FRECUENCIA_INGRESO_DEFECTO).toBe('Mensual');
+    expect(DIAS_INGRESO_DEFECTO).toHaveLength(1);
+    expect(factorMensual(FRECUENCIA_INGRESO_DEFECTO, DIAS_INGRESO_DEFECTO)).toBe(1);
+    const comp = readFileSync(join(__dirname, '../../src/components/GastosRecurrentes.tsx'), 'utf8');
+    expect(comp).toContain('frecuencia: esIngreso ? FRECUENCIA_INGRESO_DEFECTO');
+    expect(comp).toContain('diasAlCambiarFrecuencia(freq, form.diasPago)');
+    expect(comp).not.toContain("frecuencia: 'Quincenal', diasPago");
+  });
+  it('al pasar a Mensual se queda solo el primer día (Quincenal 15 y 30 → 15)', () => {
+    expect(diasAlCambiarFrecuencia('Mensual', [15, 30])).toEqual([15]);
+    expect(factorMensual('Mensual', diasAlCambiarFrecuencia('Mensual', [15, 30]))).toBe(1);
+    expect(diasAlCambiarFrecuencia('Mensual', [])).toEqual(DIAS_INGRESO_DEFECTO);
+  });
+  it('Quincenal sigue sugiriendo 15 y 30 y las demás frecuencias conservan los días', () => {
+    expect(diasAlCambiarFrecuencia('Quincenal', [30])).toEqual([15, 30]);
+    expect(diasAlCambiarFrecuencia('Quincenal', [10, 25])).toEqual([10, 25]);
+    expect(diasAlCambiarFrecuencia('Semanal', [15, 30])).toEqual([15, 30]);
+  });
+});

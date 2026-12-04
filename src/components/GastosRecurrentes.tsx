@@ -12,7 +12,7 @@ import {
   Plus, Edit2, Trash2, Calendar, Bell, Clock, Check, Pause, Play, X, Info, Tag, CreditCard, ChevronRight, AlertCircle
 } from 'lucide-react';
 import { GastoRecurrente, Transaccion, FrecuenciaRecurrente, TipoMovimiento } from '../types';
-import { DIAS_QUINCENA_DEFECTO, alternarDiaPago, factorMensual, proximaFechaPago, tipoRecurrente } from '../recurrentes';
+import { DIAS_INGRESO_DEFECTO, FRECUENCIA_INGRESO_DEFECTO, diasAlCambiarFrecuencia, alternarDiaPago, factorMensual, proximaFechaPago, tipoRecurrente } from '../recurrentes';
 
 interface GastosRecurrentesProps {
   gastosRecurrentes: GastoRecurrente[]; // ya filtrados por pais
@@ -109,9 +109,9 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
       monto: 0,
       categoria: esIngreso ? 'Ingresos' : 'Servicios',
       metodoPago: esIngreso ? 'Transferencia Bancaria' : 'Tarjeta de Crédito',
-      // Sueldo quincenal por defecto: días 15 y 30 (30 = fin de mes)
-      frecuencia: esIngreso ? 'Quincenal' : 'Mensual',
-      diasPago: esIngreso ? [...DIAS_QUINCENA_DEFECTO] : [5],
+      // Ingreso: Mensual con un solo día, fin de mes (ronda QA #28); gasto: Mensual el día 5
+      frecuencia: esIngreso ? FRECUENCIA_INGRESO_DEFECTO : 'Mensual',
+      diasPago: esIngreso ? [...DIAS_INGRESO_DEFECTO] : [5],
       activo: true,
       autoRegistrar: true,
       notificacionActiva: false,
@@ -501,7 +501,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                           if (editando || sel) return;
                           setForm(
                             t === 'Ingreso'
-                              ? { ...form, tipo: t, categoria: 'Ingresos', metodoPago: 'Transferencia Bancaria', frecuencia: 'Quincenal', diasPago: [...DIAS_QUINCENA_DEFECTO] }
+                              ? { ...form, tipo: t, categoria: 'Ingresos', metodoPago: 'Transferencia Bancaria', frecuencia: FRECUENCIA_INGRESO_DEFECTO, diasPago: [...DIAS_INGRESO_DEFECTO] }
                               : { ...form, tipo: t, categoria: 'Servicios', metodoPago: 'Tarjeta de Crédito', frecuencia: 'Mensual', diasPago: [5] }
                           );
                         }}
@@ -621,10 +621,8 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                           onClick={() => setForm({
                             ...form,
                             frecuencia: freq,
-                            // Quincenal: sugerir días 15 y 30 (fin de mes) si aún no hay dos días elegidos
-                            diasPago: freq === 'Quincenal' && (form.diasPago || []).length < 2
-                              ? [...DIAS_QUINCENA_DEFECTO]
-                              : form.diasPago
+                            // Mensual deja solo el primer día; Quincenal sugiere 15 y 30 (ver diasAlCambiarFrecuencia)
+                            diasPago: diasAlCambiarFrecuencia(freq, form.diasPago)
                           })}
                           className={`py-2 px-1 text-[10.5px] font-black uppercase tracking-tight rounded-xl border transition cursor-pointer ${
                             isSelected 
