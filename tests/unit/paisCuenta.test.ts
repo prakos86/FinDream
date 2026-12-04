@@ -23,11 +23,13 @@ describe('país por cuenta (ronda UX 1, #26 F1)', () => {
     expect(esPais('US')).toBe(false);
     expect(clavePaisCuenta('a')).not.toBe(clavePaisCuenta('b'));
   });
-  it('App carga el país al cambiar de cuenta y lo guarda en users/{uid}', () => {
+  it('App carga el país con el cargador por cuenta y solo guarda elecciones explícitas', () => {
     const app = leer('App.tsx');
-    expect(app).toContain('leerPaisCuenta(uid)');
-    expect(app).toContain('guardarPaisCuenta(uid, selectedCountry)');
-    expect(app).toContain('setSelectedCountry(paisDispositivo())');
+    expect(app).toContain('cargadorPais.alCambiarSesion(currentUser && !currentUser.isAnonymous ? currentUser.uid : null)');
+    expect(app).toContain('(uid, perfil) => cargadorPais.alLeerPerfil(uid, perfil)');
+    expect(app).toContain('onElegirPais={(p) => { handleTap(); elegirPais(p); }}');
+    // Ya no hay un efecto que guarde en la cuenta cualquier cambio de selectedCountry
+    expect(app).not.toContain('guardarPaisCuenta(uid, selectedCountry)');
     expect(app).not.toContain("localStorage.setItem('findream_selected_country', selectedCountry)");
     expect(leer('paisCuenta.ts')).toContain("{ paisPreferido: pais }, { merge: true }");
   });
@@ -81,9 +83,9 @@ describe('cuentas antiguas sin paisPreferido (ronda QA #26, r17)', () => {
     expect(paisPorDatos({ suscripciones: [{ moneda: 'USD' }] })).toBeNull();
     expect(paisPorDatos({ suscripciones: [{ moneda: 'CLP' }] })).toBe('CL');
   });
-  it('sin datos usa la preferencia antigua del dispositivo y después Colombia', () => {
-    expect(elegirPaisCuenta({ nombre: 'x' }, 'CL')).toEqual({ pais: 'CL', guardar: true, origen: 'dispositivo' });
-    expect(elegirPaisCuenta(null, null)).toEqual({ pais: 'CO', guardar: true, origen: 'defecto' });
+  it('sin datos usa la preferencia antigua del dispositivo y después Colombia, sin guardarlas en la cuenta', () => {
+    expect(elegirPaisCuenta({ nombre: 'x' }, 'CL')).toEqual({ pais: 'CL', guardar: false, origen: 'dispositivo' });
+    expect(elegirPaisCuenta(null, null)).toEqual({ pais: 'CO', guardar: false, origen: 'defecto' });
   });
 });
 

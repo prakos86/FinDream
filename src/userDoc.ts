@@ -65,6 +65,6 @@ export async function loadOrCreateUserProfile(user: User, defaults: Record<strin
   const snap = await getDoc(ref);
   if (snap.exists()) return stripSecrets(snap.data());
   const prof = stripSecrets(defaults);
-  await setDoc(ref, prof);
+  await setDoc(ref, prof, { merge: true }); // merge: no borra un paisPreferido guardado entre la lectura y la escritura
   return prof;
 }

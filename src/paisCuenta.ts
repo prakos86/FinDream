@@ -71,32 +71,123 @@ export function paisPorDatos(data: any): PaisApp | null {
  * País de la cuenta al iniciar sesión:
  * 1) `paisPreferido` del perfil; 2) si no hay, el país donde la cuenta tiene datos;
  * 3) si no tiene datos, la preferencia antigua del dispositivo; 4) Colombia.
- * `guardar` indica que hay que persistir el resultado en el perfil (casos 2–4).
+ * `guardar` solo es verdadero en el caso 2 (deducido del perfil ya leído). El país del dispositivo
+ * o el de defecto nunca se escriben en la cuenta (ronda QA #28): se mostraban como «elegidos» y una
+ * cuenta sin documento todavía terminaba creada solo con `paisPreferido`, antes del perfil y de la migración.
  */
 export function elegirPaisCuenta(perfil: any, paisDispositivoPrevio: unknown): { pais: PaisApp; guardar: boolean; origen: 'perfil' | 'datos' | 'dispositivo' | 'defecto' } {
   if (esPais(perfil?.paisPreferido)) return { pais: perfil.paisPreferido, guardar: false, origen: 'perfil' };
   const porDatos = paisPorDatos(perfil);
   if (porDatos) return { pais: porDatos, guardar: true, origen: 'datos' };
-  if (esPais(paisDispositivoPrevio)) return { pais: paisDispositivoPrevio, guardar: true, origen: 'dispositivo' };
-  return { pais: 'CO', guardar: true, origen: 'defecto' };
+  if (esPais(paisDispositivoPrevio)) return { pais: paisDispositivoPrevio, guardar: false, origen: 'dispositivo' };
+  return { pais: 'CO', guardar: false, origen: 'defecto' };
 }
 
-/** Lee el perfil y decide el país de la cuenta (ver `elegirPaisCuenta`); lo persiste si no estaba guardado. */
-export async function leerPaisCuenta(uid: string): Promise<PaisApp> {
-  const snap = await getDoc(doc(db, 'users', uid));
-  const perfil = snap.exists() ? snap.data() : null;
-  const r = elegirPaisCuenta(perfil, leerLocal(CLAVE_PAIS_DISPOSITIVO));
-  escribirLocal(clavePaisCuenta(uid), r.pais);
-  if (r.guardar) {
-    await setDoc(doc(db, 'users', uid), { paisPreferido: r.pais }, { merge: true }).catch((e) => {
-      console.warn('[pais] No se pudo guardar el país deducido', e);
-    });
+const esperarMs = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * Lee `users/{uid}` (null si no existe). Reintenta: justo al iniciar sesión el primer getDoc puede fallar
+ * («client is offline», credenciales aún sin cambiar) y antes eso dejaba la cuenta en CO sin avisar.
+ */
+export async function leerPerfilCuenta(uid: string, opts: { intentos?: number; esperar?: (ms: number) => Promise<void> } = {}): Promise<any | null> {
+  const intentos = opts.intentos ?? 3;
+  const esperar = opts.esperar ?? esperarMs;
+  let ultimoError: unknown;
+  for (let i = 0; i < intentos; i++) {
+    try {
+      const snap = await getDoc(doc(db, 'users', uid));
+      return snap.exists() ? snap.data() : null;
+    } catch (e) {
+      ultimoError = e;
+      if (i < intentos - 1) await esperar(500 * (i + 1));
+    }
   }
-  return r.pais;
+  throw ultimoError;
 }
 
 /** Guarda el país en el perfil de la cuenta (merge: no toca el resto del documento). */
 export async function guardarPaisCuenta(uid: string, pais: PaisApp): Promise<void> {
   escribirLocal(clavePaisCuenta(uid), pais);
   await setDoc(doc(db, 'users', uid), { paisPreferido: pais }, { merge: true });
+}
+
+export interface DepsCargadorPais {
+  /** Cambia el país en pantalla (setSelectedCountry). */
+  aplicar: (p: PaisApp) => void;
+  leerPerfil: (uid: string) => Promise<any | null>;
+  guardarCuenta: (uid: string, p: PaisApp) => Promise<void>;
+  leerCache: (uid: string) => PaisApp | null;
+  escribirCache: (uid: string, p: PaisApp) => void;
+  leerDispositivo: () => PaisApp;
+  guardarDispositivo: (p: PaisApp) => void;
+  avisar?: (msg: string, e?: unknown) => void;
+}
+
+/**
+ * Carga y guardado del país por cuenta (ronda QA #28). Reglas:
+ * - Nada se escribe en `users/{uid}` hasta haber leído ese perfil (por getDoc o por el snapshot de datos).
+ * - Solo se escribe lo que la persona elige (`elegir`) o el país deducido de sus datos; nunca el del dispositivo.
+ * - Si la persona elige antes de que llegue el perfil, su elección gana y se guarda al llegar.
+ * - Si la lectura falla no se da la cuenta por cargada: el snapshot de `users/{uid}` la completa después.
+ * - Las respuestas de una sesión anterior (otra cuenta) se ignoran.
+ */
+export function crearCargadorPais(deps: DepsCargadorPais) {
+  let uid: string | null = null;
+  let cargado = false;
+  let pendiente: PaisApp | null = null;
+  let turno = 0;
+  let origen: 'perfil' | 'datos' | 'dispositivo' | 'defecto' | 'eleccion' | null = null;
+  const avisar = deps.avisar ?? (() => {});
+
+  const resolver = (u: string, perfil: any) => {
+    if (u !== uid || cargado) return;
+    cargado = true;
+    const r = elegirPaisCuenta(perfil, deps.leerDispositivo());
+    let pais = r.pais;
+    let guardar = r.guardar;
+    origen = r.origen;
+    if (pendiente) {
+      origen = 'eleccion';
+      pais = pendiente;
+      guardar = perfil?.paisPreferido !== pendiente;
+      pendiente = null;
+    }
+    deps.escribirCache(u, pais);
+    deps.aplicar(pais);
+    if (guardar) deps.guardarCuenta(u, pais).catch((e) => avisar('[pais] No se pudo guardar el país de la cuenta', e));
+  };
+
+  return {
+    /** onAuthStateChanged: uid de la cuenta real, o null sin sesión (o anónima). */
+    alCambiarSesion(nuevo: string | null): Promise<void> {
+      const miTurno = ++turno;
+      uid = nuevo;
+      cargado = false;
+      pendiente = null;
+      origen = null;
+      if (!nuevo) {
+        deps.aplicar(deps.leerDispositivo());
+        return Promise.resolve();
+      }
+      const enCache = deps.leerCache(nuevo);
+      if (enCache) deps.aplicar(enCache);
+      return deps.leerPerfil(nuevo)
+        .then((perfil) => { if (miTurno === turno) resolver(nuevo, perfil); })
+        .catch((e) => avisar('[pais] No se pudo leer el país de la cuenta; se espera el perfil sincronizado', e));
+    },
+    /** Llegó el documento `users/{uid}` por el listener de datos (o null si no existe). */
+    alLeerPerfil(u: string, perfil: any) {
+      resolver(u, perfil);
+    },
+    /** La persona eligió un país (cabecera, primer uso o selector). */
+    elegir(p: PaisApp) {
+      deps.aplicar(p);
+      if (!uid) { deps.guardarDispositivo(p); return; }
+      if (!cargado) { pendiente = p; return; }
+      origen = 'eleccion';
+      if (deps.leerCache(uid) === p) return;
+      deps.guardarCuenta(uid, p).catch((e) => avisar('[pais] No se pudo guardar el país de la cuenta', e));
+    },
+    estado: () => ({ uid, cargado, pendiente, origen }),
+  };
 }

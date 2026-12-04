@@ -7,7 +7,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { InputMiles } from './components/InputMiles';
 import { auth, setCachedAccessToken } from './firebase';
-import { paisDispositivo, guardarPaisDispositivo, paisCuentaEnCache, leerPaisCuenta, guardarPaisCuenta } from './paisCuenta';
+import { paisDispositivo, guardarPaisDispositivo, paisCuentaEnCache, guardarPaisCuenta, leerPerfilCuenta, crearCargadorPais, clavePaisCuenta, type PaisApp } from './paisCuenta';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged } from 'firebase/auth';
@@ -938,19 +938,27 @@ export default function App() {
     const uid = auth.currentUser?.uid;
     return (uid && paisCuentaEnCache(uid)) || paisDispositivo();
   });
-  // uid cuyo país ya se cargó; hasta entonces no se escribe nada en la cuenta
-  const paisCargadoParaRef = useRef<string | null>(null);
+  // País por cuenta (ronda QA #28): carga y guardado en src/paisCuenta.ts (crearCargadorPais).
+  // Nada se escribe en users/{uid} antes de leer ese perfil, y solo se guarda lo que la persona elige.
+  const cargadorPaisRef = useRef<ReturnType<typeof crearCargadorPais> | null>(null);
+  if (!cargadorPaisRef.current) {
+    cargadorPaisRef.current = crearCargadorPais({
+      aplicar: (p) => setSelectedCountry(p),
+      leerPerfil: (uid) => leerPerfilCuenta(uid),
+      guardarCuenta: guardarPaisCuenta,
+      leerCache: paisCuentaEnCache,
+      escribirCache: (uid, p) => { try { localStorage.setItem(clavePaisCuenta(uid), p); } catch { /* sin almacenamiento */ } },
+      leerDispositivo: paisDispositivo,
+      guardarDispositivo: guardarPaisDispositivo,
+      avisar: (msg, e) => console.warn(msg, e),
+    });
+  }
+  const cargadorPais = cargadorPaisRef.current;
+  /** Elección explícita de país (cabecera, primer uso, selector): la única que se guarda en la cuenta. */
+  const elegirPais = (p: PaisApp) => cargadorPais.elegir(p);
   const [selectedLanguage, setSelectedLanguage] = useState<'ES' | 'EN'>('ES');
   const [showCountrySelector, setShowCountrySelector] = useState(false);
   const [hasShownCountrySelector, setHasShownCountrySelector] = useState(false);
-
-  useEffect(() => {
-    const uid = user && !user.isAnonymous ? user.uid : null;
-    if (!uid) { guardarPaisDispositivo(selectedCountry); return; }
-    if (paisCargadoParaRef.current !== uid) return;
-    if (paisCuentaEnCache(uid) === selectedCountry) return;
-    guardarPaisCuenta(uid, selectedCountry).catch(e => console.warn('[pais] No se pudo guardar el país de la cuenta', e));
-  }, [selectedCountry, user]);
 
   // AI Chat Messages state (preserved across tabs)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -1252,26 +1260,8 @@ export default function App() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
-      // Al entrar o cambiar de cuenta se carga SU país; al salir, el del dispositivo (ronda UX 1, F1)
-      if (currentUser && !currentUser.isAnonymous) {
-        const uid = currentUser.uid;
-        paisCargadoParaRef.current = null;
-        const enCache = paisCuentaEnCache(uid);
-        if (enCache) setSelectedCountry(enCache);
-        leerPaisCuenta(uid)
-          .then((p) => {
-            if (auth.currentUser?.uid !== uid) return;
-            setSelectedCountry(p);
-          })
-          .catch((e) => {
-            console.warn('[pais] No se pudo leer el país de la cuenta', e);
-            if (auth.currentUser?.uid === uid && !enCache) setSelectedCountry('CO');
-          })
-          .finally(() => { if (auth.currentUser?.uid === uid) paisCargadoParaRef.current = uid; });
-      } else {
-        paisCargadoParaRef.current = null;
-        setSelectedCountry(paisDispositivo());
-      }
+      // Al entrar o cambiar de cuenta se carga SU país; al salir, el del dispositivo (ronda UX 1, F1; QA #28)
+      cargadorPais.alCambiarSesion(currentUser && !currentUser.isAnonymous ? currentUser.uid : null);
       if (currentUser && !currentUser.isAnonymous) {
         console.log('Auth state changed - usuario autenticado:', currentUser.email);
         setIsAppLocked(false);
@@ -1805,7 +1795,8 @@ export default function App() {
     effectiveCountry,
     setPresupuestos,
     setAlertasPresupuesto,
-    setDatosCargados
+    setDatosCargados,
+    (uid, perfil) => cargadorPais.alLeerPerfil(uid, perfil)
   );
 
   // --- Presupuestos: guardar / eliminar / alertas ---
@@ -1934,6 +1925,9 @@ export default function App() {
         setHasShownCountrySelector(true);
       } else if (availableCountries.length === 1) {
         const singleCountry = availableCountries[0];
+        // El país guardado o elegido en la cuenta manda sobre la subcolección paises/ (ronda QA #28)
+        const { origen } = cargadorPais.estado();
+        if (origen === 'perfil' || origen === 'eleccion') return;
         if (selectedCountry !== singleCountry) {
           setSelectedCountry(singleCountry);
         }
@@ -3341,7 +3335,7 @@ export default function App() {
               </span>
               <select
                 value={selectedCountry}
-                onChange={(e) => { handleTap(); setSelectedCountry(e.target.value as any); }}
+                onChange={(e) => { handleTap(); elegirPais(e.target.value as PaisApp); }}
                 className="absolute inset-0 opacity-0 cursor-pointer text-[10px]"
               >
                 <option value="CO">🇨🇴 CO (COP)</option>
@@ -7345,7 +7339,7 @@ export default function App() {
           pais={effectiveCountry}
           datosCargados={datosCargados}
           categorias={categorias}
-          onElegirPais={(p) => { handleTap(); setSelectedCountry(p); }}
+          onElegirPais={(p) => { handleTap(); elegirPais(p); }}
           onCrearSueno={(nombre, meta, mensual) => handleAddSueno(nombre, meta, mensual, false)}
           onCrearMovimiento={(tx) => saveTransacciones([tx, ...transacciones])}
           onTerminar={terminarPrimerUso}
@@ -7410,7 +7404,7 @@ export default function App() {
               {(availableCountries || []).map(country => (
                 <button key={country}
                   onClick={() => {
-                    setSelectedCountry(country);
+                    elegirPais(country);
                     setShowCountrySelector(false);
                   }}
                   className='w-full py-4 rounded-2xl font-bold text-sm flex items-center gap-4 px-5 bg-slate-50 hover:bg-teal-50 border-2 border-slate-200 hover:border-teal-400 transition-all active:scale-95 text-left'
