@@ -4306,13 +4306,13 @@ export default function App() {
                     : 'Take a photo of your bank statement and AI registers everything in seconds. You can also add manually.'}
                 </p>
                 <button
-                  onClick={() => { handleTap(); setIsAddingOpen(true); }}
+                  onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('choice'); setIsAddingOpen(true); }}
                   className="w-full bg-[#008B81] text-white py-2.5 rounded-xl font-black text-xs mb-2 cursor-pointer"
                 >
                   {selectedLanguage === 'ES' ? '📸 Importar extracto' : '📸 Import statement'}
                 </button>
                 <button
-                  onClick={() => { handleTap(); setIsAddingOpen(true); }}
+                  onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('choice'); setIsAddingOpen(true); }}
                   className="w-full border border-[#008B81] text-[#008B81] py-2.5 rounded-xl font-black text-xs cursor-pointer"
                 >
                   {selectedLanguage === 'ES' ? '+ Agregar manual' : '+ Add manually'}
@@ -4412,7 +4412,7 @@ export default function App() {
                             id={`btn-editar-${t.id}`}
                             onClick={() => { handleTap(); setEditingTransaction(t); }}
                             className="p-1 px-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer border border-transparent hover:border-indigo-100"
-                            title="Editar movimiento"
+                            title={selectedLanguage === 'ES' ? 'Editar movimiento' : 'Edit transaction'}
                           >
                             <MoreHorizontal className="w-4 h-4 text-slate-700 font-extrabold" />
                           </button>
@@ -6547,7 +6547,7 @@ export default function App() {
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-wider text-[#00897B] block">{selectedLanguage === 'ES' ? 'Gasto Rápido' : 'Quick expense'}</span>
                   <h3 className="text-[16px] font-black text-slate-900 tracking-tight">
-                    Registrar en {translateCategory(quickAddCategory)}
+                    {selectedLanguage === 'ES' ? 'Registrar en' : 'Record in'} {translateCategory(quickAddCategory)}
                   </h3>
                 </div>
                 <button
@@ -6613,7 +6613,7 @@ export default function App() {
                   <input
                     type="text"
                     maxLength={40}
-                    placeholder={`Ej: Compra rápida en ${quickAddCategory}`}
+                    placeholder={selectedLanguage === 'ES' ? `Ej: Compra rápida en ${translateCategory(quickAddCategory)}` : `E.g. Quick purchase: ${translateCategory(quickAddCategory)}`}
                     value={quickAddDescripcion}
                     onChange={(e) => setQuickAddDescripcion(e.target.value)}
                     className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white"

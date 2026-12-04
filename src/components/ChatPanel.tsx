@@ -1132,7 +1132,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
                     <button
                       onClick={() => copiarMensaje(msg.id, msg.text)}
                       className="text-slate-400 hover:text-teal-600 transition-colors cursor-pointer flex items-center justify-center p-0.5"
-                      title="Copiar mensaje"
+                      title={selectedLanguage === 'ES' ? 'Copiar mensaje' : 'Copy message'}
                     >
                       {copiedId === msg.id ? (
                         <Check className="w-3 h-3 text-teal-600 animate-bounce" />
