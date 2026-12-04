@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { hoyLocal } from '../fechas';
 import { traducirCategoria } from '../etiquetas';
 import { errorMontoMovimiento } from '../validaciones';
 import { motion } from 'motion/react';
@@ -57,7 +58,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
     if (initialTransaction?.fecha) {
       return initialTransaction.fecha.includes('T') ? initialTransaction.fecha.split('T')[0] : initialTransaction.fecha;
     }
-    return new Date().toISOString().substring(0, 10);
+    return hoyLocal();
   });
   
   const [popupCuotasTotal, setPopupCuotasTotal] = useState<number | undefined>(initialTransaction?.cuotasTotal);
@@ -192,7 +193,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       setPopupMonto('');
       setPopupDescripcion('');
       setPopupCategoria(CATEGORIA_POR_DEFECTO);
-      setPopupFecha(new Date().toISOString().substring(0, 10));
+      setPopupFecha(hoyLocal());
       setPopupCuotasTotal(undefined);
     };
 

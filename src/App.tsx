@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo } from 'react'; 
+import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { auth, setCachedAccessToken } from './firebase';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
@@ -98,6 +99,7 @@ import { textoPresupuesto } from './presupuestosTextos';
 import { fechaLocalISO, debeRegistrarseHoy, crearTransaccionRecurrente, tipoRecurrente } from './recurrentes';
 import { separarMovimientosPorPais } from './movimientos';
 import { errorActivoPortafolio } from './validaciones';
+import { formatearNumero } from './formatoMoneda';
 import { formasDePagoPorDefecto, formatearSaldo, progresoGasto, etiquetaFiltro, delPais } from './pais';
 import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
@@ -1563,7 +1565,7 @@ export default function App() {
   const [quickAddMonto, setQuickAddMonto] = useState('');
   const [quickAddDescripcion, setQuickAddDescripcion] = useState('');
   const [quickAddFormaPago, setQuickAddFormaPago] = useState('Efectivo');
-  const [quickAddFecha, setQuickAddFecha] = useState(() => new Date().toISOString().substring(0, 10));
+  const [quickAddFecha, setQuickAddFecha] = useState(() => hoyLocal());
 
   // Custom iOS Confirm Dialog State (completely bypassing blocked iframe popups)
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -2315,7 +2317,7 @@ export default function App() {
     const resumenLote = textoResumenLote(lote, monedaLote, selectedLanguage);
     const vistaPreviaLote = lote.map(t => ({
       descripcion: t.descripcion,
-      detalle: `${t.fecha}${t.tipo === 'Gasto' && t.categoria ? ` · ${translateCategory(t.categoria)}` : ''}`,
+      detalle: `${fechaLegible(t.fecha, selectedLanguage)}${t.tipo === 'Gasto' && t.categoria ? ` · ${translateCategory(t.categoria)}` : ''}`,
       monto: `${t.tipo === 'Ingreso' ? '+' : '-'}${formatearMontoImport(t.monto, monedaLote)}`,
       esIngreso: t.tipo === 'Ingreso',
     }));
@@ -2802,7 +2804,7 @@ export default function App() {
         tipo: 'Ingreso',
         monto: 4200,
         descripcion: 'Salario Recibido',
-        fecha: new Date(Date.now() - 5 * 24 * 3600 * 1000).toISOString()
+        fecha: fechaLocalISO(new Date(Date.now() - 5 * 24 * 3600 * 1000))
       },
       {
         id: 'ex-2',
@@ -2810,7 +2812,7 @@ export default function App() {
         monto: 950,
         categoria: categorias.length > 0 ? categorias[0].nombre : 'Otros',
         descripcion: 'Abono Hipotecario',
-        fecha: new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString()
+        fecha: fechaLocalISO(new Date(Date.now() - 4 * 24 * 3600 * 1000))
       },
       {
         id: 'ex-3',
@@ -2818,7 +2820,7 @@ export default function App() {
         monto: 124,
         categoria: 'Alimentación',
         descripcion: 'Compra quincenal Alsuper',
-        fecha: new Date(Date.now() - 3 * 24 * 3600 * 1000).toISOString()
+        fecha: fechaLocalISO(new Date(Date.now() - 3 * 24 * 3600 * 1000))
       },
       {
         id: 'ex-4',
@@ -2826,7 +2828,7 @@ export default function App() {
         monto: 85,
         categoria: 'Transporte',
         descripcion: 'Tarjeta recarga Metro',
-        fecha: new Date(Date.now() - 1 * 24 * 3600 * 1000).toISOString()
+        fecha: fechaLocalISO(new Date(Date.now() - 1 * 24 * 3600 * 1000))
       },
       {
         id: 'ex-5',
@@ -2834,7 +2836,7 @@ export default function App() {
         monto: 340,
         categoria: 'Viajes',
         descripcion: 'Reserva Hotel Fin de Semana',
-        fecha: new Date().toISOString()
+        fecha: hoyLocal()
       },
       {
         id: 'ex-6',
@@ -2842,7 +2844,7 @@ export default function App() {
         monto: 55,
         categoria: 'Compras',
         descripcion: 'Auriculares deportivos',
-        fecha: new Date().toISOString()
+        fecha: hoyLocal()
       },
     ];
     saveTransacciones(demo);
@@ -3528,7 +3530,7 @@ export default function App() {
             <div className="bg-white rounded-2xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-gray-105 space-y-4 text-left">
               <div className="flex flex-col text-left">
                 <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">{selectedLanguage === 'ES' ? 'Análisis de Gastos' : 'Spending analysis'}</h3>
-                <span className="text-[10px] text-slate-400 font-semibold mt-0.5">Distribución porcentual por categoría ({filtroSeleccionado})</span>
+                <span className="text-[10px] text-slate-400 font-semibold mt-0.5">{selectedLanguage === 'ES' ? 'Distribución porcentual por categoría' : 'Percentage breakdown by category'} ({etiquetaFiltro(filtroSeleccionado, selectedLanguage)})</span>
               </div>
 
               {totalGastosFiltrados === 0 ? (
@@ -3536,7 +3538,7 @@ export default function App() {
                   <div className="w-12 h-12 bg-slate-100 rounded-full flex items-center justify-center mx-auto text-slate-400">
                     <PieChart className="w-5 h-5" />
                   </div>
-                  <p className="text-xs font-bold text-slate-500">No hay gastos en {filtroSeleccionado} para graficar</p>
+                  <p className="text-xs font-bold text-slate-500">{selectedLanguage === 'ES' ? <>No hay gastos en {filtroSeleccionado} para graficar</> : <>No expenses in {etiquetaFiltro(filtroSeleccionado, selectedLanguage)} to chart</>}</p>
                   <p className="text-[9.5px] text-slate-400 font-semibold leading-tight">{selectedLanguage === 'ES' ? 'Registra egresos para ver la gráfica interactiva' : 'Record expenses to see the interactive chart'}</p>
                 </div>
               ) : (
@@ -3575,7 +3577,7 @@ export default function App() {
                                   className="text-[9.5px] md:text-[10px] font-extrabold" 
                                   style={{ pointerEvents: 'none' }}
                                 >
-                                  {`${payload.nombre} ${(percent * 100).toFixed(0)}%`}
+                                  {`${translateCategory(payload.nombre)} ${(percent * 100).toFixed(0)}%`}
                                 </text>
                               );
                             }}
@@ -3683,7 +3685,7 @@ export default function App() {
                     setQuickAddMonto('');
                     setQuickAddDescripcion('');
                     setQuickAddFormaPago('Efectivo');
-                    setQuickAddFecha(new Date().toISOString().substring(0, 10));
+                    setQuickAddFecha(hoyLocal());
                     setQuickAddOpen(true);
                   }}
                   className="bg-white rounded-2xl p-4 shadow-[0_2px_8px_rgba(0,0,0,0.02)] border border-gray-100 hover:border-[#00897B]/30 hover:shadow-xs flex flex-col justify-between min-h-[110px] cursor-pointer transition-all"
@@ -4393,7 +4395,7 @@ export default function App() {
                                 </>
                               )}
                               <span className="text-slate-600 font-bold">
-                                • {formatSafeDateString(t.fecha).toLocaleDateString('es-ES', { day: 'numeric', month: 'short' })}
+                                • {fechaCorta(t.fecha, selectedLanguage)}
                               </span>
                             </span>
                           </div>
@@ -4672,7 +4674,7 @@ export default function App() {
                           </div>
                           <div className="text-right">
                             <span className="text-[10px] font-black text-teal-400 bg-teal-950/55 border border-teal-800/40 px-2.5 py-0.5 rounded-full select-none">
-                              {pctSafe}% Usado
+                              {pctSafe}% {selectedLanguage === 'ES' ? 'Usado' : 'Used'}
                             </span>
                           </div>
                         </div>
@@ -4689,7 +4691,7 @@ export default function App() {
                           </div>
                           <div className="flex justify-between items-center text-xs">
                             <div className="flex flex-col text-left">
-                              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">Consumido / Deuda</span>
+                              <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{selectedLanguage === 'ES' ? 'Consumido / Deuda' : 'Used / Debt'}</span>
                               <span className="font-extrabold text-[#F1F5F9]">${totalConsumido.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
                             </div>
                             <div className="flex flex-col text-right">
@@ -4857,7 +4859,7 @@ export default function App() {
                                 type="number"
                                 id="prod-tab-total-input"
                                 defaultValue={editingProducto?.montoTotal || ''}
-                                placeholder="Ej: 10000000"
+                                placeholder={selectedLanguage === 'ES' ? `Ej: ${formatearNumero(10000000)}` : `E.g. ${formatearNumero(10000000)}`}
                                 className="w-full bg-white border border-slate-400 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition"
                               />
                             </div>
@@ -4869,7 +4871,7 @@ export default function App() {
                                 type="number"
                                 id="prod-tab-used-input"
                                 defaultValue={editingProducto?.montoUtilizado !== undefined ? editingProducto.montoUtilizado : ''}
-                                placeholder="Ej: 1000000"
+                                placeholder={selectedLanguage === 'ES' ? `Ej: ${formatearNumero(1000000)}` : `E.g. ${formatearNumero(1000000)}`}
                                 className="w-full bg-white border border-slate-400 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition"
                               />
                             </div>
@@ -5465,7 +5467,7 @@ export default function App() {
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                💡 Consejos IA
+                {selectedLanguage === 'ES' ? '💡 Consejos IA' : '💡 AI Tips'}
               </button>
             </div>
 
@@ -6072,7 +6074,7 @@ export default function App() {
                             {iconData.label.split(' ')[0]}
                           </span>
                           <span className="text-[9px] leading-tight font-extrabold tracking-tight block text-center truncate w-full">
-                            {iconData.name}
+                            {translateCategory(iconData.name)}
                           </span>
                           {yaExiste && (
                             <span className="text-[8px] bg-emerald-500 text-white rounded-full px-1.5 py-0.2 mt-1 scale-90">
@@ -6225,7 +6227,7 @@ export default function App() {
               <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4" />
 
               <div className="flex justify-between items-center mb-4">
-                <h3 className="text-[17px] font-black text-slate-900 tracking-tight">Nuevo Movimiento</h3>
+                <h3 className="text-[17px] font-black text-slate-900 tracking-tight">{selectedLanguage === 'ES' ? 'Nuevo Movimiento' : 'New Transaction'}</h3>
                 <button
                   id="btn-sheet-close"
                   onClick={() => setIsAddingOpen(false)}
@@ -6253,7 +6255,7 @@ export default function App() {
                       <div className="p-3 bg-slate-900 text-white rounded-full mb-3 shadow-md">
                         <Sparkles className="w-6 h-6 text-indigo-400" />
                       </div>
-                      <span className="text-xs font-extrabold text-slate-800">Escribir Manual</span>
+                      <span className="text-xs font-extrabold text-slate-800">{selectedLanguage === 'ES' ? 'Escribir Manual' : 'Type Manually'}</span>
                       <span className="text-[9px] text-gray-400 mt-1 block h-8 leading-relaxed">
                         {selectedLanguage === 'ES' ? 'Ingresa montos y detalles con el teclado' : 'Enter amounts and details with the keyboard'}
                       </span>
@@ -6275,7 +6277,7 @@ export default function App() {
                       <div className="p-3 bg-indigo-600 text-white rounded-full mb-3 shadow-[0_4px_10px_rgba(79,70,229,0.25)]">
                         <Mic className="w-6 h-6" />
                       </div>
-                      <span className="text-xs font-extrabold text-slate-800">Dictar por Voz</span>
+                      <span className="text-xs font-extrabold text-slate-800">{selectedLanguage === 'ES' ? 'Dictar por Voz' : 'Dictate by Voice'}</span>
                       <span className="text-[9px] text-gray-400 mt-1 block h-8 leading-relaxed">
                         {selectedLanguage === 'ES' ? 'Habla y captura automáticamente el monto y categoría' : 'Speak and capture the amount and category automatically'}
                       </span>
@@ -6357,7 +6359,7 @@ export default function App() {
                         {isImportingSheets ? <Loader2 className="w-6 h-6 animate-spin" /> : <svg className="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-7h2v7zm4 0h-2V7h2v10zm4 0h-2v-4h2v4z"/></svg>}
                       </div>
                       <div className="flex flex-col text-left">
-                        <span className="text-xs font-extrabold text-slate-800">Conectar Google Sheets</span>
+                        <span className="text-xs font-extrabold text-slate-800">{selectedLanguage === 'ES' ? 'Conectar Google Sheets' : 'Connect Google Sheets'}</span>
                         <span className="text-[9px] text-gray-400 mt-1 leading-relaxed">
                           {selectedLanguage === 'ES' ? 'La IA extraerá y analizará el movimiento desde tu hoja de cálculo.' : 'AI will extract and analyze the transaction from your spreadsheet.'}
                         </span>
@@ -6371,7 +6373,7 @@ export default function App() {
                     onClick={() => setIsAddingOpen(false)}
                     className="w-full py-2.5 text-xs font-bold text-slate-500 bg-slate-100 hover:bg-slate-150 rounded-xl cursor-pointer mt-2"
                   >
-                    Cerrar
+                    {selectedLanguage === 'ES' ? 'Cerrar' : 'Close'}
                   </button>
                 </div>
               ) : (
@@ -6574,7 +6576,7 @@ export default function App() {
                     categoria: quickAddCategory,
                     descripcion: quickAddDescripcion.trim() || `Gasto en ${quickAddCategory}`,
                     formaPago: quickAddFormaPago,
-                    fecha: quickAddFecha || new Date().toISOString().substring(0, 10)
+                    fecha: quickAddFecha || hoyLocal()
                   };
 
                   saveTransacciones([

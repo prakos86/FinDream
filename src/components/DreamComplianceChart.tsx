@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { hoyLocal } from '../fechas';
 import { formatearMilesEntrada, leerMontoEntero } from '../montoEntero';
 import { formatearDinero } from '../formatoMoneda';
 import { motion, AnimatePresence } from 'motion/react';
@@ -157,7 +158,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
     const categoryTotals: { [category: string]: number } = {};
 
     transaccionesPais.forEach(t => {
-      const date = t.fecha || new Date().toISOString().split('T')[0];
+      const date = t.fecha || hoyLocal();
       const month = date.substring(0, 7);
       
       if (!monthlyIngresos[month]) monthlyIngresos[month] = 0;
@@ -1009,7 +1010,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                             {[...s.historialAvances].reverse().map((h) => (
                               <div key={h.id} className={`flex justify-between items-center p-1.5 rounded-lg text-[10px] ${isSelected ? 'bg-indigo-800/40 text-indigo-100' : 'bg-slate-50 border border-slate-100 text-slate-700'}`}>
                                 <span className={isSelected ? 'text-indigo-300' : 'text-slate-400'}>
-                                  {new Date(h.fecha).toLocaleDateString(selectedLanguage === 'ES' ? 'es-ES' : 'en-US', { day: '2-digit', month: 'short' })}
+                                  {new Date(h.fecha).toLocaleDateString(selectedLanguage === 'ES' ? 'es-CO' : 'en-US', { day: '2-digit', month: 'short' })}
                                 </span>
                                 <span className="font-extrabold">+${formatMoney(h.monto)}</span>
                               </div>
