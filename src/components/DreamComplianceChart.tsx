@@ -753,7 +753,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
             </div>
             <div className="text-left">
               <h4 className="text-[13px] font-black text-slate-800 uppercase tracking-widest block">Mis Sueños Activos</h4>
-              <p className="text-[10px] text-slate-400 font-semibold leading-tight mt-0.5">({suenos.length}) registrados</p>
+              <p className="text-[10px] text-slate-600 font-semibold leading-tight mt-0.5">({suenos.length}) registrados</p>
             </div>
           </div>
         </div>
@@ -1114,7 +1114,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
             </div>
             <div>
               <h3 className="text-[14px] font-black text-slate-900 group-hover:text-[#008B81] transition-colors">Crear Nuevo Sueño</h3>
-              <span className="text-[10px] font-bold text-slate-400 block mt-0.5">Establecer meta orientada</span>
+              <span className="text-[10px] font-bold text-slate-600 block mt-0.5">Establecer meta orientada</span>
             </div>
           </div>
           <div

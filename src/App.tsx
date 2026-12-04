@@ -3221,15 +3221,15 @@ export default function App() {
     return (
       <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-905 overflow-hidden relative">
       {/* iOS App Top Bar Style */}
-      <div className="flex justify-between items-center px-5 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
-        <div className="flex items-center gap-2.5">
+      <div className="flex justify-between items-center gap-2 px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
+        <div className="flex items-center gap-2.5 min-w-0">
           {/* Detailed beautiful turquoise vector logo of FinDream attached reference */}
           <div className="relative w-11 h-11 flex items-center justify-center bg-white rounded-xl border border-teal-100 p-0.5 flex-shrink-0 shadow-xs">
             <FinDreamLogo size="sm" variant="icon-only" animated={false} />
           </div>
-          <div>
-            <h1 className="text-[17px] font-black tracking-tight text-slate-900 leading-tight flex items-center gap-1.5">
-              {activeTab === 'finance' 
+          <div className="min-w-0">
+            <h1 className="text-[17px] font-black tracking-tight text-slate-900 leading-tight flex items-center gap-1.5 min-w-0">
+              <span className="truncate">{activeTab === 'finance' 
                 ? t('tab_resumen') 
                 : activeTab === 'cloud' 
                   ? t('tab_sueno') 
@@ -3243,8 +3243,8 @@ export default function App() {
                           ? t('MI_RUTA')
                         : activeTab === 'recurrentes'
                           ? (selectedLanguage === 'ES' ? 'Recurrentes' : 'Recurring')
-                          : t('tab_insights')}
-              <span>{effectiveCountry === 'CO' ? '🇨🇴' : '🇨🇱'}</span>
+                          : t('tab_insights')}</span>
+              <span className="shrink-0">{effectiveCountry === 'CO' ? '🇨🇴' : '🇨🇱'}</span>
             </h1>
           </div>
         </div>
@@ -3297,7 +3297,7 @@ export default function App() {
       </div>
 
       {/* Main Screen Scroll Viewport */}
-      <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-32 relative">
+      <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-[calc(11rem+env(safe-area-inset-bottom,0px))] relative">
         {activeTab === 'finance' ? (
           <div className="p-5 space-y-5">
             {/* --- FILTRO DE TIEMPO (Pill Slide iOS - NOW AT THE TOP CONSTRAINING EVERYTHING BELOW) --- */}
@@ -5831,9 +5831,10 @@ export default function App() {
               }
             }}
             className="w-14 h-14 bg-[#0d9488] rounded-full flex items-center justify-center text-white border-[3px] border-white shadow-lg active:scale-95 duration-200 cursor-pointer select-none"
-            title="Presiona para elegir; mantén presionado para dictar con voz"
+            aria-label={selectedLanguage === 'ES' ? 'Agregar movimiento' : 'Add transaction'}
+            title={selectedLanguage === 'ES' ? 'Presiona para elegir; mantén presionado para dictar con voz' : 'Tap to choose; press and hold to dictate'}
           >
-            <Plus className="w-7 h-7 stroke-[3px]" />
+            <Plus className="w-7 h-7 stroke-[3px]" aria-hidden="true" />
           </button>
         </div>
       )}
@@ -5889,7 +5890,7 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[9px] sm:text-[10px] font-black mt-1 tracking-tight leading-tight max-w-full px-0.5 text-center w-full break-words hyphens-auto" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+              <span title={t(tab.label as any)} className="text-[8.5px] min-[390px]:text-[9px] sm:text-[10px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0.5 text-center w-full whitespace-nowrap hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
                 {t(tab.label as any)}
               </span>
               {isReorderMode && (
@@ -5942,7 +5943,7 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[9px] sm:text-[10px] font-black mt-1 tracking-tight leading-tight max-w-full px-0.5 text-center w-full break-words hyphens-auto" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+              <span title={t(tab.label as any)} className="text-[8.5px] min-[390px]:text-[9px] sm:text-[10px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0.5 text-center w-full whitespace-nowrap hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
                 {t(tab.label as any)}
               </span>
               {isReorderMode && (
