@@ -1117,7 +1117,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             </div>
             <div className="flex flex-col">
               <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-widest leading-none">Prako</h4>
-              <span className="text-[9px] text-teal-600 font-bold">FinDream Expert</span>
+              <span className="text-[9px] text-teal-600 font-bold">{selectedLanguage === 'ES' ? 'Tu asesor de FinDream' : 'Your FinDream advisor'}</span>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -1221,7 +1221,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
               <Bot className="w-3.5 h-3.5 text-white" />
             </div>
             <span className="text-[9px] font-black text-[#00897B] uppercase tracking-wider leading-none">
-              PRAKO IA
+              PRAKO
             </span>
           </div>
 

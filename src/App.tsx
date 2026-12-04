@@ -5749,7 +5749,7 @@ export default function App() {
                   </div>
                   <div className="flex justify-between mt-1">
                     <p className="text-[9px] text-slate-400">
-                      {selectedLanguage === 'ES' ? 'Pregúntale algo a tu asesor IA' : 'Ask your AI advisor something'}
+                      {selectedLanguage === 'ES' ? 'Pregúntale algo a Prako' : 'Ask Prako something'}
                     </p>
                     <p className="text-[9px] font-bold text-violet-600">{progreso}%</p>
                   </div>
@@ -5806,7 +5806,7 @@ export default function App() {
             {/* Mensaje motivacional de la IA */}
             <div className="bg-gradient-to-r from-[#008B81] to-[#005f58] rounded-2xl p-4 text-white mt-2 shadow-md">
               <p className="text-[10px] font-black uppercase tracking-wide opacity-70 mb-1">
-                {selectedLanguage === 'ES' ? '✦ Tu asesor IA dice' : '✦ Your AI advisor says'}
+                {selectedLanguage === 'ES' ? '✦ Prako dice' : '✦ Prako says'}
               </p>
               <p className="text-sm font-bold leading-relaxed">
                 {transaccionesPais.length === 0
@@ -5825,7 +5825,7 @@ export default function App() {
                 onClick={() => { handleTap(); setActiveTab('insights'); }}
                 className="mt-3 bg-white/20 text-white text-[10px] font-black px-3 py-1.5 rounded-xl cursor-pointer hover:bg-white/30 transition-all duration-150"
               >
-                {selectedLanguage === 'ES' ? 'Hablar con mi asesor →' : 'Talk to my advisor →'}
+                {selectedLanguage === 'ES' ? 'Hablar con Prako →' : 'Talk to Prako →'}
               </button>
             </div>
           </div>

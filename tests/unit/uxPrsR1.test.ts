@@ -26,5 +26,6 @@ describe('revisión UX de los PRs #25–#28 (ronda 1)', () => {
     expect(app).toContain('Puedo analizar tus gastos, tus ingresos y tus sueños.');
     expect(app).not.toContain('tu meta de ahorro');
     expect(app).not.toContain('Prako IA');
+    expect(app).toContain("'✦ Prako dice' : '✦ Prako says'");
   });
 });
