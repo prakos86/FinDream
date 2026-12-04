@@ -8,6 +8,7 @@ import { correoValido } from '../validacionesAuth';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile } from 'firebase/auth';
 import { loadOrCreateUserProfile } from '../userDoc';
 import { FinDreamLogo } from './FinDreamLogo';
+import { textosPortada } from '../portadaTextos';
 
 // Helper to prevent infinite stuck states (e.g. offline Firestore, pending promises on flacky connections)
 function withTimeout<T>(promise: Promise<T>, ms: number, errorMsg = 'Timeout'): Promise<T> {
@@ -27,9 +28,21 @@ interface SplashIntroProps {
   selectedLanguage: 'ES' | 'EN';
   /** Aviso a mostrar al abrir (p. ej. tras eliminar la cuenta, QA #17). */
   avisoInicial?: { titulo: string; texto: string } | null;
+  /** Selector ES/EN en la portada (ronda UX 1, #25). */
+  onCambiarIdioma?: (idioma: 'ES' | 'EN') => void;
 }
 
-export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, onToggleMute, selectedLanguage, avisoInicial }) => {
+let logoYaAnimado = false;
+
+export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, onToggleMute, selectedLanguage, avisoInicial, onCambiarIdioma }) => {
+  const tp = textosPortada(selectedLanguage);
+  // Textos de estado y error en el idioma elegido (ronda UX 1: en EN quedaban en español)
+  const L = (es: string, en: string) => (selectedLanguage === 'ES' ? es : en);
+  const [verContrasenaLogin, setVerContrasenaLogin] = useState(false);
+  // El logo se dibuja animado solo la primera vez; al cerrar sesión sale completo de inmediato (ronda UX 1)
+  const [animarLogo] = useState(() => !logoYaAnimado);
+  useEffect(() => { logoYaAnimado = true; }, []);
+  const [verContrasena, setVerContrasena] = useState(false);
   const [avisoVisible, setAvisoVisible] = useState(!!avisoInicial);
   useEffect(() => {
     if (!avisoInicial) return;
@@ -76,7 +89,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
         if (result && result.user) {
           if (!active) return;
           setIsVerifying(true);
-          setStatusMsg({ type: 'info', text: 'Recuperando sesión autorizada por Google...' });
+          setStatusMsg({ type: 'info', text: L('Recuperando sesión autorizada por Google...', 'Restoring your Google session...') });
           
           const user = result.user;
           const prof: any = await withTimeout(loadOrCreateUserProfile(user, {
@@ -88,7 +101,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
           localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
           setIsVerifying(false);
-          setStatusMsg({ type: 'success', text: `¡Sesión Iniciada por redirección con éxito! Bienvenido, ${prof.nombre}` });
+          setStatusMsg({ type: 'success', text: L(`¡Sesión Iniciada por redirección con éxito! Bienvenido, ${prof.nombre}`, `Signed in. Welcome, ${prof.nombre}!`) });
           
           setTimeout(() => {
             if (active) onComplete();
@@ -98,7 +111,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       } catch (error: any) {
         console.error("Redirect flow error:", error);
         if (error.code && error.code !== 'auth/redirect-cancelled-by-user') {
-          setStatusMsg({ type: 'error', text: `Error en la redirección de Google de Firebase: ${error.message || 'Inténtalo de nuevo.'}` });
+          setStatusMsg({ type: 'error', text: L(`Error en la redirección de Google de Firebase: ${error.message || 'Inténtalo de nuevo.'}`, `Google redirect failed: ${error.message || 'Try again.'}`) });
         }
       }
 
@@ -111,7 +124,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
           const storedProfile = localStorage.getItem('finanza_user_profile_v2');
           if (!storedProfile) {
             setIsVerifying(true);
-            setStatusMsg({ type: 'info', text: 'Detectando sesión de Google activa. Sincronizando...' });
+            setStatusMsg({ type: 'info', text: L('Detectando sesión de Google activa. Sincronizando...', 'Google session found. Syncing...') });
             
             try {
               const prof: any = await withTimeout(loadOrCreateUserProfile(currentUser, {
@@ -123,7 +136,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
               localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
               setIsVerifying(false);
-              setStatusMsg({ type: 'success', text: `Cuenta Enlazada: Bienvenido, ${prof.nombre}` });
+              setStatusMsg({ type: 'success', text: L(`Cuenta Enlazada: Bienvenido, ${prof.nombre}`, `Account linked. Welcome, ${prof.nombre}!`) });
               
               setTimeout(() => {
                 if (active) onComplete();
@@ -139,7 +152,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
               };
               localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(fallbackProf));
               setIsVerifying(false);
-              setStatusMsg({ type: 'success', text: `Bienvenido, ${fallbackProf.nombre} (Perfil guardado localmente)` });
+              setStatusMsg({ type: 'success', text: L(`Bienvenido, ${fallbackProf.nombre} (Perfil guardado localmente)`, `Welcome, ${fallbackProf.nombre} (profile saved on this device)`) });
               setTimeout(() => {
                 if (active) onComplete();
               }, 600);
@@ -186,23 +199,23 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     const code = err?.code || '';
     switch (code) {
       case 'auth/email-already-in-use':
-        return 'Ya existe una cuenta con este correo. Usa "Iniciar sesión" o recupera tu contraseña.';
+        return L('Ya existe una cuenta con este correo. Usa "Iniciar sesión" o recupera tu contraseña.', 'An account with this email already exists. Use "Sign in" or reset your password.');
       case 'auth/invalid-email':
-        return 'El correo electrónico no es válido.';
+        return L('El correo electrónico no es válido.', 'That email address is not valid.');
       case 'auth/weak-password':
-        return 'La contraseña debe tener al menos 6 caracteres.';
+        return L('La contraseña debe tener al menos 6 caracteres.', 'The password must be at least 6 characters.');
       case 'auth/invalid-credential':
       case 'auth/wrong-password':
       case 'auth/user-not-found':
-        return 'Correo o contraseña incorrectos. Si no la recuerdas, usa "¿Olvidaste tu contraseña?".';
+        return L('Correo o contraseña incorrectos. Si no la recuerdas, usa "¿Olvidaste tu contraseña?".', 'Wrong email or password. If you don\'t remember it, use "Forgot your password?".');
       case 'auth/too-many-requests':
-        return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
+        return L('Demasiados intentos. Espera unos minutos e inténtalo de nuevo.', 'Too many attempts. Wait a few minutes and try again.');
       case 'auth/operation-not-allowed':
-        return 'El inicio de sesión con correo y contraseña no está habilitado todavía.';
+        return L('El inicio de sesión con correo y contraseña no está habilitado todavía.', 'Email and password sign-in is not enabled yet.');
       case 'auth/network-request-failed':
-        return 'Sin conexión. Revisa tu internet e inténtalo de nuevo.';
+        return L('Sin conexión. Revisa tu internet e inténtalo de nuevo.', 'No connection. Check your internet and try again.');
       default:
-        return `No se pudo completar el acceso: ${err?.message || 'Inténtalo de nuevo.'}`;
+        return L(`No se pudo completar el acceso: ${err?.message || 'Inténtalo de nuevo.'}`, `Could not sign you in: ${err?.message || 'Try again.'}`);
     }
   };
 
@@ -215,19 +228,19 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
     if (authMode === 'suscribirse') {
       if (!regName || !emailToUse || !regPassword) {
-        setStatusMsg({ type: 'error', text: 'Por favor, ingresa tu nombre, correo y contraseña.' });
+        setStatusMsg({ type: 'error', text: L('Por favor, ingresa tu nombre, correo y contraseña.', 'Please enter your name, email and password.') });
         return;
       }
     } else if (authMode === 'login' && loginMethod === 'correo') {
       if (!emailToUse || !regPassword) {
-        setStatusMsg({ type: 'error', text: 'Por favor, ingresa tu correo electrónico y tu contraseña.' });
+        setStatusMsg({ type: 'error', text: L('Por favor, ingresa tu correo electrónico y tu contraseña.', 'Please enter your email and password.') });
         return;
       }
     }
 
     authFormEnCursoRef.current = true;
     setIsVerifying(true);
-    setStatusMsg({ type: 'info', text: 'Validando credenciales seguras...' });
+    setStatusMsg({ type: 'info', text: L('Validando credenciales seguras...', 'Checking your credentials...') });
 
     let user: FirebaseUser;
     try {
@@ -270,9 +283,11 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
     setIsVerifying(false);
     if (authMode === 'suscribirse') {
-      setStatusMsg({ type: 'success', text: `¡Registro exitoso! Bienvenido, ${prof.nombre}. Te enviamos un correo para verificar tu cuenta.` });
+      // Ronda UX 1: el mensaje de éxito ya no convive con el formulario relleno
+      setRegName(''); setRegEmail(''); setRegPhone('');
+      setStatusMsg({ type: 'success', text: L(`¡Registro exitoso! Bienvenido, ${prof.nombre}. Te enviamos un correo para verificar tu cuenta.`, `You're signed up! Welcome, ${prof.nombre}. We sent you an email to verify your account.`) });
     } else {
-      setStatusMsg({ type: 'success', text: `¡Bienvenido de vuelta, ${prof.nombre}! Perfil sincronizado.` });
+      setStatusMsg({ type: 'success', text: L(`¡Bienvenido de vuelta, ${prof.nombre}! Perfil sincronizado.`, `Welcome back, ${prof.nombre}! Profile synced.`) });
     }
 
     setTimeout(() => {
@@ -287,17 +302,17 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     const emailToUse = (regEmail || '').trim();
     // Se valida el correo ANTES de llamar a Firebase (QA B1)
     if (!emailToUse) {
-      setResetMsg({ type: 'error', text: 'Escribe tu correo electrónico para enviarte el enlace de recuperación.' });
+      setResetMsg({ type: 'error', text: L('Escribe tu correo electrónico para enviarte el enlace de recuperación.', 'Type your email so we can send you the reset link.') });
       return;
     }
     if (!correoValido(emailToUse)) {
-      setResetMsg({ type: 'error', text: 'Ese correo no parece válido. Revísalo (ej: nombre@gmail.com).' });
+      setResetMsg({ type: 'error', text: L('Ese correo no parece válido. Revísalo (ej: nombre@gmail.com).', 'That email doesn\'t look valid. Check it (e.g. name@gmail.com).') });
       return;
     }
     try {
       setIsVerifying(true);
       await sendPasswordResetEmail(auth, emailToUse);
-      setResetMsg({ type: 'success', text: 'Si existe una cuenta con ese correo, te enviamos un enlace para restablecer tu contraseña.' });
+      setResetMsg({ type: 'success', text: L('Si existe una cuenta con ese correo, te enviamos un enlace para restablecer tu contraseña.', 'If an account exists for that email, we sent you a link to reset your password.') });
     } catch (err: any) {
       setResetMsg({ type: 'error', text: authErrorMessage(err) });
     } finally {
@@ -355,7 +370,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     const shouldRedirect = forceRedirect || false;
 
     if (shouldRedirect) {
-      setStatusMsg({ type: 'info', text: 'Iniciando redirección segura a Google para móviles e iOS...' });
+      setStatusMsg({ type: 'info', text: L('Iniciando redirección segura a Google para móviles e iOS...', 'Redirecting you to Google...') });
       try {
         const provider = new GoogleAuthProvider();
         provider.setCustomParameters({ prompt: 'select_account' });
@@ -364,12 +379,12 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       } catch (error: any) {
         console.error("Firebase Redirect Trigger Error:", error);
         setIsVerifying(false);
-        setStatusMsg({ type: 'error', text: `No se pudo iniciar la redirección: ${error.message || 'Inténtalo de nuevo.'}` });
+        setStatusMsg({ type: 'error', text: L(`No se pudo iniciar la redirección: ${error.message || 'Inténtalo de nuevo.'}`, `Could not start the redirect: ${error.message || 'Try again.'}`) });
       }
       return;
     }
 
-    setStatusMsg({ type: 'info', text: 'Conectando de forma segura con tu cuenta de Google en ventana emergente...' });
+    setStatusMsg({ type: 'info', text: L('Conectando de forma segura con tu cuenta de Google en ventana emergente...', 'Connecting to your Google account in a pop-up...') });
     
     // Popup Watchdog: Safari can swallow/block popups silently. If after 4.5 seconds the promise doesn't response, show warning with redirect button.
     // Aviso neutro (QA): no culpa al dispositivo; la ventana puede seguir abierta mientras eliges cuenta.
@@ -378,7 +393,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       setShowRedirectFallback(true);
       setStatusMsg({
         type: 'info',
-        text: 'Elige tu cuenta en la ventana de Google. Si no se abrió o la cerraste, puedes entrar con la opción de Redirección.'
+        text: L('Elige tu cuenta en la ventana de Google. Si no se abrió o la cerraste, puedes entrar con la opción de Redirección.', 'Choose your account in the Google window. If it didn\'t open or you closed it, use the redirect option.')
       });
     }, 4500);
 
@@ -404,7 +419,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
       localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
       setIsVerifying(false);
-      setStatusMsg({ type: 'success', text: `¡Sesión Iniciada con éxito! Bienvenido, ${prof.nombre}` });
+      setStatusMsg({ type: 'success', text: L(`¡Sesión Iniciada con éxito! Bienvenido, ${prof.nombre}`, `Signed in. Welcome, ${prof.nombre}!`) });
       
       setTimeout(() => {
         onComplete();
@@ -426,7 +441,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
         };
         localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(fallbackProf));
         setIsVerifying(false);
-        setStatusMsg({ type: 'success', text: `¡Conexión lista! Bienvenido, ${fallbackProf.nombre} (Perfil local sincronizado)` });
+        setStatusMsg({ type: 'success', text: L(`¡Conexión lista! Bienvenido, ${fallbackProf.nombre} (Perfil local sincronizado)`, `Connected. Welcome, ${fallbackProf.nombre} (profile saved on this device)`) });
         setTimeout(() => {
           onComplete();
         }, 1200);
@@ -452,7 +467,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       } else {
         setStatusMsg({ 
           type: 'error', 
-          text: `Falló la conexión con Google: ${error.message || 'Inténtalo de nuevo.'}` 
+          text: L(`Falló la conexión con Google: ${error.message || 'Inténtalo de nuevo.'}`, `Google sign-in failed: ${error.message || 'Try again.'}`) 
         });
       }
     }
@@ -460,7 +475,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
   const handleBiometricLogin = async () => {
     setIsBiometricScanning(true);
-    setStatusMsg({ type: 'info', text: 'Iniciando autenticación biométrica segura...' });
+    setStatusMsg({ type: 'info', text: L('Iniciando autenticación biométrica segura...', 'Starting biometric sign-in...') });
     
     // Play sweet scanner beep
     try {
@@ -494,7 +509,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
         
         if (!hasBiometricKey) {
           // Passkey Enrollment
-          setStatusMsg({ type: 'info', text: 'Registrando FaceID/TouchID en el Enclave Seguro de tu dispositivo...' });
+          setStatusMsg({ type: 'info', text: L('Registrando FaceID/TouchID en el Enclave Seguro de tu dispositivo...', 'Registering Face ID / Touch ID on this device...') });
           const userId = window.crypto.getRandomValues(new Uint8Array(16));
           const options: any = {
             publicKey: {
@@ -524,7 +539,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
           }
         } else {
           // Passkey Verification
-          setStatusMsg({ type: 'info', text: 'Por favor, escanea tu huella o confirma tu FaceID en el indicador del sistema...' });
+          setStatusMsg({ type: 'info', text: L('Por favor, escanea tu huella o confirma tu FaceID en el indicador del sistema...', 'Scan your fingerprint or confirm Face ID in the system prompt...') });
           const options: any = {
             publicKey: {
               challenge: challenge,
@@ -567,9 +582,9 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       setIsBiometricScanning(false);
       
       if (webAuthnSucceeded) {
-        setStatusMsg({ type: 'success', text: '¡Biometría de hardware (FaceID / TouchID) validada con éxito!' });
+        setStatusMsg({ type: 'success', text: L('¡Biometría de hardware (FaceID / TouchID) validada con éxito!', 'Face ID / Touch ID confirmed.') });
       } else {
-        setStatusMsg({ type: 'success', text: '¡Enclave Seguro FinDream: Huella / FaceID Verificado!' });
+        setStatusMsg({ type: 'success', text: L('¡Enclave Seguro FinDream: Huella / FaceID Verificado!', 'Fingerprint / Face ID confirmed.') });
       }
       
       // Play success double-beep
@@ -755,40 +770,63 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
           <button type="button" onClick={() => setAvisoVisible(false)} aria-label={selectedLanguage === 'ES' ? 'Cerrar aviso' : 'Close notice'} className="p-1 text-emerald-800 hover:text-emerald-950 text-xs font-black">✕</button>
         </div>
       )}
-      {/* Top Margin Space */}
-      <div className="w-full h-4" />
-
-      {/* Main Content Viewport - Elegant Brand Logo Only */}
-      <div className="flex-1 w-full max-w-lg flex flex-col items-center justify-center relative px-6 animate-fade-in">
-        <FinDreamLogo size="xl" variant="full" animated={true} />
+      {/* Selector de idioma de la portada (ronda UX 1, #25) */}
+      <div className="w-full max-w-md flex justify-end">
+        {onCambiarIdioma && (
+          <div role="group" aria-label={selectedLanguage === 'ES' ? 'Idioma' : 'Language'} className="flex rounded-full border border-slate-300 bg-white/80 p-0.5 text-[11px] font-black">
+            {(['ES', 'EN'] as const).map((l) => (
+              <button
+                key={l}
+                type="button"
+                lang={l === 'ES' ? 'es' : 'en'}
+                aria-pressed={selectedLanguage === l}
+                aria-label={l === 'ES' ? 'Español' : 'English'}
+                onClick={() => onCambiarIdioma(l)}
+                className={`min-w-[40px] min-h-[32px] px-2.5 rounded-full transition ${selectedLanguage === l ? 'bg-[#00796B] text-white' : 'text-slate-600 hover:text-slate-900'}`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* Footer Area with Action Buttons */}
-      <div className="w-full max-w-sm pb-12 px-6 flex flex-col items-center gap-5 z-40">
-        <div className="w-full flex flex-col gap-3.5">
-          <motion.button
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.6 }}
-            className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-[#00897B] to-[#004D40] hover:from-[#009688] text-white text-xs font-black uppercase tracking-wider hover:opacity-97 shadow-xl shadow-teal-100/30 cursor-pointer active:scale-98 transition-all flex items-center justify-center gap-2"
-            onClick={() => { playClickSound(); setAuthMode('suscribirse'); setShowAuthModal(true); }}
-          >
-            <Sparkles className="w-4 h-4 fill-white" />
-            <span>{selectedLanguage === 'ES' ? 'Suscribirse' : 'Subscribe'}</span>
-          </motion.button>
-          
-          <div className="text-center">
-            <span className="text-xs text-slate-500 font-bold">
-              {selectedLanguage === 'ES' ? '¿Ya eres usuario?' : 'Already a user?'}{' '}
-              <button
-                onClick={() => { playClickSound(); setAuthMode('login'); setShowAuthModal(true); }}
-                className="font-black text-[#00796B] hover:underline cursor-pointer bg-transparent border-none p-0 inline text-xs"
-              >
-                {selectedLanguage === 'ES' ? 'Iniciar sesión' : 'Log In'}
-              </button>
-            </span>
-          </div>
-        </div>
+      {/* Portada con propuesta de valor (UX 1, A1): qué es, para quién y cuánto cuesta */}
+      <main className="flex-1 w-full max-w-md flex flex-col items-center justify-center relative px-2 animate-fade-in overflow-y-auto no-scrollbar" aria-labelledby="portada-titular">
+        <FinDreamLogo size="md" variant="full" animated={animarLogo} idioma={selectedLanguage} />
+        <h1 id="portada-titular" className="mt-3 text-[22px] leading-tight font-black text-slate-900 text-center tracking-tight">{tp.titular}</h1>
+        <p className="mt-2 text-[13px] font-semibold text-slate-600 text-center">{tp.subtitulo}</p>
+        <ul className="mt-5 w-full space-y-2.5" aria-label={selectedLanguage === 'ES' ? 'Qué puedes hacer con FinDream' : 'What you can do with FinDream'}>
+          {tp.beneficios.map((b) => (
+            <li key={b.titulo} className="flex items-start gap-3 bg-white/80 border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-sm">
+              <span className="text-xl leading-none mt-0.5" aria-hidden="true">{b.icono}</span>
+              <span className="text-left">
+                <span className="block text-[13px] font-black text-slate-800">{b.titulo}</span>
+                <span className="block text-[12px] font-medium text-slate-600">{b.texto}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-[11px] font-black uppercase tracking-wider text-[#00796B]">{tp.sello}</p>
+      </main>
+
+      {/* Acciones: crear cuenta (principal) y entrar (secundaria), UX 1 A2 */}
+      <div className="w-full max-w-sm pb-8 pt-4 px-2 flex flex-col items-center gap-3 z-40">
+        <button
+          type="button"
+          className="w-full min-h-[48px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#00897B] to-[#004D40] hover:from-[#009688] text-white text-sm font-black tracking-wide shadow-xl shadow-teal-100/30 cursor-pointer active:scale-98 transition-all flex items-center justify-center gap-2"
+          onClick={() => { playClickSound(); setAuthMode('suscribirse'); setShowAuthModal(true); }}
+        >
+          <Sparkles className="w-4 h-4 fill-white" aria-hidden="true" />
+          <span>{tp.crearCuenta}</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => { playClickSound(); setAuthMode('login'); setShowAuthModal(true); }}
+          className="w-full min-h-[48px] py-3 px-6 rounded-2xl bg-white border-2 border-[#00796B] text-[#00695C] text-sm font-black cursor-pointer hover:bg-teal-50 transition"
+        >
+          {tp.yaTengoCuenta}
+        </button>
       </div>
 
       {/* --- AUTHENTICATION OVERLAY SHEET --- */}
@@ -833,11 +871,11 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                 )}
                 <div className="flex justify-between items-center pb-2 border-b border-gray-100">
                   <h3 className="text-base font-black text-slate-800 uppercase tracking-tight">
-                    {authMode === 'suscribirse' 
-                      ? (selectedLanguage === 'ES' ? 'Suscribirse a FinDream 💎' : 'Subscribe to FinDream 💎') 
-                      : (selectedLanguage === 'ES' ? 'Iniciar Sesión' : 'Log In')}
+                    {authMode === 'suscribirse' ? tp.tituloRegistro : tp.tituloLogin}
                   </h3>
                   <button
+                    type="button"
+                    aria-label={tp.cerrar}
                     onClick={() => { playClickSound(); setShowAuthModal(false); setLoginMethod(null); setStatusMsg({ type: '', text: '' }); }}
                     className="p-1 px-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-500 hover:text-slate-800 transition"
                   >
@@ -1024,7 +1062,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                 <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22c-.62-.63-1.01-1.38-1.19-2.63z" />
                                 <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                               </svg>
-                              <span className="text-[11px]">{selectedLanguage === 'ES' ? 'Unirse con Google' : 'Join with Google'}</span>
+                              <span className="text-[11px]">{tp.continuarGoogle}</span>
                             </button>
                           </div>
 
@@ -1097,7 +1135,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                           <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔑</span>
                             <input
-                              type="password"
+                              type={verContrasena ? 'text' : 'password'}
                               required
                               minLength={6}
                               autoComplete="new-password"
@@ -1108,6 +1146,15 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               onChange={(e) => setRegPassword(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                             />
+                            <button
+                              type="button"
+                              onClick={() => setVerContrasena(v => !v)}
+                              aria-label={verContrasena ? tp.ocultarContrasena : tp.mostrarContrasena}
+                              aria-pressed={verContrasena}
+                              className="absolute right-1 top-1/2 -translate-y-1/2 px-2 py-1.5 text-[11px] font-black text-[#00695C]"
+                            >
+                              {verContrasena ? '🙈' : '👁️'}
+                            </button>
                           </div>
                         </div>
 
@@ -1117,7 +1164,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                           className="w-full py-3 bg-gradient-to-r from-teal-600 to-[#312E81] text-white font-black text-xs uppercase tracking-wider rounded-xl hover:opacity-95 shadow-lg active:scale-98 transition flex items-center justify-center gap-1.5"
                         >
                           {isVerifying ? <RefreshCw className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                          <span>{selectedLanguage === 'ES' ? 'Confirmar Suscripción' : 'Create account'}</span>
+                          <span>{tp.confirmarRegistro}</span>
                         </button>
                       </form>
                     )}
@@ -1128,7 +1175,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                         {loginMethod === null ? (
                           <div className="space-y-2.5">
                             <p className="text-[11px] font-bold text-slate-500 leading-tight">
-                              Elige tu método de acceso preferido:
+                              {L('Elige tu método de acceso preferido:', 'Choose how you want to sign in:')}
                             </p>
 
                             {/* Biometric Integration (FaceID / Fingerprint) */}
@@ -1161,7 +1208,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
                             <div className="flex items-center gap-3 py-1.5">
                               <hr className="flex-1 border-slate-100" />
-                              <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">o bien</span>
+                              <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">{L('o bien', 'or')}</span>
                               <hr className="flex-1 border-slate-100" />
                             </div>
 
@@ -1201,7 +1248,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               <div className="relative">
                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔑</span>
                                 <input
-                                  type="password"
+                                  type={verContrasenaLogin ? 'text' : 'password'}
                                   required
                                   autoComplete="current-password"
                                   disabled={isVerifying}
@@ -1211,6 +1258,15 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                   onChange={(e) => setRegPassword(e.target.value)}
                                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                                 />
+                                <button
+                                  type="button"
+                                  onClick={() => setVerContrasenaLogin(v => !v)}
+                                  aria-label={verContrasenaLogin ? tp.ocultarContrasena : tp.mostrarContrasena}
+                                  aria-pressed={verContrasenaLogin}
+                                  className="absolute right-1 top-1/2 -translate-y-1/2 px-2 py-1.5 text-[11px] font-black text-[#00695C]"
+                                >
+                                  {verContrasenaLogin ? '🙈' : '👁️'}
+                                </button>
                               </div>
                               <button
                                 type="button"
@@ -1218,7 +1274,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                 onClick={() => { playClickSound(); handlePasswordReset(); }}
                                 className="mt-1.5 text-[10px] font-bold text-teal-700 hover:underline cursor-pointer bg-transparent"
                               >
-                                ¿Olvidaste tu contraseña?
+                                {L('¿Olvidaste tu contraseña?', 'Forgot your password?')}
                               </button>
                               {resetMsg && (
                                 <p role={resetMsg.type === 'error' ? 'alert' : 'status'} className={`mt-1 text-[10px] font-bold leading-snug ${resetMsg.type === 'error' ? 'text-rose-600' : 'text-teal-700'}`}>
@@ -1233,14 +1289,14 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                 onClick={() => { playClickSound(); setLoginMethod(null); }}
                                 className="flex-1 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition uppercase tracking-wider"
                               >
-                                Volver
+                                {L('Volver', 'Back')}
                               </button>
                               <button
                                 type="submit"
                                 disabled={isVerifying}
                                 className="flex-1 py-1.5 bg-gradient-to-r from-teal-600 to-[#312E81] text-white rounded-xl text-xs font-black hover:opacity-95 shadow-md active:scale-98 transition flex items-center justify-center gap-1 uppercase tracking-wider"
                               >
-                                {isVerifying ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : 'Entrar'}
+                                {isVerifying ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : L('Entrar', 'Sign in')}
                               </button>
                             </div>
                           </form>

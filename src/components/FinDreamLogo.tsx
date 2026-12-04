@@ -6,13 +6,16 @@ interface FinDreamLogoProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
   variant?: 'full' | 'icon-only';
   animated?: boolean;
+  /** Idioma del lema bajo el logo (revisión UX de PRs: salía en español con la portada en EN). */
+  idioma?: 'ES' | 'EN';
 }
 
 export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
   className = '',
   size = 'md',
   variant = 'full',
-  animated = true
+  animated = true,
+  idioma = 'ES'
 }) => {
   // Dimensions based on size preset
   const dims = {
@@ -175,8 +178,8 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
         </g>
 
 
-        {/* --- EURO CURRENCY SYMBOL (€) --- */}
-        {/* Beautiful serif-like bold Euro currency symbol nestled in loop center */}
+        {/* --- SÍMBOLO DE PESO ($) --- */}
+        {/* FinDream es para COP y CLP: el logo usa «$», no «€» (UX 1, A1) */}
         <motion.text
           x="100"
           y="132"
@@ -190,7 +193,7 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
           className="origin-center"
           style={{ transformOrigin: '112px 120px' }}
         >
-          €
+          $
         </motion.text>
 
 
@@ -374,7 +377,7 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
             animate={animated ? { opacity: 0.95 } : undefined}
             transition={{ delay: 0.7, duration: 0.6 }}
           >
-            FINANZAS PARA TUS SUEÑOS
+            {idioma === 'EN' ? 'MONEY FOR YOUR DREAMS' : 'FINANZAS PARA TUS SUEÑOS'}
           </motion.p>
         </div>
       )}
