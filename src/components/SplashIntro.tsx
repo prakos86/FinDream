@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { conCancelacionRapida } from '../popupCancelacion';
 import { motion, AnimatePresence } from 'motion/react';
 import { Upload, Play, Volume2, VolumeX, RefreshCw, Sparkles, Compass, SkipForward, Mail, User, Phone, CheckCircle, Shield, Key, Fingerprint, ScanFace } from 'lucide-react';
 import { auth } from '../firebase';
@@ -24,15 +25,24 @@ interface SplashIntroProps {
   isMuted: boolean;
   onToggleMute: () => void;
   selectedLanguage: 'ES' | 'EN';
+  /** Aviso a mostrar al abrir (p. ej. tras eliminar la cuenta, QA #17). */
+  avisoInicial?: { titulo: string; texto: string } | null;
 }
 
-export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, onToggleMute, selectedLanguage }) => {
+export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, onToggleMute, selectedLanguage, avisoInicial }) => {
+  const [avisoVisible, setAvisoVisible] = useState(!!avisoInicial);
+  useEffect(() => {
+    if (!avisoInicial) return;
+    const t = setTimeout(() => setAvisoVisible(false), 10000);
+    return () => clearTimeout(t);
+  }, [avisoInicial]);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [hasCustomVideo, setHasCustomVideo] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
   const [animationStage, setAnimationStage] = useState(0);
   const [isFullyLoaded, setIsFullyLoaded] = useState(false);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const authFormEnCursoRef = useRef(false);
 
   // Active auth configurations
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -94,6 +104,9 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
       // 2. If no redirect is active, set up a general auth listener to restore session if already logged in to Firebase
       unsubAuth = auth.onAuthStateChanged(async (currentUser) => {
+        // Durante el registro/login con correo, el perfil lo crea handleAuthSubmit con el nombre del
+        // formulario. Si este listener se adelanta, guardaba "Invitado" (QA: cuenta nueva sin nombre).
+        if (authFormEnCursoRef.current) return;
         if (currentUser && !currentUser.isAnonymous && active) {
           const storedProfile = localStorage.getItem('finanza_user_profile_v2');
           if (!storedProfile) {
@@ -181,7 +194,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       case 'auth/invalid-credential':
       case 'auth/wrong-password':
       case 'auth/user-not-found':
-        return 'Correo o contraseña incorrectos. Si antes usabas un PIN, crea tu cuenta con "Suscribirse" usando el mismo correo, o usa "¿Olvidaste tu contraseña?".';
+        return 'Correo o contraseña incorrectos. Si no la recuerdas, usa "¿Olvidaste tu contraseña?".';
       case 'auth/too-many-requests':
         return 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.';
       case 'auth/operation-not-allowed':
@@ -212,6 +225,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       }
     }
 
+    authFormEnCursoRef.current = true;
     setIsVerifying(true);
     setStatusMsg({ type: 'info', text: 'Validando credenciales seguras...' });
 
@@ -230,6 +244,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       console.error('Email/Password auth error:', err?.code || err);
       setIsVerifying(false);
       setStatusMsg({ type: 'error', text: authErrorMessage(err) });
+      authFormEnCursoRef.current = false;
       return;
     } finally {
       setRegPassword('');
@@ -357,12 +372,13 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     setStatusMsg({ type: 'info', text: 'Conectando de forma segura con tu cuenta de Google en ventana emergente...' });
     
     // Popup Watchdog: Safari can swallow/block popups silently. If after 4.5 seconds the promise doesn't response, show warning with redirect button.
+    // Aviso neutro (QA): no culpa al dispositivo; la ventana puede seguir abierta mientras eliges cuenta.
     const watchdogTimer = setTimeout(() => {
       setIsVerifying(false);
       setShowRedirectFallback(true);
       setStatusMsg({
-        type: 'error',
-        text: 'La conexión por ventana emergente parece estancada. Esto ocurre en dispositivos Apple o navegadores con bloqueadores. Por favor usa la opción de Redirección.'
+        type: 'info',
+        text: 'Elige tu cuenta en la ventana de Google. Si no se abrió o la cerraste, puedes entrar con la opción de Redirección.'
       });
     }, 4500);
 
@@ -370,7 +386,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       
-      const result = await signInWithPopup(auth, provider);
+      const result = await conCancelacionRapida(signInWithPopup(auth, provider), { esperaMs: 5000 });
       clearTimeout(watchdogTimer);
       
       const user = result.user;
@@ -426,9 +442,12 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       
       if (isPopupClosed) {
         setShowRedirectFallback(true);
+        const bloqueada = error.code === 'auth/popup-blocked';
         setStatusMsg({ 
-          type: 'error', 
-          text: 'La ventana emergente de Google fue bloqueada o cerrada por el navegador. Esto es muy común en Safari de iPhone/iPad debido a políticas de privacidad.' 
+          type: bloqueada ? 'error' : 'info', 
+          text: bloqueada
+            ? 'El navegador bloqueó la ventana de Google. Permite ventanas emergentes para este sitio o usa la opción de Redirección.'
+            : 'Cancelaste el inicio de sesión con Google. Puedes intentarlo de nuevo o usar la opción de Redirección.'
         });
       } else {
         setStatusMsg({ 
@@ -726,6 +745,16 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       id="splash-screen-root"
       className="fixed inset-0 z-[99999] flex flex-col items-center justify-between bg-gradient-to-b from-[#f2f2f5] to-[#eae9ee] text-slate-800 p-8 select-none transition-all duration-300"
     >
+      {avisoInicial && avisoVisible && (
+        <div role="status" className="absolute top-4 inset-x-4 mx-auto max-w-md z-10 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-lg flex items-start gap-3">
+          <CheckCircle className="w-5 h-5 mt-0.5 text-emerald-600 flex-shrink-0" aria-hidden="true" />
+          <div className="flex-1 text-xs">
+            <p className="font-black">{avisoInicial.titulo}</p>
+            <p className="font-semibold">{avisoInicial.texto}</p>
+          </div>
+          <button type="button" onClick={() => setAvisoVisible(false)} aria-label={selectedLanguage === 'ES' ? 'Cerrar aviso' : 'Close notice'} className="p-1 text-emerald-800 hover:text-emerald-950 text-xs font-black">✕</button>
+        </div>
+      )}
       {/* Top Margin Space */}
       <div className="w-full h-4" />
 
@@ -825,7 +854,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                     }`}>
                       {statusMsg.text}
                     </div>
-                    {statusMsg.type === 'error' && showRedirectFallback && (
+                    {statusMsg.type !== 'success' && showRedirectFallback && (
                       <div className="p-3 bg-indigo-50 border border-indigo-100 rounded-xl space-y-2 text-[10.5px] text-indigo-900 font-medium animate-fade-in">
                         <p className="font-bold flex items-center gap-1"><Sparkles className="w-3.5 h-3.5 text-indigo-600 animate-pulse" /> Alternativa para iPhone / iPad / Safari:</p>
                         <p>Las ventanas emergentes suelen bloquearse en iOS por seguridad. Usa la redirección segura completa:</p>

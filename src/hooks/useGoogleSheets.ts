@@ -1,3 +1,5 @@
+import { conCancelacionRapida, esCancelacionPopup } from '../popupCancelacion';
+import { conCantidad } from '../textos';
 import { useState } from 'react';
 import { Transaccion, Categoria } from '../types';
 import { apiFetch } from '../apiClient';
@@ -38,7 +40,7 @@ export function useGoogleSheets({
       setIsImportingSheets(true);
       triggerDynamicIsland("Conectando", selectedLanguage === 'ES' ? "Abriendo Google Sheets..." : "Opening Google Sheets...", true);
       const { getGoogleAccessToken } = await import('../firebase');
-      const token = await getGoogleAccessToken(['https://www.googleapis.com/auth/spreadsheets.readonly']);
+      const token = await conCancelacionRapida(getGoogleAccessToken(['https://www.googleapis.com/auth/spreadsheets.readonly']));
       
       const spreadsheetId = window.prompt(selectedLanguage === 'ES' ? "Pega el enlace o ID de tu Google Sheet:" : "Paste the link or ID of your Google Sheet:");
       if (!spreadsheetId) {
@@ -118,11 +120,16 @@ export function useGoogleSheets({
           : `Found ${newTxList.length} transactions totaling $${newTxList.reduce((acc, t) => acc + t.monto, 0).toLocaleString()}. Do you want to add them?`,
         () => {
           onImportSuccess(newTxList);
-          triggerDynamicIsland("Completado", selectedLanguage === 'ES' ? `Se agregaron ${newTxList.length} movimientos.` : `${newTxList.length} transactions added.`, true);
+          triggerDynamicIsland("Completado", selectedLanguage === 'ES' ? `Se ${newTxList.length === 1 ? 'agregó' : 'agregaron'} ${conCantidad(newTxList.length, 'movimiento', 'movimientos')}.` : `${conCantidad(newTxList.length, 'transaction', 'transactions')} added.`, true);
           playTone('success', isMuted);
         }
       );
     } catch(e) {
+      if (esCancelacionPopup(e)) {
+        // Cerrar la ventana de Google no es un error (QA): aviso de cancelado y sin esperar 15 s.
+        triggerDynamicIsland(selectedLanguage === 'ES' ? "Cancelado" : "Canceled", selectedLanguage === 'ES' ? "Cerraste la ventana de Google; no se importó nada." : "You closed the Google window; nothing was imported.", false);
+        return;
+      }
       console.error(e);
       triggerDynamicIsland("Error", selectedLanguage === 'ES' ? "No se pudo leer de Google Sheets" : "Could not read from Google Sheets", false);
     } finally {

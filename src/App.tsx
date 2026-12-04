@@ -106,6 +106,7 @@ import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
+import { conCantidad, textoLimpiarMovimientos } from './textos';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 /** Segundos que el globo "Prueba importar tu extracto" queda visible por sesión (QA B8). */
@@ -1533,7 +1534,7 @@ export default function App() {
           localStorage.setItem('finanza_suenos_active_id_v2', '');
         }
         playTone('delete', isMuted);
-        triggerDynamicIsland("Sueño Eliminado", "Se removió de tu lista.", false);
+        triggerDynamicIsland("Sueño Eliminado", "Se removió de tu lista.", true);
       }
     );
   };
@@ -1643,13 +1644,22 @@ export default function App() {
   const { aviso: notchAlert, triggerDynamicIsland, cerrar: cerrarAvisoGlobal } = useAvisoGlobal();
 
   // Aviso tras "Borrar mis datos" / "Eliminar mi cuenta" (la app recarga al terminar).
-  useEffect(() => {
-    let accion: string | null = null;
+  // Tras eliminar la cuenta se ve el splash (encima de los avisos): el mensaje va en el splash (QA #17).
+  const [accionPostBorrado] = useState<string | null>(() => {
     try {
-      accion = sessionStorage.getItem('findream_aviso_post_borrado');
+      const a = sessionStorage.getItem('findream_aviso_post_borrado');
       sessionStorage.removeItem('findream_aviso_post_borrado');
-    } catch (e) {}
-    if (!accion) return;
+      return a;
+    } catch (e) { return null; }
+  });
+  const avisoPostBorrado = accionPostBorrado
+    ? (accionPostBorrado === 'cuenta'
+        ? { titulo: selectedLanguage === 'ES' ? 'Cuenta eliminada' : 'Account deleted', texto: selectedLanguage === 'ES' ? 'Tus datos y tu usuario se borraron.' : 'Your data and login were deleted.' }
+        : { titulo: selectedLanguage === 'ES' ? 'Datos borrados' : 'Data deleted', texto: selectedLanguage === 'ES' ? 'Empiezas desde cero.' : 'You are starting from scratch.' })
+    : null;
+  useEffect(() => {
+    const accion = accionPostBorrado;
+    if (!accion || showSplash) return;
     const t = setTimeout(() => {
       if (accion === 'cuenta') {
         triggerDynamicIsland(selectedLanguage === 'ES' ? 'Cuenta eliminada' : 'Account deleted', selectedLanguage === 'ES' ? 'Tus datos y tu usuario se borraron.' : 'Your data and login were deleted.', true);
@@ -1962,8 +1972,8 @@ export default function App() {
     triggerDynamicIsland(
       selectedLanguage === 'ES' ? 'Completado' : 'Done',
       selectedLanguage === 'ES'
-        ? `Se agregaron ${allToAdd.length} movimientos (${mixedImportState.totalNuevos} nuevos + ${mixedImportState.totalDuplicados} duplicados).`
-        : `${allToAdd.length} transactions added (${mixedImportState.totalNuevos} new + ${mixedImportState.totalDuplicados} duplicates).`,
+        ? `Se ${allToAdd.length === 1 ? 'agregó' : 'agregaron'} ${conCantidad(allToAdd.length, 'movimiento', 'movimientos')} (${conCantidad(mixedImportState.totalNuevos, 'nuevo', 'nuevos')} + ${conCantidad(mixedImportState.totalDuplicados, 'duplicado', 'duplicados')}).`
+        : `${conCantidad(allToAdd.length, 'transaction', 'transactions')} added (${mixedImportState.totalNuevos} new + ${conCantidad(mixedImportState.totalDuplicados, 'duplicate', 'duplicates')}).`,
       true
     );
     playTone('success', isMuted);
@@ -2361,8 +2371,8 @@ export default function App() {
           triggerDynamicIsland(
             selectedLanguage === 'ES' ? 'Completado' : 'Done',
             selectedLanguage === 'ES'
-              ? `Se agregaron ${nuevos.length} movimientos.`
-              : `${nuevos.length} transactions added.`,
+              ? `Se ${nuevos.length === 1 ? 'agregó' : 'agregaron'} ${conCantidad(nuevos.length, 'movimiento', 'movimientos')}.`
+              : `${conCantidad(nuevos.length, 'transaction', 'transactions')} added.`,
             true
           );
           playTone('success', isMuted);
@@ -2501,7 +2511,7 @@ export default function App() {
     saveTransacciones([...duplicatesPending, ...transacciones]);
     triggerDynamicIsland(
       selectedLanguage === "ES" ? "Gastos agregados" : "Expenses added",
-      selectedLanguage === "ES" ? `Agregaste ${duplicatesPending.length} gastos` : `Added ${duplicatesPending.length} expenses`,
+      selectedLanguage === "ES" ? `Agregaste ${conCantidad(duplicatesPending.length, 'gasto', 'gastos')}` : `Added ${conCantidad(duplicatesPending.length, 'expense', 'expenses')}`,
       true
     );
     setDuplicatesPending([]);
@@ -2519,7 +2529,7 @@ export default function App() {
       saveTransacciones([...chosen, ...transacciones]);
       triggerDynamicIsland(
         selectedLanguage === "ES" ? "Gastos agregados" : "Expenses added",
-        selectedLanguage === "ES" ? `Agregaste ${chosen.length} gastos` : `Added ${chosen.length} expenses`,
+        selectedLanguage === "ES" ? `Agregaste ${conCantidad(chosen.length, 'gasto', 'gastos')}` : `Added ${conCantidad(chosen.length, 'expense', 'expenses')}`,
         true
       );
     }
@@ -2781,7 +2791,7 @@ export default function App() {
         triggerDynamicIsland(
           "Movimiento Borrado", 
           `${tipo === 'Ingreso' ? '-' : '+'}$${monto.toLocaleString('es-ES')}`, 
-          false
+          true
         );
       }
     );
@@ -2794,16 +2804,14 @@ export default function App() {
     const pais = effectiveCountry === 'CL' ? (es ? 'Chile' : 'Chile') : 'Colombia';
     requestConfirmation(
       es ? 'Limpiar movimientos' : 'Clear transactions',
-      es
-        ? `⚠️ Se eliminarán los ${borrar.length} movimientos de ${pais}. Tus sueños, presupuestos, categorías y los datos de otros países no se tocan. ¿Continuar?`
-        : `⚠️ All ${borrar.length} transactions for ${pais} will be deleted. Your dreams, budgets, categories and other countries' data are kept. Continue?`,
+      textoLimpiarMovimientos(borrar.length, pais, es ? 'ES' : 'EN'),
       () => {
         saveTransacciones(conservar);
         playTone('delete', isMuted);
         triggerDynamicIsland(
           es ? 'Movimientos eliminados' : 'Transactions deleted',
-          es ? `Se borraron ${borrar.length} movimientos de ${pais}.` : `${borrar.length} transactions for ${pais} were deleted.`,
-          false
+          es ? `Se ${borrar.length === 1 ? 'borró' : 'borraron'} ${conCantidad(borrar.length, 'movimiento', 'movimientos')} de ${pais}.` : `${conCantidad(borrar.length, 'transaction', 'transactions')} for ${pais} ${borrar.length === 1 ? 'was' : 'were'} deleted.`,
+          true
         );
       }
     );
@@ -2906,7 +2914,7 @@ export default function App() {
           portafolios: (userProfile.portafolios || []).filter(p => p.id !== id)
         };
         saveUserProfileData(updatedProfile);
-        triggerDynamicIsland("Portafolio", selectedLanguage === 'ES' ? "Activo eliminado" : "Asset removed", false);
+        triggerDynamicIsland("Portafolio", selectedLanguage === 'ES' ? "Activo eliminado" : "Asset removed", true);
         playTone('delete', isMuted);
       }
     );
@@ -2988,7 +2996,7 @@ export default function App() {
       () => {
         const filtered = categorias.filter(c => c.nombre !== nombre);
         saveCategorias(filtered);
-        triggerDynamicIsland("Eliminada", `Categoría "${nombre}" borrada`, false);
+        triggerDynamicIsland("Eliminada", `Categoría "${nombre}" borrada`, true);
         playTone('delete', isMuted);
         
         // Smoothly close categories modal and navigate home
@@ -4365,7 +4373,7 @@ export default function App() {
                                   </span>
                                   {t.formaPago && (
                                     <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-slate-100 text-slate-800 border border-slate-200 uppercase tracking-tight">
-                                      💳 {t.formaPago}
+                                      {/^efectivo/i.test(t.formaPago) ? '💵' : '💳'} {t.formaPago}
                                     </span>
                                   )}
                                   {t.cuotasTotal && t.cuotaActual && (
@@ -4956,7 +4964,7 @@ export default function App() {
                                           triggerDynamicIsland(
                                             selectedLanguage === "ES" ? "Producto Eliminado" : "Product Removed",
                                             `${prod.banco} Eliminado`,
-                                            false
+                                            true
                                           );
                                         }}
                                         className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
@@ -6943,7 +6951,7 @@ export default function App() {
                         triggerDynamicIsland(
                           selectedLanguage === 'ES' ? "Compra Eliminada" : "Purchase Deleted", 
                           selectedLanguage === 'ES' ? "Se borró la compra completa con sus cuotas." : "The entire purchase and its installments were deleted.", 
-                          false
+                          true
                         );
                       }
                       setDeleteCuotaDialog({ isOpen: false, tx: null });
@@ -6999,7 +7007,7 @@ export default function App() {
                         triggerDynamicIsland(
                           selectedLanguage === 'ES' ? "Cuota Eliminada" : "Installment Deleted", 
                           selectedLanguage === 'ES' ? "Se borró únicamente esta cuota mensual." : "Only this monthly installment was deleted.", 
-                          false
+                          true
                         );
                       }
                       setDeleteCuotaDialog({ isOpen: false, tx: null });
@@ -7218,6 +7226,7 @@ export default function App() {
             isMuted={isMuted}
             onToggleMute={() => setIsMuted(!isMuted)}
             selectedLanguage={selectedLanguage}
+            avisoInicial={avisoPostBorrado}
           />
         )}
       </AnimatePresence>

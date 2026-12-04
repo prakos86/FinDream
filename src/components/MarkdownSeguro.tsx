@@ -6,6 +6,8 @@ import React from 'react';
  * - Construye elementos de React (nunca innerHTML), así que el texto del modelo no puede inyectar HTML.
  * - Soporta: títulos (#..######), listas con -, *, • o 1., tablas con barras (| a | b |), separadores (---),
  *   **negrita**, *cursiva* / _cursiva_, `código` y enlaces https.
+ *   Los enlaces con paréntesis en la URL (p. ej. `javascript:alert(1)`) se consumen completos:
+ *   antes quedaba un «)» suelto (QA #19).
  * - Cualquier otra cosa se muestra como texto normal.
  */
 
@@ -71,7 +73,7 @@ export const bloquesMarkdown = (texto: string): Bloque[] => {
   return bloques;
 };
 
-const RE_INLINE = /(\*\*[^*\n]+?\*\*|__[^_\n]+?__|`[^`\n]+?`|\[[^\]\n]+?\]\([^)\s]+?\)|\*[^*\s][^*\n]*?\*|_[^_\s][^_\n]*?_)/g;
+const RE_INLINE = /(\*\*[^*\n]+?\*\*|__[^_\n]+?__|`[^`\n]+?`|\[[^\]\n]+?\]\((?:[^()\s]|\([^()\s]*\))+\)|\*[^*\s][^*\n]*?\*|_[^_\s][^_\n]*?_)/g;
 
 /** Formato en línea: negrita, cursiva, código y enlaces https. */
 export const enLinea = (texto: string, clave = 'i'): React.ReactNode[] => {
@@ -88,7 +90,7 @@ export const enLinea = (texto: string, clave = 'i'): React.ReactNode[] => {
     } else if (tok.startsWith('`')) {
       out.push(<code key={k} className="px-1 rounded bg-slate-100 text-[0.95em]">{tok.slice(1, -1)}</code>);
     } else if (tok.startsWith('[')) {
-      const mm = tok.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+      const mm = tok.match(/^\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)$/);
       const url = mm?.[2] ?? '';
       if (mm && /^https:\/\//i.test(url)) {
         out.push(<a key={k} href={url} target="_blank" rel="noopener noreferrer" className="underline text-indigo-700">{mm[1]}</a>);

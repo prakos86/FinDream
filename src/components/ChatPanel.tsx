@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MarkdownSeguro } from './MarkdownSeguro';
-import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paperclip, Copy, Check } from 'lucide-react';
+import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paperclip, Copy, Check, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurrente } from '../types';
 import { apiFetch } from '../apiClient';
@@ -119,6 +119,22 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
       setChatMessages([initialGreeting]);
     }
   }, [selectedLanguage, userProfile.nombre, t]);
+
+  // Borrar la conversación con Prako (QA #19): vuelve al saludo inicial. El historial solo vive en memoria.
+  const borrarConversacion = () => {
+    const nombre = userProfile.nombre?.split(' ')[0] || (selectedLanguage === 'ES' ? 'amigo' : 'friend');
+    setChatMessages([{
+      id: 'chat-init-0',
+      sender: 'model',
+      text: t('chat_initial_greeting').replace('{userName}', nombre),
+      timestamp: new Date().toISOString()
+    }]);
+    triggerDynamicIsland(
+      selectedLanguage === 'ES' ? 'Conversación borrada' : 'Conversation cleared',
+      selectedLanguage === 'ES' ? 'Prako empieza de cero.' : 'Prako starts fresh.',
+      true
+    );
+  };
 
   // Markdown de Prako (títulos, listas, tablas, negritas) sin innerHTML; ver MarkdownSeguro.
   const renderMarkdownMsg = (rawText: string) => <MarkdownSeguro texto={rawText} />;
@@ -1092,11 +1108,24 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 flex items-center gap-1">
               <ShieldCheck className="w-3 h-3 text-slate-500" /> Gemini 2.5
             </span>
+            {chatMessages.length > 1 && (
+              <button
+                type="button"
+                id="btn-borrar-chat"
+                onClick={borrarConversacion}
+                className="p-1 rounded-full hover:bg-slate-100 transition-colors"
+                aria-label={selectedLanguage === 'ES' ? 'Borrar conversación' : 'Clear conversation'}
+                title={selectedLanguage === 'ES' ? 'Borrar conversación' : 'Clear conversation'}
+              >
+                <Trash2 className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              </button>
+            )}
             <button 
               type="button"
               onClick={() => setTtsEnabled(!ttsEnabled)}
               className="p-1 rounded-full hover:bg-slate-100 transition-colors"
-              title={ttsEnabled ? "Silenciar Respuestas" : "Habilitar Voz (TTS)"}
+              aria-label={ttsEnabled ? (selectedLanguage === 'ES' ? 'Silenciar respuestas' : 'Mute replies') : (selectedLanguage === 'ES' ? 'Habilitar voz' : 'Enable voice')}
+              title={ttsEnabled ? (selectedLanguage === 'ES' ? 'Silenciar respuestas' : 'Mute replies') : (selectedLanguage === 'ES' ? 'Habilitar voz' : 'Enable voice')}
             >
               {ttsEnabled ? <Volume2 className="w-3.5 h-3.5 text-teal-600" /> : <VolumeX className="w-3.5 h-3.5 text-slate-400" />}
             </button>

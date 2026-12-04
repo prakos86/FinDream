@@ -663,7 +663,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                               triggerDynamicIsland(
                                 selectedLanguage === 'ES' ? "Portafolio Removido" : "Portfolio Removed", 
                                 selectedLanguage === 'ES' ? `${prod.banco} Eliminado` : `${prod.banco} Removed`, 
-                                false
+                                true
                               );
                             }}
                             className="px-1.5 py-1 text-[9px] font-black uppercase text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition cursor-pointer"
