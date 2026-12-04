@@ -28,8 +28,8 @@ export const PESTANAS_PRINCIPALES: PestanaPrincipal[] = [
 export const SECCIONES_MOVIMIENTOS: { tab: Pestana; etiqueta: Record<Idioma, string>; emoji: string }[] = [
   { tab: 'finance', etiqueta: { ES: 'Balance', EN: 'Balance' }, emoji: '📊' },
   { tab: 'suscripciones', etiqueta: { ES: 'Suscripciones', EN: 'Subscriptions' }, emoji: '🔁' },
-  { tab: 'productos', etiqueta: { ES: 'Tarjetas y cuentas', EN: 'Cards & accounts' }, emoji: '💳' },
-  { tab: 'portafolios', etiqueta: { ES: 'Activos e inversiones', EN: 'Assets & investments' }, emoji: '📈' },
+  { tab: 'productos', etiqueta: { ES: 'Tarjetas', EN: 'Cards' }, emoji: '💳' },
+  { tab: 'portafolios', etiqueta: { ES: 'Activos', EN: 'Assets' }, emoji: '📈' },
 ];
 
 export const pestanaActivaPrincipal = (tab: Pestana): PestanaPrincipal['id'] =>

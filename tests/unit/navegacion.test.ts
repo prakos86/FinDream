@@ -56,9 +56,24 @@ describe('«+» directo (UX 1 M1)', () => {
     expect(form).toContain("aria-pressed={popupTipo === 'Gasto'}");
   });
 
+  it('el formulario del «+» se parece al del primer uso: categorías en chips y cuotas en «Más opciones»', () => {
+    const form = leer('components', 'TransactionForm.tsx');
+    expect(form).not.toContain('grid grid-cols-3 gap-1.5 max-h-44');
+    expect(form).toContain('aria-pressed={isSel}');
+    // en modo local la lista llega vacía: se muestran las categorías por defecto
+    expect(form).toContain('categorias.length > 0 ? categorias : CATEGORIAS_POR_DEFECTO');
+    const mas = form.indexOf('id="btn-mas-opciones"');
+    expect(mas).toBeGreaterThan(0);
+    expect(form.indexOf('id="select-forma-pago"')).toBeGreaterThan(mas);
+    expect(form.indexOf("'Cuotas totales (Opcional)'")).toBeGreaterThan(mas);
+    // el monto va antes que el nombre
+    expect(form.indexOf('id="input-monto"')).toBeLessThan(form.indexOf('id="input-descripcion"'));
+  });
+
   it('activos y pasivos siguen accesibles (Activos e inversiones dentro de Movimientos)', () => {
     expect(app).toContain("activeTab === 'portafolios' ? (");
-    expect(SECCIONES_MOVIMIENTOS.find(s => s.tab === 'portafolios')?.etiqueta.ES).toBe('Activos e inversiones');
+    expect(SECCIONES_MOVIMIENTOS.find(s => s.tab === 'portafolios')?.etiqueta.ES).toBe('Activos');
+    expect(SECCIONES_MOVIMIENTOS.find(s => s.tab === 'productos')?.etiqueta.EN).toBe('Cards');
   });
 });
 
