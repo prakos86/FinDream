@@ -138,7 +138,7 @@ const TRANSLATIONS = {
     tipo_filtro: "Filtro",
     no_movimientos: "No hay movimientos registrados",
     presione_mas: "Presiona el botón '+' o 'Demo' para registrar.",
-    optimizar_sueno: "Prako de FinDream AI",
+    optimizar_sueno: "Prako",
     consejo_gasto: "Tu mayor gasto registrado es en",
     consejo_ahorro: "Consejo de Ahorro",
     consejo_ahorro_desc: "Al optimizar un 15% en {cat}, sumarás {amount} adicionales al mes directamente a tu sueño, ¡adelantando tu fecha de cumplimiento!",
@@ -181,7 +181,7 @@ const TRANSLATIONS = {
     iniciar_sesion_correo: "Iniciar sesión con Correo",
     demostracion_datos: "Demo (Datos de prueba)",
     // Chatbot Translations:
-    ai_insights_title: "Prako de FinDream AI",
+    ai_insights_title: "Prako",
     ai_insights_subtitle: "Asesor financiero inteligente potenciado por Gemini",
     chat_placeholder: "Pregúntame sobre tus sueños, gastos o consejos...",
     chat_send: "Enviar",
@@ -217,7 +217,7 @@ const TRANSLATIONS = {
     tipo_filtro: "Filter",
     no_movimientos: "No recorded transactions",
     presione_mas: "Press the '+' or 'Demo' button to start.",
-    optimizar_sueno: "Prako from FinDream AI",
+    optimizar_sueno: "Prako",
     consejo_gasto: "Your largest recorded expense is in",
     consejo_ahorro: "Save Advice",
     consejo_ahorro_desc: "By optimizing 15% in {cat}, you will add an additional {amount} per month directly to your dream, advancing your target date!",
@@ -260,7 +260,7 @@ const TRANSLATIONS = {
     iniciar_sesion_correo: "Log in with Email",
     demostracion_datos: "Demo (Sample Data)",
     // Chatbot Translations:
-    ai_insights_title: "Prako from FinDream AI",
+    ai_insights_title: "Prako",
     ai_insights_subtitle: "Intelligent financial assistant powered by Gemini",
     chat_placeholder: "Ask me about your dreams, expenses or tips...",
     chat_send: "Send",
@@ -1139,7 +1139,7 @@ export default function App() {
     getRedirectResult(auth)
       .then((result) => {
         if (result?.user) {
-          console.log('Login redirect exitoso:', result.user.email);
+          // Sin datos personales en la consola (ronda UX 1, #28)
           setIsAppLocked(false);
           setShowSplash(false);
 
@@ -1191,7 +1191,7 @@ export default function App() {
         setSelectedCountry(paisDispositivo());
       }
       if (currentUser && !currentUser.isAnonymous) {
-        console.log('Auth state changed - usuario autenticado:', currentUser.email);
+        // Sin datos personales en la consola (ronda UX 1, #28)
         setIsAppLocked(false);
       }
     });
@@ -2918,7 +2918,6 @@ export default function App() {
   };
 
   const handleAddCategory = () => {
-    console.log('[Cat] newCatName al confirmar:', newCatName);
     if (!newCatName.trim()) {
       triggerDynamicIsland((selectedLanguage === 'ES' ? "Escribe un nombre" : "Enter a name"), (selectedLanguage === 'ES' ? "Ingresa un nombre para la categoría" : "Enter a name for the category"), false);
       return;
@@ -3265,14 +3264,15 @@ export default function App() {
         <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
           {MULTIPAIS_HABILITADO && (
             <div className="relative flex items-center bg-slate-50 hover:bg-slate-100 border border-slate-200/60 rounded-xl px-1.5 py-1 gap-1 shadow-2xs transition-colors">
-              <span className="text-[10px] font-black text-slate-700 flex items-center gap-1 whitespace-nowrap">
-                {selectedCountry === 'CO' ? '🇨🇴 COP' : '🇨🇱 CLP'}
+              <span className="text-sm font-black text-slate-700 flex items-center gap-1 whitespace-nowrap">
+                {/* Sin bandera: ya va junto al título; así el título cabe a 375 px con el texto a 14 px */}
+                {selectedCountry === 'CO' ? 'COP' : 'CLP'}
               </span>
               <select
                 value={selectedCountry}
                 aria-label={selectedLanguage === 'ES' ? 'País y moneda' : 'Country and currency'}
                 onChange={(e) => { handleTap(); cambiarPaisConAviso(e.target.value as 'CO' | 'CL'); }}
-                className="absolute inset-0 opacity-0 cursor-pointer text-[10px] selector-claro"
+                className="absolute inset-0 opacity-0 cursor-pointer text-base selector-claro"
               >
                 <option value="CO" className="bg-white text-slate-900">🇨🇴 Colombia (COP)</option>
                 <option value="CL" className="bg-white text-slate-900">🇨🇱 Chile (CLP)</option>
@@ -3282,14 +3282,14 @@ export default function App() {
 
           {/* Language Selection Dropdown */}
           <div className="relative flex items-center bg-slate-50 hover:bg-slate-200 border border-slate-200/60 rounded-xl px-2 py-1 gap-1 shadow-2xs transition-colors">
-            <span className="text-[10px] font-black text-slate-700">
+            <span className="text-sm font-black text-slate-700">
               {selectedLanguage === 'ES' ? '🌐 ES' : '🌐 EN'}
             </span>
             <select
               value={selectedLanguage}
               aria-label={selectedLanguage === 'ES' ? 'Idioma' : 'Language'}
               onChange={(e) => { handleTap(); setSelectedLanguage(e.target.value as any); }}
-              className="absolute inset-0 opacity-0 cursor-pointer text-[10px] selector-claro"
+              className="absolute inset-0 opacity-0 cursor-pointer text-base selector-claro"
             >
               <option value="ES" className="bg-white text-slate-900">Español (ES)</option>
               <option value="EN" className="bg-white text-slate-900">English (EN)</option>
@@ -3602,7 +3602,7 @@ export default function App() {
                   {/* Interactive Recharts Donut */}
                   <div className="md:col-span-12 lg:col-span-5 flex justify-center relative h-[220px]">
                     <div className="w-full h-full absolute inset-0">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 300, height: 220 }}>
                         <RechartsPieChart>
                           <Pie
                             data={slicesData}

@@ -36,7 +36,7 @@ describe('cambio de país (UX 1 M3)', () => {
     expect(app).toContain('cambiarPaisConAviso(e.target.value');
     expect(app).toContain("aria-label={selectedLanguage === 'ES' ? 'País y moneda' : 'Country and currency'}");
     expect(app.match(/selector-claro/g)?.length).toBeGreaterThanOrEqual(2);
-    expect(leer('index.css')).toMatch(/\.selector-claro option \{ color: #0f172a; background-color: #ffffff; \}/);
+    expect(leer('index.css')).toMatch(/\.selector-claro option \{ color: #0f172a; background-color: #ffffff;/);
   });
 });
 

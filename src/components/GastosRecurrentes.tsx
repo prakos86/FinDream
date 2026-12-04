@@ -455,15 +455,18 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
       </div>
 
       {/* Slide-Up modal form */}
-      <AnimatePresence>
-        {showForm && enMarcoApp(
-          <div className={`${marcoApp ? 'absolute' : 'fixed'} inset-0 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center z-50`}>
+      {/* El portal va por fuera de AnimatePresence: AnimatePresence descarta los hijos que no son elementos
+          (un portal no lo es), así que «Crear Gasto» / «Crear Ingreso» no abrían nada (ronda UX 1, #28, alta) */}
+      {enMarcoApp(
+        <AnimatePresence>
+        {showForm && (
+          <div key="form-recurrente" className={`${marcoApp ? 'absolute' : 'fixed'} inset-0 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center z-[60]`}>
             <motion.div 
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="bg-white rounded-t-[36px] w-full max-w-md p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto no-scrollbar"
+              className="bg-white rounded-t-[36px] w-full max-w-md p-6 shadow-2xl relative max-h-[92%] overflow-y-auto no-scrollbar"
             >
               <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
               
@@ -770,10 +773,11 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 </button>
               </div>
             </motion.div>
-          </div>,
-          marcoApp
+          </div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>,
+        marcoApp
+      )}
     </div>
   );
 }, (prevProps, nextProps) => {

@@ -279,8 +279,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
   const executeDangerousActions = (actionsList: any[]) => {
     if (!actionsList || actionsList.length === 0) return;
 
+    // Solo los tipos de acción, sin montos ni descripciones del usuario (ronda UX 1, #28)
     console.log("[ChatPanel] executeDangerousActions iniciada con",
-      actionsList.length, "acciones:", JSON.stringify(actionsList));
+      actionsList.length, "acciones:", actionsList.map((a: any) => a?.type || a?.action || '?').join(','));
     console.log("[ChatPanel] Estado actual: transacciones=",
       transacciones.length, "productos=",
       (userProfile.productos || []).length, "suenos=", suenos.length);
