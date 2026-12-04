@@ -261,31 +261,33 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       <form onSubmit={handleGuardarMovimiento} noValidate className="flex-1 flex flex-col overflow-hidden min-h-0 text-left">
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 no-scrollbar pb-3">
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Tipo de Flujo' : 'Transaction type'}</label>
-          <div className="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
+          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Tipo de movimiento' : 'Transaction type'}</label>
+          <div className="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl" role="group" aria-label={selectedLanguage === 'ES' ? 'Tipo de movimiento' : 'Transaction type'}>
             <button
               id="btn-popup-gasto"
+              aria-pressed={popupTipo === 'Gasto'}
               type="button"
               onClick={() => { 
                 handleTap(); 
                 setPopupTipo('Gasto'); 
                 setPopupFormaPago(getMergedPaymentMethods()[0]); 
               }}
-              className={`py-2 text-[11px] font-bold rounded-lg cursor-pointer transition-all ${popupTipo === 'Gasto' ? 'bg-[#312E81] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
+              className={`min-h-[40px] py-2 text-sm font-black rounded-lg cursor-pointer transition-all ${popupTipo === 'Gasto' ? 'bg-[#312E81] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
             >
-              {selectedLanguage === 'ES' ? 'Gasto (Pasivo)' : 'Expense (Liability)'}
+              {selectedLanguage === 'ES' ? 'Gasto' : 'Expense'}
             </button>
             <button
               id="btn-popup-ingreso"
+              aria-pressed={popupTipo === 'Ingreso'}
               type="button"
               onClick={() => { 
                 handleTap(); 
                 setPopupTipo('Ingreso'); 
                 setPopupFormaPago('Efectivo');
               }}
-              className={`py-2 text-[11px] font-bold rounded-lg cursor-pointer transition-all ${popupTipo === 'Ingreso' ? 'bg-[#10B981] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
+              className={`min-h-[40px] py-2 text-sm font-black rounded-lg cursor-pointer transition-all ${popupTipo === 'Ingreso' ? 'bg-[#10B981] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
             >
-              {selectedLanguage === 'ES' ? 'Ingreso (Activo)' : 'Income (Asset)'}
+              {selectedLanguage === 'ES' ? 'Ingreso' : 'Income'}
             </button>
           </div>
         </div>

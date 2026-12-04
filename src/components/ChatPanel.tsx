@@ -44,6 +44,9 @@ interface ChatPanelProps {
   onNavigate: (tab: string) => void;
   saveCategorias: (cats: any[]) => void;
   filtroSeleccionado: string;
+  /** Pregunta sugerida al llegar desde el sueño, el Balance o Mi Cuenta: se escribe en la caja, sin enviarla. */
+  preguntaInicial?: string | null;
+  onPreguntaUsada?: () => void;
 }
 
 export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
@@ -74,11 +77,18 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
   gastosRecurrentes,
   onNavigate,
   saveCategorias,
-  filtroSeleccionado
+  filtroSeleccionado,
+  preguntaInicial,
+  onPreguntaUsada
 }) => {
   // Montos escritos en el chat: moneda del país activo y sufijos "k", "mil", "M"
   const montoOpts = { moneda: monedaDePais(selectedCountry), multiplicadores: true };
   const [chatInput, setChatInput] = useState('');
+  useEffect(() => {
+    if (!preguntaInicial) return;
+    setChatInput(preguntaInicial);
+    onPreguntaUsada?.();
+  }, [preguntaInicial]);
   const [pendingActions, setPendingActions] = useState<any[] | null>(null);
   const [isAIProcessing, setIsAIProcessing] = useState(false);
   const [isListeningChat, setIsListeningChat] = useState(false);
@@ -1048,7 +1058,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           <div className="w-full relative z-10 flex flex-col items-center pt-10 mt-safe">
             <div className="bg-white/10 p-3 rounded-2xl flex items-center gap-3 backdrop-blur-md border border-white/20 shadow-xl mb-4">
               <Sparkles className="w-5 h-5 text-teal-300" />
-              <span className="text-xs font-black tracking-widest text-teal-100 uppercase uppercase">FinDream / Gemini AI</span>
+              <span className="text-xs font-black tracking-widest text-teal-100 uppercase">Prako · FinDream</span>
             </div>
           </div>
 
@@ -1110,9 +1120,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             </div>
           </div>
           <div className="flex items-center gap-1.5">
-            <span className="text-[9px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full border border-slate-200 flex items-center gap-1">
-              <ShieldCheck className="w-3 h-3 text-slate-500" /> Gemini 2.5
-            </span>
             {chatMessages.length > 1 && (
               <button
                 type="button"
@@ -1213,9 +1220,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             </div>
             <span className="text-[9px] font-black text-[#00897B] uppercase tracking-wider leading-none">
               PRAKO IA
-            </span>
-            <span className="ml-auto text-[8px] font-black text-slate-400 bg-slate-50 border border-slate-200 rounded-full px-2 py-0.5 whitespace-nowrap">
-              ✦ Gemini 2.5
             </span>
           </div>
 

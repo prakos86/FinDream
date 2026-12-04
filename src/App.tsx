@@ -58,6 +58,7 @@ import {
   ScanFace,
   Heart,
   Scissors,
+  Wallet,
   HeartPulse,
   GraduationCap,
   Briefcase,
@@ -109,6 +110,7 @@ import { SuscripcionesPanel } from './components/SuscripcionesPanel';
 import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { PrimerUso } from './components/PrimerUso';
+import { PESTANA_INICIO, PESTANAS_PRINCIPALES, SECCIONES_MOVIMIENTOS, pestanaActivaPrincipal, esSeccionDeMovimientos, textosNav, type Pestana } from './navegacion';
 import { clavePrimerUso, debeMostrarPrimerUso } from './primerUso';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
@@ -187,8 +189,8 @@ const TRANSLATIONS = {
     chat_suggest_3: "Consejos para ahorrar o reducir deudas",
     chat_suggest_4: "Reconocer bancos de mi país para ahorrar",
     chat_initial_greeting: "¡Hola! Soy **Prako**, tu asesor financiero personal de FinDream. Puedo analizar tus deudas, ingresos y tu meta de ahorro. ¿En qué puedo ayudarte hoy?",
-    tab_productos: "Producto",
-    tab_portafolio: "Portafolio",
+    tab_productos: "Tarjetas y cuentas",
+    tab_portafolio: "Activos e inversiones",
     tab_suscripciones: "Suscripciones",
     tab_recurrentes: "Recurrentes",
     productos_actuales: "Mis Productos",
@@ -266,8 +268,8 @@ const TRANSLATIONS = {
     chat_suggest_3: "Tips to save or reduce debts",
     chat_suggest_4: "Recommend savings products for my country",
     chat_initial_greeting: "Hello! I am **Prako**, your personal financial assistant from FinDream. I can analyze your debts, income, and your savings goal. How can I assist you today?",
-    tab_productos: "Product",
-    tab_portafolio: "Portfolio",
+    tab_productos: "Cards & accounts",
+    tab_portafolio: "Assets & investments",
     tab_suscripciones: "Subscriptions",
     tab_recurrentes: "Recurring",
     productos_actuales: "My Products",
@@ -760,29 +762,6 @@ const renderCategoriaIcon = (iconName: string, color: string, className = "w-5 h
   }
 };
 
-// Definicion de todas las pestanas con su config
-const ALL_TABS = [
-  { id: "finance",       label: "tab_resumen",       icon: "Database",   tabKey: "finance" },
-  { id: "cloud",         label: "tab_sueno",         icon: "Cloud",      tabKey: "cloud" },
-  { id: "productos",     label: "tab_productos",     icon: "CreditCard", tabKey: "productos" },
-  { id: "portafolios",   label: "tab_portafolio",    icon: "Briefcase",  tabKey: "portafolios" },
-  { id: "suscripciones", label: "tab_suscripciones", icon: "Repeat",     tabKey: "suscripciones" },
-  { id: "insights",      label: "tab_insights",      icon: "Sparkles",   tabKey: "insights" },
-  { id: "ruta",          label: "MI_RUTA",           icon: "Navigation", tabKey: "ruta" },
-];
-
-// Etiquetas compactas para la barra inferior: con 8 columnas, a 375–446 px cada una mide ~47–55 px y
-// «Suscripciones», «Portafolio» o «Asesor IA» se pegaban o se cortaban (QA ronda 2). El nombre completo
-// queda en title y aria-label.
-const ETIQUETA_TAB_CORTA: Record<string, { ES: string; EN: string }> = {
-  tab_suscripciones: { ES: 'Suscrip.', EN: 'Subs.' },
-  tab_portafolio: { ES: 'Portaf.', EN: 'Portf.' },
-  tab_insights: { ES: 'Asesor', EN: 'Advisor' },
-  tab_productos: { ES: 'Producto', EN: 'Product' },
-};
-const etiquetaTabCorta = (clave: string, completa: string, idioma: 'ES' | 'EN'): string =>
-  ETIQUETA_TAB_CORTA[clave]?.[idioma] ?? completa;
-
 export default function App() {
   // Customizable categories state loaded from localStorage with premium defaults
   const [categorias, setCategorias] = useState<Omit<Categoria, 'monto'>[]>(() => CATEGORIAS_POR_DEFECTO.map(c => ({ ...c })));
@@ -1024,90 +1003,19 @@ export default function App() {
   };
 
   // Navigation tabs state
-  const [activeTab, setActiveTab] = useState<'finance' | 'cloud' | 'productos' | 'portafolios' | 'insights' | 'suscripciones' | 'recurrentes' | 'ruta'>('finance');
+  // Mi Ruta es la pantalla de inicio (UX 1, A5)
+  const [activeTab, setActiveTab] = useState<Pestana>(PESTANA_INICIO);
+  // Pregunta sugerida para Prako al llegar desde el sueño, el Balance o Mi Cuenta (UX 1, M4)
+  const [preguntaPrako, setPreguntaPrako] = useState<string | null>(null);
+  const abrirPrako = (pregunta?: string) => {
+    handleTap();
+    setActiveInsightSubTab('asesor');
+    setPreguntaPrako(pregunta ?? null);
+    setActiveTab('insights');
+    document.getElementById('main-scroll-container')?.scrollTo({ top: 0 });
+  };
+  const tn = textosNav(selectedLanguage);
   
-  // Estado del orden, persistido en localStorage
-  const [tabOrder, setTabOrder] = useState<string[]>(() => {
-    const defaultIds = ALL_TABS.map(t => t.id);
-    try {
-      const saved = localStorage.getItem("findream_tab_order_v1");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) {
-          const existing = parsed.filter(id => defaultIds.includes(id));
-          const missing = defaultIds.filter(id => !existing.includes(id));
-          const combined = [...existing, ...missing];
-          const unique = Array.from(new Set(combined));
-          if (unique.length === defaultIds.length) {
-            return unique;
-          }
-        }
-      }
-    } catch (e) {}
-    return defaultIds;
-  });
-
-  const [draggingTab, setDraggingTab] = useState<string | null>(null);
-  const [dragOverTab, setDragOverTab] = useState<string | null>(null);
-  const [isReorderMode, setIsReorderMode] = useState(false);
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  const handleTabLongPress = (tabId: string) => {
-    longPressTimer.current = setTimeout(() => {
-      setIsReorderMode(true);
-      setDraggingTab(tabId);
-      // Vibrar si el dispositivo lo soporta
-      if (navigator.vibrate) navigator.vibrate(40);
-    }, 500); // 500ms = tap largo
-  };
-
-  const handleTabPressEnd = () => {
-    if (longPressTimer.current) {
-      clearTimeout(longPressTimer.current);
-      longPressTimer.current = null;
-    }
-  };
-
-  const handleDragOver = (tabId: string) => {
-    if (!draggingTab || draggingTab === tabId) return;
-    setDragOverTab(tabId);
-    // Reordenar en tiempo real
-    setTabOrder(prev => {
-      const newOrder = [...prev];
-      const fromIdx = newOrder.indexOf(draggingTab);
-      const toIdx = newOrder.indexOf(tabId);
-      newOrder.splice(fromIdx, 1);
-      newOrder.splice(toIdx, 0, draggingTab);
-      return newOrder;
-    });
-  };
-
-  const handleDragEnd = () => {
-    setDraggingTab(null);
-    setDragOverTab(null);
-    setIsReorderMode(false);
-    // Guardar en localStorage
-    localStorage.setItem("findream_tab_order_v1", JSON.stringify(tabOrder));
-  };
-  
-  useEffect(() => {
-    const activeBtn = document.getElementById(`tab-btn-${
-      activeTab === "finance" ? "finance" :
-      activeTab === "cloud" ? "cloud" :
-      activeTab === "productos" ? "productos" :
-      activeTab === "portafolios" ? "portafolios" :
-      activeTab === "suscripciones" ? "suscripciones" :
-      "insights"
-    }`);
-    if (activeBtn) {
-      activeBtn.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-        inline: "center"
-      });
-    }
-  }, [activeTab]);
-
   // Portafolio state
   const [nuevoPortafolio, setNuevoPortafolio] = useState({ nombre: '', valor: '', plataforma: '' });
   const [activeProductSubTab, setActiveProductSubTab] = useState<'actuales' | 'recomendaciones'>('actuales');
@@ -3360,8 +3268,38 @@ export default function App() {
 
       {/* Main Screen Scroll Viewport */}
       <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-[calc(11rem+env(safe-area-inset-bottom,0px))] relative">
+        {/* Secciones de «Movimientos»: Balance, Suscripciones, Tarjetas y cuentas, Activos (UX 1, A5) */}
+        {esSeccionDeMovimientos(activeTab) && (
+          <nav aria-label={tn.navMovimientos} className="px-5 pt-4 -mb-2 overflow-x-auto no-scrollbar">
+            <div className="flex gap-2 w-max">
+              {SECCIONES_MOVIMIENTOS.map(sec => {
+                const activa = activeTab === sec.tab;
+                return (
+                  <button
+                    key={sec.tab}
+                    type="button"
+                    aria-current={activa ? 'page' : undefined}
+                    onClick={() => { handleTap(); setActiveTab(sec.tab); }}
+                    className={`min-h-[40px] px-3.5 rounded-full text-xs font-black whitespace-nowrap border transition ${activa ? 'bg-[#00796B] text-white border-[#00796B]' : 'bg-white text-slate-700 border-slate-300 hover:border-teal-400'}`}
+                  >
+                    <span aria-hidden="true">{sec.emoji}</span> {sec.etiqueta[selectedLanguage]}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+        )}
         {activeTab === 'finance' ? (
           <div className="p-5 space-y-5">
+            <button
+              type="button"
+              onClick={() => abrirPrako(tn.preguntaBalanceTexto)}
+              className="w-full min-h-[44px] flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-teal-50 border border-teal-200 text-[#00695C] text-xs font-black text-left hover:bg-teal-100 transition"
+            >
+              <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="flex-1">{tn.preguntaBalance}</span>
+              <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
             {/* --- FILTRO DE TIEMPO (Pill Slide iOS - NOW AT THE TOP CONSTRAINING EVERYTHING BELOW) --- */}
             <div id="filtro-tiempo" className="overflow-x-auto no-scrollbar pt-1">
               <div className="flex bg-gray-100 p-1 rounded-xl relative">
@@ -4381,7 +4319,7 @@ export default function App() {
                   {selectedLanguage === 'ES' ? '📸 Importar extracto' : '📸 Import statement'}
                 </button>
                 <button
-                  onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('choice'); setIsAddingOpen(true); }}
+                  onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('form'); setIsAddingOpen(true); }}
                   className="w-full border border-[#008B81] text-[#008B81] py-2.5 rounded-xl font-black text-xs cursor-pointer"
                 >
                   {selectedLanguage === 'ES' ? '+ Agregar manual' : '+ Add manually'}
@@ -4687,6 +4625,20 @@ export default function App() {
                 saveUserProfileData={saveUserProfileData}
                 valorUF={effectiveCountry === 'CL' ? valorUF : null}
               />
+              {suenosPais.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const activo = suenosPais.find(s => s.id === activeSuenoId) ?? suenosPais[0];
+                    abrirPrako(tn.preguntaSuenoTexto(activo.nombre));
+                  }}
+                  className="w-full min-h-[44px] flex items-center gap-2 px-4 py-3 rounded-2xl bg-teal-50 border border-teal-200 text-[#00695C] text-sm font-black text-left hover:bg-teal-100 transition"
+                >
+                  <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+                  <span className="flex-1">{tn.preguntaSueno}</span>
+                  <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+                </button>
+              )}
             </div>
 
             {/* Minimal info brand footer */}
@@ -5573,6 +5525,8 @@ export default function App() {
                 onNavigate={(tab) => setActiveTab(tab as any)}
                 saveCategorias={saveCategorias}
                 filtroSeleccionado={filtroSeleccionado}
+                preguntaInicial={preguntaPrako}
+                onPreguntaUsada={() => setPreguntaPrako(null)}
               />
             ) : (
               /* --- B) INSIGHTS VIEW (Moved from Sueño tab) --- */
@@ -5895,7 +5849,8 @@ export default function App() {
               if (!isAddingOpen) {
                 handleTap();
                 setInitialTransactionForModal(null);
-                setPopupInitialChoice('choice');
+                // El «+» abre directo el formulario Gasto | Ingreso (UX 1, M1); voz, documento y Sheets quedan en «Más formas»
+                setPopupInitialChoice('form');
                 setIsAddingOpen(true);
                 setShowPlusHint(false);
                 try { localStorage.setItem('findream_plus_hint_dismissed', 'true'); } catch {}
@@ -5910,122 +5865,37 @@ export default function App() {
         </div>
       )}
 
-      {isReorderMode && (
-        <div className="absolute bottom-[4rem] inset-x-0 flex justify-center z-50 pb-1 pointer-events-none">
-          <span className="bg-slate-800/90 text-white text-xs px-3 py-1 rounded-full shadow-md animate-bounce">
-            {selectedLanguage === "ES"
-              ? "Arrastra para reordenar"
-              : "Drag to reorder"}
-          </span>
-        </div>
-      )}
-
-      <div id="bottom-nav-scroll" className="absolute bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-gray-200 grid grid-cols-8 items-center justify-items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] px-1 overflow-hidden">
-        {tabOrder.slice(0, 3).map((tabId) => {
-          const tab = ALL_TABS.find(t => t.id === tabId);
-          if (!tab) return null;
-          const isActive = activeTab === tab.tabKey;
-          const isDragging = draggingTab === tabId;
-          const isDragOver = dragOverTab === tabId;
+      {/* Barra inferior: 4 pestañas y el «+» al centro (UX 1, A5) */}
+      <nav id="bottom-nav-scroll" aria-label={tn.navPrincipal} className="absolute bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-gray-200 grid grid-cols-5 items-center justify-items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] px-1 overflow-hidden">
+        {[...PESTANAS_PRINCIPALES.slice(0, 2), null, ...PESTANAS_PRINCIPALES.slice(2)].map((tab, i) => {
+          if (!tab) return <div key="centro" className="w-full h-8 pointer-events-none" aria-hidden="true" />;
+          const isActive = pestanaActivaPrincipal(activeTab) === tab.id;
+          const etiqueta = tab.etiqueta[selectedLanguage];
           return (
             <button
-              key={`btn-${tabId}`}
-              id={`tab-btn-${tabId}`}
-              aria-label={t(tab.label as any)}
-              onMouseDown={() => handleTabLongPress(tabId)}
-              onTouchStart={() => handleTabLongPress(tabId)}
-              onMouseUp={handleTabPressEnd}
-              onTouchEnd={() => {
-                handleTabPressEnd();
-                if (!isReorderMode) {
-                  handleTap();
-                  setActiveTab(tab.tabKey as any);
-                  document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
-                }
-                handleDragEnd();
-              }}
-              onMouseEnter={() => isReorderMode && handleDragOver(tabId)}
+              key={`btn-${tab.id}`}
+              id={`tab-btn-${tab.id}`}
+              type="button"
+              aria-label={etiqueta}
+              aria-current={isActive ? 'page' : undefined}
               onClick={() => {
-                if (!isReorderMode) {
-                  handleTap();
-                  setActiveTab(tab.tabKey as any);
-                  document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
-                }
+                handleTap();
+                setActiveTab(tab.id);
+                document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              className={`flex flex-col items-center justify-center w-full py-1 transition-all cursor-pointer relative select-none ${isActive ? "text-[#00897B]" : "text-slate-400"} ${isDragging ? "opacity-50 scale-95" : ""} ${isDragOver ? "scale-105" : ""} ${isReorderMode ? "cursor-grab" : ""}`}
+              className={`flex flex-col items-center justify-center w-full min-h-[48px] py-1 transition-all cursor-pointer select-none ${isActive ? "text-[#00796B]" : "text-slate-500"}`}
             >
-              {tab.icon === "Database" && <Database className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "Cloud" && <Cloud className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "CreditCard" && <CreditCard className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "Briefcase" && <Briefcase className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "Repeat" && <Repeat className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
-              {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[9px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0 text-center w-full whitespace-nowrap overflow-hidden hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
-                {etiquetaTabCorta(tab.label, t(tab.label as any), selectedLanguage as 'ES' | 'EN')}
+              {tab.icono === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" aria-hidden="true" />}
+              {tab.icono === "Wallet" && <Wallet className="w-5.5 h-5.5 stroke-[2.5px]" aria-hidden="true" />}
+              {tab.icono === "Cloud" && <Cloud className="w-5.5 h-5.5 stroke-[2.5px]" aria-hidden="true" />}
+              {tab.icono === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px]" aria-hidden="true" />}
+              <span className={`text-[10px] mt-1 leading-tight text-center w-full whitespace-nowrap ${isActive ? 'font-black' : 'font-bold'}`} lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+                {etiqueta}
               </span>
-              {isReorderMode && (
-                <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-teal-500 animate-ping" />
-              )}
             </button>
           );
         })}
-
-        {/* Central Spacer Column (4th grid-column out of 8) */}
-        <div className="w-full h-8 flex items-center justify-center pointer-events-none" />
-
-        {tabOrder.slice(3).map((tabId) => {
-          const tab = ALL_TABS.find(t => t.id === tabId);
-          if (!tab) return null;
-          const isActive = activeTab === tab.tabKey;
-          const isDragging = draggingTab === tabId;
-          const isDragOver = dragOverTab === tabId;
-          return (
-            <button
-              key={`btn-${tabId}`}
-              id={`tab-btn-${tabId}`}
-              aria-label={t(tab.label as any)}
-              onMouseDown={() => handleTabLongPress(tabId)}
-              onTouchStart={() => handleTabLongPress(tabId)}
-              onMouseUp={handleTabPressEnd}
-              onTouchEnd={() => {
-                handleTabPressEnd();
-                if (!isReorderMode) {
-                  handleTap();
-                  setActiveTab(tab.tabKey as any);
-                  document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
-                }
-                handleDragEnd();
-              }}
-              onMouseEnter={() => isReorderMode && handleDragOver(tabId)}
-              onClick={() => {
-                if (!isReorderMode) {
-                  handleTap();
-                  setActiveTab(tab.tabKey as any);
-                  document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
-                }
-              }}
-              className={`flex flex-col items-center justify-center w-full py-1 transition-all cursor-pointer relative select-none ${isActive ? "text-[#00897B]" : "text-slate-400"} ${isDragging ? "opacity-50 scale-95" : ""} ${isDragOver ? "scale-105" : ""} ${isReorderMode ? "cursor-grab" : ""}`}
-            >
-              {tab.icon === "Database" && <Database className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "Cloud" && <Cloud className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "CreditCard" && <CreditCard className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "Briefcase" && <Briefcase className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "Repeat" && <Repeat className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
-              {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
-              {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[9px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0 text-center w-full whitespace-nowrap overflow-hidden hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
-                {etiquetaTabCorta(tab.label, t(tab.label as any), selectedLanguage as 'ES' | 'EN')}
-              </span>
-              {isReorderMode && (
-                <div className="absolute top-1 right-1 w-2 h-2 rounded-full bg-teal-500 animate-ping" />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      </nav>
 
       {/* --- ADDING DIALOG/BOTTOM SHEET (Aesthetic Apple iOS-style drawer modal bottom sheet) --- */}
       <AnimatePresence>
@@ -6445,6 +6315,14 @@ export default function App() {
                   </div>
 
                   <button
+                    id="btn-choice-volver"
+                    type="button"
+                    onClick={() => { handleTap(); setPopupInitialChoice('form'); }}
+                    className="w-full min-h-[44px] py-2.5 text-xs font-black text-white bg-[#00796B] hover:bg-[#00695C] rounded-xl cursor-pointer"
+                  >
+                    {tn.volverFormulario}
+                  </button>
+                  <button
                     id="btn-choice-cancel"
                     type="button"
                     onClick={() => setIsAddingOpen(false)}
@@ -6454,6 +6332,22 @@ export default function App() {
                   </button>
                 </div>
               ) : (
+                <>
+                {!initialTransactionForModal?.id && (
+                  <button
+                    id="btn-mas-formas"
+                    type="button"
+                    onClick={() => { handleTap(); setPopupInitialChoice('choice'); }}
+                    className="w-full min-h-[44px] mb-3 flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-left"
+                  >
+                    <Mic className="w-4 h-4 text-indigo-600 shrink-0" aria-hidden="true" />
+                    <span className="flex-1">
+                      <span className="block text-xs font-black text-slate-800">{tn.masFormas}</span>
+                      <span className="block text-[11px] font-semibold text-slate-600">{tn.masFormasDetalle}</span>
+                    </span>
+                    <ChevronRight className="w-4 h-4 text-slate-500 shrink-0" aria-hidden="true" />
+                  </button>
+                )}
                               <TransactionForm
                 selectedCountry={effectiveCountry}
                 transaccionesExistentes={transacciones}
@@ -6517,6 +6411,7 @@ export default function App() {
                 isMuted={isMuted}
                 formatLocalYYYYMMDD={formatLocalYYYYMMDD}
               />
+                </>
             )}
           </motion.div>
           </>
@@ -7298,6 +7193,7 @@ export default function App() {
         triggerDynamicIsland={triggerDynamicIsland}
         getProductUtilizado={getProductUtilizado}
         setActiveTab={setActiveTab}
+        onAbrirPrako={abrirPrako}
         setShowSplash={setShowSplash}
         selectedCountry={effectiveCountry}
         detenerSincronizacion={detenerSincronizacion}
