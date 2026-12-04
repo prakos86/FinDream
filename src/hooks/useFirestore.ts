@@ -427,19 +427,25 @@ export const useFirestore = (
     setDatosCargados(false);
 
     let unsubscribe: (() => void) | null = null;
+    let cancelado = false;
     const initAuthSync = async () => {
       try {
         const { auth } = await import('../firebase');
+        // Esperar a que Firebase restaure la sesión guardada antes de decidir: al recargar,
+        // `auth.currentUser` es null unos instantes y la app entraba en "Modo Local" con totales en $0 (QA M1).
+        try { await auth.authStateReady(); } catch (e) { /* sigue con lo que haya */ }
+        if (cancelado) return;
+        // onAuthStateChanged se dispara de inmediato con el usuario actual, así que no hace falta otra llamada.
         unsubscribe = auth.onAuthStateChanged((user) => {
           if (!showSplash) syncWithFirestore(user);
         });
-        if (!showSplash) syncWithFirestore(auth.currentUser || null);
       } catch (e) {
         console.error("Auth initialization failed:", e);
       }
     };
     initAuthSync();
     return () => {
+      cancelado = true;
       if (unsubscribe) unsubscribe();
       if (syncUnsubscribeRef.current) syncUnsubscribeRef.current();
     };

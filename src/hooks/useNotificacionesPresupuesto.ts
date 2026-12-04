@@ -70,6 +70,13 @@ export const useNotificacionesPresupuesto = (
     return () => { cancelado = true; };
   }, [activa, uid, idioma, ocultarMontos]);
 
+  // Las confirmaciones ("Prueba enviada", "Desactivadas") se borran solas; los errores se quedan.
+  useEffect(() => {
+    if (mensaje !== 'notifPruebaEnviada' && mensaje !== 'notifDesactivadas') return;
+    const t = setTimeout(() => setMensaje(m => (m === mensaje ? null : m)), 8000);
+    return () => clearTimeout(t);
+  }, [mensaje]);
+
   // Al cambiar de usuario se lee su preferencia.
   useEffect(() => { setPreferencia(leerPreferencia(almacenLocal(), uid)); setMensaje(null); }, [uid]);
 
@@ -107,12 +114,14 @@ export const useNotificacionesPresupuesto = (
     void darDeBajaPush(depsPushNavegador());
     guardarPreferencia(almacenLocal(), uid, false);
     setPreferencia(false);
-    setMensaje(null);
+    setMensaje('notifDesactivadas');
   }, [uid]);
 
   const probar = useCallback(async (idioma: Idioma) => {
+    // Feedback visible en la app: la notificación del sistema puede no verse (No molestar, foco, etc.). QA M5.
+    setMensaje('notifEnviando');
     const ok = await mostrarNotificacion(entornoDelNavegador(), notificacionDePrueba(idioma));
-    setMensaje(ok ? null : 'notifError');
+    setMensaje(ok ? 'notifPruebaEnviada' : 'notifError');
   }, []);
 
   const notificar = useCallback<NotificacionesPresupuesto['notificar']>(async (alertas, idioma, opcionesDe) => {

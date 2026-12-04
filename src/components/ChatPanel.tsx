@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import { MarkdownSeguro } from './MarkdownSeguro';
 import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paperclip, Copy, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurrente } from '../types';
@@ -119,15 +120,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
     }
   }, [selectedLanguage, userProfile.nombre, t]);
 
-  const renderMarkdownMsg = (rawText: string) => {
-    const parts = rawText.split(/(\*\*.*?\*\*)/g);
-    return parts.map((part, i) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={i} className="font-black text-slate-900">{part.slice(2, -2)}</strong>;
-      }
-      return <span key={i}>{part}</span>;
-    });
-  };
+  // Markdown de Prako (títulos, listas, tablas, negritas) sin innerHTML; ver MarkdownSeguro.
+  const renderMarkdownMsg = (rawText: string) => <MarkdownSeguro texto={rawText} />;
 
   const processChatFile = async (file: File) => {
     const isVideo = (file.type && file.type.startsWith('video/')) || 
@@ -1121,7 +1115,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
                       <span className="truncate flex-1 font-semibold">{msg.attachedFileName}</span>
                     </div>
                   )}
-                  <div className="whitespace-pre-wrap select-text">
+                  <div className={`${isUser ? 'whitespace-pre-wrap' : ''} select-text`}>
                     {isUser ? msg.text : renderMarkdownMsg(msg.text)}
                   </div>
                 </div>

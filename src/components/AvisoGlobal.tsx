@@ -105,7 +105,7 @@ interface CapaAvisosProps {
 
 /**
  * Capa superior compartida: el aviso global va primero y, debajo, los toasts de presupuesto
- * (sin duplicarlos ni superponerlos).
+ * (sin duplicarlos ni superponerlos). Deja libres las esquinas de la cabecera (logo y "Mi Cuenta").
  */
 export const CapaAvisos: React.FC<CapaAvisosProps> = ({
   aviso,
@@ -117,7 +117,7 @@ export const CapaAvisos: React.FC<CapaAvisosProps> = ({
   return (
     <div
       data-testid="capa-avisos"
-      className="absolute top-3 inset-x-0 z-[10000] flex flex-col items-center gap-2 px-4 pointer-events-none"
+      className="absolute top-3 inset-x-0 z-[10000] flex flex-col items-center gap-2 px-12 pointer-events-none"
       style={{ paddingTop: 'max(0.25rem, env(safe-area-inset-top, 0px))' }}
     >
       <div className="w-full max-w-sm space-y-2 flex flex-col items-center">
