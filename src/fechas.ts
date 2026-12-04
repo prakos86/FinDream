@@ -4,7 +4,7 @@ import { fechaLocalISO } from './recurrentes';
 export const hoyLocal = (): string => fechaLocalISO(new Date());
 
 /** Local de fechas según el idioma de la app. */
-export const localeFechas = (idioma: string): string => (idioma === 'ES' ? 'es-CO' : 'en-US');
+export const localeFechas = (idioma: string): string => (idioma === 'ES' ? 'es-ES' : 'en-US');
 
 /** Lee YYYY-MM-DD (o ISO con hora) como fecha local a mediodía, sin corrimiento por zona horaria. */
 export const leerFechaLocal = (f: string | Date): Date => {

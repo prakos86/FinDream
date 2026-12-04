@@ -1508,8 +1508,8 @@ export default function App() {
 
   const handleDeleteSueno = (id: string) => {
     requestConfirmation(
-      "Eliminar Sueño",
-      "¿Estás seguro de que deseas eliminar este sueño? La planificación asociada se perderá.",
+      selectedLanguage === 'ES' ? "Eliminar Sueño" : "Delete Dream",
+      selectedLanguage === 'ES' ? "¿Estás seguro de que deseas eliminar este sueño? La planificación asociada se perderá." : "Are you sure you want to delete this dream? Its planning will be lost.",
       () => {
         const filtered = suenos.filter(s => s.id !== id);
         saveSuenosList(filtered);
@@ -2760,8 +2760,8 @@ export default function App() {
     }
 
     requestConfirmation(
-      "Eliminar movimiento",
-      "¿Estás seguro de que quieres eliminar este movimiento?",
+      selectedLanguage === 'ES' ? "Eliminar movimiento" : "Delete transaction",
+      selectedLanguage === 'ES' ? "¿Estás seguro de que quieres eliminar este movimiento?" : "Are you sure you want to delete this transaction?",
       () => {
         const filtered = transacciones.filter(t => t.id !== id);
         saveTransacciones(filtered);
@@ -2971,8 +2971,8 @@ export default function App() {
     }
     // --- FIN NUEVO ---
     requestConfirmation(
-      "Eliminar Categoría",
-      `¿Estás seguro de que quieres eliminar la categoría "${nombre}"?`,
+      selectedLanguage === 'ES' ? "Eliminar Categoría" : "Delete Category",
+      selectedLanguage === 'ES' ? `¿Estás seguro de que quieres eliminar la categoría "${nombre}"?` : `Are you sure you want to delete the category "${nombre}"?`,
       () => {
         const filtered = categorias.filter(c => c.nombre !== nombre);
         saveCategorias(filtered);
@@ -5888,7 +5888,7 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[9px] sm:text-[10px] font-black mt-1 tracking-tight leading-tight max-w-full px-0.5 text-center w-full break-words hyphens-auto" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+              <span title={t(tab.label as any)} className="text-[8.5px] min-[390px]:text-[9px] sm:text-[10px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0.5 text-center w-full whitespace-nowrap hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
                 {t(tab.label as any)}
               </span>
               {isReorderMode && (
@@ -5941,7 +5941,7 @@ export default function App() {
               {tab.icon === "Sparkles" && <Sparkles className="w-5.5 h-5.5 stroke-[2.5px] animate-pulse" />}
               {tab.icon === "Navigation" && <Navigation className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {/* Sin mayúsculas ni truncado: "PORTAFOLIO"/"SUSCRIPCIONES" se cortaban (QA B9) */}
-              <span title={t(tab.label as any)} className="text-[9px] sm:text-[10px] font-black mt-1 tracking-tight leading-tight max-w-full px-0.5 text-center w-full break-words hyphens-auto" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
+              <span title={t(tab.label as any)} className="text-[8.5px] min-[390px]:text-[9px] sm:text-[10px] font-black mt-1 tracking-tighter leading-tight max-w-full px-0.5 text-center w-full whitespace-nowrap hyphens-none" lang={selectedLanguage === 'ES' ? 'es' : 'en'}>
                 {t(tab.label as any)}
               </span>
               {isReorderMode && (
@@ -6887,7 +6887,7 @@ export default function App() {
                     onClick={() => { handleTap(); confirmDialog.onConfirm(confirmDialog.select?.value); }}
                     className="py-3 px-4 text-sm font-bold text-rose-600 hover:bg-rose-50 active:bg-rose-100 transition-colors cursor-pointer"
                   >
-                    Confirmar
+                    {selectedLanguage === 'ES' ? 'Confirmar' : 'Confirm'}
                   </button>
                 </div>
               </motion.div>
@@ -7356,7 +7356,7 @@ export default function App() {
                 }}
                 className="flex-1 py-3 bg-[#00897B] text-white text-xs font-black rounded-2xl hover:bg-[#00796B] transition-colors"
               >
-                Aceptar
+                {selectedLanguage === 'ES' ? 'Aceptar' : 'OK'}
               </button>
             </div>
           </div>

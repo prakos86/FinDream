@@ -390,7 +390,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       <span className={`text-[9px] font-bold mt-1 inline-block uppercase p-1 rounded ${
                         isToday && g.activo ? 'bg-emerald-100 text-emerald-800' : 'text-slate-400'
                       }`}>
-                        {tipoRecurrente(g) === 'Ingreso' ? (isES ? 'Cobro:' : 'Due:') : (isES ? 'Próximo:' : 'Next:')} {nextPayment.toLocaleDateString(isES ? 'es-CO' : 'en-US', { day: '2-digit', month: 'short' })}
+                        {tipoRecurrente(g) === 'Ingreso' ? (isES ? 'Cobro:' : 'Due:') : (isES ? 'Próximo:' : 'Next:')} {nextPayment.toLocaleDateString(isES ? 'es-ES' : 'en-US', { day: '2-digit', month: 'short' })}
                       </span>
                     </div>
                   </div>

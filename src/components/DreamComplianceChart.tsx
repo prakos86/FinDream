@@ -1010,7 +1010,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                             {[...s.historialAvances].reverse().map((h) => (
                               <div key={h.id} className={`flex justify-between items-center p-1.5 rounded-lg text-[10px] ${isSelected ? 'bg-indigo-800/40 text-indigo-100' : 'bg-slate-50 border border-slate-100 text-slate-700'}`}>
                                 <span className={isSelected ? 'text-indigo-300' : 'text-slate-400'}>
-                                  {new Date(h.fecha).toLocaleDateString(selectedLanguage === 'ES' ? 'es-CO' : 'en-US', { day: '2-digit', month: 'short' })}
+                                  {new Date(h.fecha).toLocaleDateString(selectedLanguage === 'ES' ? 'es-ES' : 'en-US', { day: '2-digit', month: 'short' })}
                                 </span>
                                 <span className="font-extrabold">+${formatMoney(h.monto)}</span>
                               </div>
@@ -1222,7 +1222,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                 type="submit"
                 className="w-full py-3 rounded-xl bg-[#008B81] hover:bg-[#007e75] text-white text-xs font-black uppercase tracking-wider transition-all active:scale-98 shadow-md shadow-[#008B81]/20 cursor-pointer flex items-center justify-center gap-1.5"
               >
-                <Plus className="w-4 h-4 stroke-[3px]" /> Confirmar Alta
+                <Plus className="w-4 h-4 stroke-[3px]" /> {esp ? 'Confirmar Alta' : 'Create Dream'}
               </button>
             </motion.form>
           )}
