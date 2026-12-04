@@ -5,7 +5,10 @@ import { createElement as h } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { conCantidad, textoLimpiarMovimientos } from '../../src/textos';
 import { posicionTrasDigitos, formatearMilesEntrada } from '../../src/montoEntero';
-import { conCancelacionRapida, esCancelacionPopup, PopupCanceladoError } from '../../src/popupCancelacion';
+import { conCancelacionRapida, esCancelacionPopup, PopupCanceladoError, mensajeErrorGoogle } from '../../src/popupCancelacion';
+import { opcionFormaPago } from '../../src/textos';
+import { hoyLocal } from '../../src/fechas';
+import { fechaLocalISO } from '../../src/recurrentes';
 import { MarkdownSeguro } from '../../src/components/MarkdownSeguro';
 import { guardarPreferencia, leerPreferencia } from '../../src/notificacionesPresupuesto';
 
@@ -74,7 +77,7 @@ describe('cancelar la ventana de Google (QA A1 / Sheets)', () => {
   });
   it('Sheets muestra «Cancelado» en vez del error genérico', () => {
     const hook = src('hooks', 'useGoogleSheets.ts');
-    expect(hook).toContain('esCancelacionPopup(e)');
+    expect(hook).toContain('mensajeErrorGoogle(e');
     expect(hook).toContain('conCancelacionRapida(getGoogleAccessToken(');
   });
 });
@@ -137,5 +140,51 @@ describe('detalles de la ronda 1 (código fuente)', () => {
   });
   it('Prako se puede borrar', () => {
     expect(src('components', 'ChatPanel.tsx')).toContain('id="btn-borrar-chat"');
+  });
+});
+
+describe('ronda 2 de QA sobre #23', () => {
+  const app = src('App.tsx');
+  it('mensajes específicos de Google en lugar del error genérico', () => {
+    expect(mensajeErrorGoogle({ code: 'auth/unauthorized-domain' }, 'ES', 300)?.titulo).toBe('Dominio no autorizado');
+    expect(mensajeErrorGoogle({ code: 'auth/popup-blocked' }, 'EN', 300)?.titulo).toBe('Pop-up blocked');
+    expect(mensajeErrorGoogle({ code: 'auth/popup-closed-by-user' }, 'ES', 600)?.titulo).toBe('La ventana de Google se cerró');
+    expect(mensajeErrorGoogle({ code: 'auth/popup-closed-by-user' }, 'ES', 4000)?.titulo).toBe('Cancelado');
+    expect(mensajeErrorGoogle(new Error('otra cosa'), 'ES', 100)).toBeNull();
+  });
+  it('el toast de gasto registrado usa check y minúscula', () => {
+    const f = src('components', 'TransactionForm.tsx');
+    expect(f).toContain('"¡Gasto registrado!"');
+    expect(f).not.toContain('Gasto Registrado');
+    expect(f).toContain('true // éxito');
+  });
+  it('el efectivo lleva 💵 en la lista de formas de pago', () => {
+    expect(opcionFormaPago('Efectivo')).toBe('💵 Efectivo');
+    expect(opcionFormaPago('Tarjeta de Débito')).toBe('Tarjeta de Débito');
+  });
+  it('la fecha por defecto del movimiento es la local', () => {
+    expect(hoyLocal()).toBe(fechaLocalISO(new Date()));
+    expect(src('components', 'TransactionForm.tsx')).not.toContain('toISOString().substring(0, 10)');
+    expect(app).not.toContain('toISOString().substring(0, 10)');
+  });
+  it('un sueño nuevo ya no dice «No útil»', () => {
+    expect(src('components', 'DreamSavingsInsights.tsx')).not.toContain('No útil');
+  });
+  it('Plan: y Avance: se leen sobre la tarjeta oscura', () => {
+    const d = src('components', 'DreamComplianceChart.tsx');
+    expect(d).toContain('isSelected ? "text-indigo-100" : "text-slate-700"}>Plan:');
+    expect(d).not.toContain('text-slate-450');
+  });
+  it('barra inferior con etiquetas compactas y nombre completo accesible', () => {
+    expect(app).toContain("tab_suscripciones: { ES: 'Suscrip.'");
+    expect(app).toContain('aria-label={t(tab.label as any)}');
+  });
+  it('VALOR del activo con separador de miles y placeholders con puntos', () => {
+    expect(app).toContain('<InputMiles valor={Number(nuevoPortafolio.valor) || 0}');
+    expect(app).not.toContain('placeholder="Ej: 10000000"');
+  });
+  it('plurales de Mi Ruta', () => {
+    expect(app).toContain("conCantidad(suenos.length, 'meta creada', 'metas creadas')");
+    expect(app).toContain("'meta cumplida', 'metas cumplidas'");
   });
 });

@@ -1,4 +1,4 @@
-import { conCancelacionRapida, esCancelacionPopup } from '../popupCancelacion';
+import { conCancelacionRapida, mensajeErrorGoogle } from '../popupCancelacion';
 import { conCantidad } from '../textos';
 import { useState } from 'react';
 import { Transaccion, Categoria } from '../types';
@@ -36,6 +36,7 @@ export function useGoogleSheets({
   };
 
   const importFromSheets = async () => {
+    const inicioMs = Date.now();
     try {
       setIsImportingSheets(true);
       triggerDynamicIsland("Conectando", selectedLanguage === 'ES' ? "Abriendo Google Sheets..." : "Opening Google Sheets...", true);
@@ -60,7 +61,7 @@ export function useGoogleSheets({
       });
       
       if (!response.ok) {
-         throw new Error('Error reading from Google Sheets');
+         throw Object.assign(new Error('Error reading from Google Sheets'), { httpStatus: response.status });
       }
       const result = await response.json();
       const rows = result.values || [];
@@ -125,9 +126,20 @@ export function useGoogleSheets({
         }
       );
     } catch(e) {
-      if (esCancelacionPopup(e)) {
-        // Cerrar la ventana de Google no es un error (QA): aviso de cancelado y sin esperar 15 s.
-        triggerDynamicIsland(selectedLanguage === 'ES' ? "Cancelado" : "Canceled", selectedLanguage === 'ES' ? "Cerraste la ventana de Google; no se importó nada." : "You closed the Google window; nothing was imported.", false);
+      const especifico = mensajeErrorGoogle(e, selectedLanguage === 'ES' ? 'ES' : 'EN', Date.now() - inicioMs);
+      if (especifico) {
+        triggerDynamicIsland(especifico.titulo, especifico.texto, false);
+        return;
+      }
+      const httpStatus = (e as { httpStatus?: number } | null)?.httpStatus;
+      if (httpStatus === 403 || httpStatus === 404) {
+        triggerDynamicIsland(
+          "Google Sheets",
+          httpStatus === 403
+            ? (selectedLanguage === 'ES' ? 'No tienes permiso para leer esa hoja. Compártela con tu cuenta de Google.' : 'You do not have permission to read that sheet. Share it with your Google account.')
+            : (selectedLanguage === 'ES' ? 'No encontré esa hoja. Revisa el enlace o el ID.' : 'That sheet was not found. Check the link or ID.'),
+          false
+        );
         return;
       }
       console.error(e);
