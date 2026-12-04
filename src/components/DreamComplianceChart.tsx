@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { hoyLocal } from '../fechas';
 import { formatearMilesEntrada, leerMontoEntero } from '../montoEntero';
-import { formatearDinero } from '../formatoMoneda';
+import { formatearDinero, formatearNumero } from '../formatoMoneda';
 import { motion, AnimatePresence } from 'motion/react';
 import { Sparkles, Trophy, Calendar, TrendingUp, Plus, Trash2, Check, ArrowRight, X, MoreHorizontal, Expand, History, PlusCircle } from 'lucide-react';
 import { Sueno, Transaccion, HistoricoAvance, UserProfile } from '../types';
@@ -429,7 +429,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   type="text"
                   inputMode="numeric"
                   required
-                  placeholder="Ej: 5.000.000"
+                  placeholder={esp ? "Total a juntar" : "Total to save"}
                   aria-label={esp ? 'Meta total' : 'Total goal'}
                   value={formatearMilesEntrada(newDreamMeta)}
                   readOnly={metaUFNueva !== undefined}
@@ -460,7 +460,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   type="text"
                   inputMode="numeric"
                   required
-                  placeholder="Ej: 300.000"
+                  placeholder={esp ? "Ahorro mensual" : "Monthly savings"}
                   aria-label={esp ? 'Ahorro mensual' : 'Monthly savings'}
                   value={formatearMilesEntrada(newDreamRate)}
                   onChange={(e) => setNewDreamRate(leerMontoEntero(e.target.value))}
@@ -525,7 +525,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     <input
                       type="number"
                       min="1"
-                      placeholder="Ej: 3000"
+                      placeholder={(esp ? "Ej: " : "E.g. ") + formatearNumero(3000000)}
                       value={manualIncomeInput}
                       onChange={(e) => setManualIncomeInput(e.target.value)}
                       className="w-full bg-white rounded-xl border border-slate-400 px-3 py-2 text-xs font-bold text-slate-950 focus:outline-[#008B81] focus:ring-1 focus:ring-[#008B81]"
@@ -537,7 +537,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     <input
                       type="number"
                       min="0"
-                      placeholder="Ej: 1800"
+                      placeholder={(esp ? "Ej: " : "E.g. ") + formatearNumero(1800000)}
                       value={manualExpenseInput}
                       onChange={(e) => setManualExpenseInput(e.target.value)}
                       className="w-full bg-white rounded-xl border border-slate-400 px-3 py-2 text-xs font-bold text-slate-950 focus:outline-[#008B81] focus:ring-1 focus:ring-[#008B81]"
@@ -899,7 +899,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   </div>
                   <div className="flex items-center gap-1.5 text-xs font-black">
                     <span className={isSelected ? "text-teal-300" : "text-indigo-650"}>
-                      Meta: {esChile && s.metaUF ? `${formatearUF(s.metaUF)} ≈ ` : ''}${formatMoney(s.meta)}
+                      {esp ? 'Meta' : 'Goal'}: {esChile && s.metaUF ? `${formatearUF(s.metaUF)} ≈ ` : ''}${formatMoney(s.meta)}
                     </span>
                     {isSelected && <Check className="w-3.5 h-3.5 text-teal-400 stroke-[3.5px] mr-1" />}
                     
@@ -1760,7 +1760,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   <input
                     type="number"
                     min="1"
-                    placeholder="Ej: 3000"
+                    placeholder={(esp ? "Ej: " : "E.g. ") + formatearNumero(3000000)}
                     value={manualIncomeInput}
                     onChange={(e) => setManualIncomeInput(e.target.value)}
                     className="w-full bg-white rounded-xl border border-slate-400 px-3 py-2 text-xs font-bold text-slate-950 focus:outline-[#008B81] focus:ring-1 focus:ring-[#008B81] sm:text-sm"
@@ -1772,7 +1772,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   <input
                     type="number"
                     min="0"
-                    placeholder="Ej: 1800"
+                    placeholder={(esp ? "Ej: " : "E.g. ") + formatearNumero(1800000)}
                     value={manualExpenseInput}
                     onChange={(e) => setManualExpenseInput(e.target.value)}
                     className="w-full bg-white rounded-xl border border-slate-400 px-3 py-2 text-xs font-bold text-slate-950 focus:outline-[#008B81] focus:ring-1 focus:ring-[#008B81] sm:text-sm"

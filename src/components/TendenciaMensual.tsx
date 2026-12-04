@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { formatearDinero } from '../formatoMoneda';
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { Download, TrendingUp } from 'lucide-react';
 import { Transaccion } from '../types';
@@ -49,7 +50,7 @@ export const TendenciaMensual: React.FC<TendenciaMensualProps> = ({ transaccione
   const hayDatos = datos.some(d => d.Ingresos > 0 || d.Gastos > 0);
 
   const formato = (n: number) =>
-    hideBalances ? '******' : n.toLocaleString(moneda === 'CLP' ? 'es-CL' : 'es-CO', { style: 'currency', currency: moneda, maximumFractionDigits: 0 });
+    hideBalances ? '******' : formatearDinero(n);
 
   const exportar = async () => {
     setExportando(true);

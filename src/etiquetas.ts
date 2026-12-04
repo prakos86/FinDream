@@ -43,10 +43,23 @@ const CATEGORIAS_EN: Record<string, string> = {
   'Mascotas': 'Pets',
   'Moda y Estilo': 'Fashion & Style',
   'Otros': 'Others',
+  'Entretenimiento': 'Entertainment',
+  'Suscripciones': 'Subscriptions',
+  'Ingresos': 'Income',
 };
 
 /** Traduce las categorías predeterminadas; las personalizadas se muestran tal cual. */
 export function traducirCategoria(cat: string, idioma: string): string {
   if (!cat || idioma === 'ES') return cat;
   return CATEGORIAS_EN[cat] || cat;
+}
+
+const FRECUENCIAS_EN: Record<string, string> = {
+  'Semanal': 'Weekly', 'Quincenal': 'Biweekly', 'Mensual': 'Monthly', 'Bimestral': 'Bimonthly', 'Anual': 'Yearly',
+};
+
+/** Frecuencia de un gasto fijo o suscripción en el idioma activo (se guarda en español). */
+export function traducirFrecuencia(f: string, idioma: string): string {
+  if (!f || idioma === 'ES') return f;
+  return FRECUENCIAS_EN[f] || f;
 }

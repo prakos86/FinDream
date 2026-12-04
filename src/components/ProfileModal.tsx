@@ -1,4 +1,5 @@
 import React from 'react';
+import { formatearNumero } from '../formatoMoneda';
 import { motion, AnimatePresence } from 'motion/react';
 import { 
   X, 
@@ -197,7 +198,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     value={userProfile.nombre}
                     onChange={(e) => saveUserProfileData({ ...userProfile, nombre: e.target.value })}
                     className="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    placeholder="Ej: Prakos"
+                    placeholder={selectedLanguage === 'ES' ? "Ej: Prakos" : "E.g. Prakos"}
                   />
                 </div>
 
@@ -230,7 +231,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     value={userProfile.celular || ''}
                     onChange={(e) => saveUserProfileData({ ...userProfile, celular: e.target.value })}
                     className="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    placeholder="Ej: +57 321 456 7890"
+                    placeholder={(selectedLanguage === 'ES' ? "Ej: " : "E.g. ") + (selectedCountry === 'CL' ? "+56 9 1234 5678" : "+57 321 456 7890")}
                   />
                 </div>
               </div>
@@ -567,7 +568,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       <input
                         type="number"
                         id="new-product-total"
-                        placeholder="Ej: 5000000"
+                        placeholder={(selectedLanguage === 'ES' ? "Ej: " : "E.g. ") + formatearNumero(5000000)}
                         className="w-full bg-white border border-slate-200 rounded-lg py-1.5 px-2 text-[11px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-teal-500"
                       />
                     </div>
@@ -578,7 +579,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       <input
                         type="number"
                         id="new-product-used"
-                        placeholder="Ej: 500000"
+                        placeholder={(selectedLanguage === 'ES' ? "Ej: " : "E.g. ") + formatearNumero(500000)}
                         className="w-full bg-white border border-slate-200 rounded-lg py-1.5 px-2 text-[11px] font-bold text-slate-800 focus:outline-none focus:ring-1 focus:ring-teal-500"
                       />
                     </div>

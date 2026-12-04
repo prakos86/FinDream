@@ -6591,7 +6591,7 @@ export default function App() {
                 className="space-y-4 pt-1 pb-4"
               >
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Monto total ($)</label>
+                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Monto total ($)' : 'Total amount ($)'}</label>
                   <div className="relative flex items-center col">
                     <div className="absolute left-4 top-0 bottom-0 flex items-center justify-center pointer-events-none">
                       <span className="font-black text-lg text-slate-400">$</span>
@@ -6634,7 +6634,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Fecha del Movimiento</label>
+                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
                   <input
                     type="date"
                     value={quickAddFecha}

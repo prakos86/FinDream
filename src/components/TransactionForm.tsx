@@ -271,7 +271,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               }}
               className={`py-2 text-[11px] font-bold rounded-lg cursor-pointer transition-all ${popupTipo === 'Gasto' ? 'bg-[#312E81] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
             >
-              Gasto (Pasivo)
+              {selectedLanguage === 'ES' ? 'Gasto (Pasivo)' : 'Expense (Liability)'}
             </button>
             <button
               id="btn-popup-ingreso"
@@ -283,7 +283,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               }}
               className={`py-2 text-[11px] font-bold rounded-lg cursor-pointer transition-all ${popupTipo === 'Ingreso' ? 'bg-[#10B981] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
             >
-              Ingreso (Activo)
+              {selectedLanguage === 'ES' ? 'Ingreso (Activo)' : 'Income (Asset)'}
             </button>
           </div>
         </div>
@@ -308,7 +308,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </div>
 
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Monto total ($)</label>
+          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Monto total ($)' : 'Total amount ($)'}</label>
           <div className="relative flex items-center">
             <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10">
               <DollarSign className="w-5 h-5 text-indigo-600/70 stroke-[2.5]" />
@@ -344,10 +344,10 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             >
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 bg-indigo-600 rounded-full animate-ping" />
-                Escuchando voz...
+                {selectedLanguage === 'ES' ? 'Escuchando voz...' : 'Listening...'}
               </span>
               <span className="text-[9px] text-indigo-500 font-normal">
-                Di un monto y detalle. Ejemplo: "Cincuenta en almuerzo hoy" o simplemente "Cien".
+                {selectedLanguage === 'ES' ? 'Di un monto y detalle. Ejemplo: "Cincuenta en almuerzo hoy" o simplemente "Cien".' : 'Say an amount and a detail. Example: "Fifty for lunch today" or just "One hundred".'}
               </span>
               <div className="flex gap-1 items-end h-3 mt-1 justify-center">
                 <span className="w-1 h-2 bg-indigo-500 animate-bounce" style={{ animationDelay: '0s' }} />
@@ -434,7 +434,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </div>
 
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">Fecha del Movimiento</label>
+          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
           <input
             id="input-fecha-movimiento"
             type="date"
@@ -501,7 +501,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           disabled={isSyncing}
           className={`flex-1 py-3 text-xs font-black text-white ${isSyncing ? 'bg-indigo-300 cursor-not-allowed' : 'bg-[#312E81] hover:bg-[#252361] shadow-md shadow-indigo-150 cursor-pointer'} rounded-xl text-center`}
         >
-          {isSyncing ? 'Guardando...' : 'Guardar Movimiento'}
+          {isSyncing ? (selectedLanguage === 'ES' ? 'Guardando...' : 'Saving...') : (selectedLanguage === 'ES' ? 'Guardar Movimiento' : 'Save Transaction')}
         </button>
       </div>
     </form>

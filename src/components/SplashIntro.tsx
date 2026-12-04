@@ -927,7 +927,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                 type="email"
                                 required
                                 aria-label={selectedLanguage === 'ES' ? 'Correo de Google' : 'Google email'}
-                                placeholder="Ej: diana@gmail.com"
+                                placeholder={selectedLanguage === 'ES' ? "Ej: diana@gmail.com" : "E.g. diana@gmail.com"}
                                 value={customGoogleEmail}
                                 onChange={(e) => setCustomGoogleEmail(e.target.value)}
                                 className="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -1020,7 +1020,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               disabled={isVerifying}
                               aria-label={selectedLanguage === 'ES' ? 'Tu nombre completo' : 'Your full name'}
                               autoComplete="name"
-                              placeholder="Ej: Prakos"
+                              placeholder={selectedLanguage === 'ES' ? "Ej: Prakos" : "E.g. Prakos"}
                               value={regName}
                               onChange={(e) => setRegName(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -1159,7 +1159,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                   disabled={isVerifying}
                                   aria-label={selectedLanguage === 'ES' ? 'Tu correo electrónico' : 'Your email'}
                                   autoComplete="email"
-                                  placeholder="Ej: mi-correo@gmail.com"
+                                  placeholder={selectedLanguage === 'ES' ? "Ej: mi-correo@gmail.com" : "E.g. my-email@gmail.com"}
                                   value={regEmail}
                                   onChange={(e) => { setRegEmail(e.target.value); setResetMsg(null); }}
                                   className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"

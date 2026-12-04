@@ -349,7 +349,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                   type="text" 
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
-                  placeholder="ej. Netflix, Spotify, iCloud"
+                  placeholder={isEn ? "e.g. Netflix, Spotify, iCloud" : "ej. Netflix, Spotify, iCloud"}
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:border-indigo-500 focus:bg-white outline-none transition-colors"
                   maxLength={50}
                   required

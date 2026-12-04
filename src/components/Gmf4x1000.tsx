@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { formatearDinero } from '../formatoMoneda';
 import { Calculator, ChevronDown, Info } from 'lucide-react';
 import { Transaccion } from '../types';
 import {
@@ -23,7 +24,7 @@ interface Gmf4x1000Props {
 }
 
 const cop = (n: number) =>
-  n.toLocaleString('es-CO', { style: 'currency', currency: 'COP', minimumFractionDigits: 0, maximumFractionDigits: 0 });
+  formatearDinero(n);
 
 /** Indicador y calculadora del 4x1000 (GMF). Solo se muestra para Colombia. */
 export const Gmf4x1000: React.FC<Gmf4x1000Props> = ({ transaccionesPeriodo, periodoLabel, hideBalances, idioma = 'ES' }) => {
