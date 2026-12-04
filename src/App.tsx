@@ -4042,6 +4042,7 @@ export default function App() {
                             </p>
                           </div>
                           <button
+                            aria-label={selectedLanguage === 'ES' ? 'Editar movimiento' : 'Edit transaction'}
                             type="button"
                             onClick={(e) => {
                               e.stopPropagation();
@@ -4285,6 +4286,7 @@ export default function App() {
             />
             {busquedaGasto && (
               <button
+                aria-label={selectedLanguage === 'ES' ? 'Borrar búsqueda' : 'Clear search'}
                 onClick={() => setBusquedaGasto('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
@@ -4411,6 +4413,7 @@ export default function App() {
 
                           {/* Edit Transaction Trigger */}
                           <button
+                            aria-label={selectedLanguage === 'ES' ? 'Editar movimiento' : 'Edit transaction'}
                             id={`btn-editar-${t.id}`}
                             onClick={() => { handleTap(); setEditingTransaction(t); }}
                             className="p-1 px-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer border border-transparent hover:border-indigo-100"
@@ -4716,6 +4719,7 @@ export default function App() {
                           </div>
                         </div>
                         <button
+                          aria-label={showAddProductTab ? (selectedLanguage === 'ES' ? 'Cerrar formulario de producto' : 'Close product form') : (selectedLanguage === 'ES' ? 'Agregar producto' : 'Add product')}
                           type="button"
                           onClick={() => { handleTap(); setShowAddProductTab(!showAddProductTab); }}
                           className={`p-2 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-center ${
@@ -4948,6 +4952,7 @@ export default function App() {
                                     </div>
                                     <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
                                       <button
+                                        aria-label={selectedLanguage === 'ES' ? 'Editar producto' : 'Edit product'}
                                         type="button"
                                         onClick={() => { handleTap(); startEditingProducto(prod); }}
                                         className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer border-r border-slate-200"
@@ -5978,6 +5983,7 @@ export default function App() {
                   </h3>
                 </div>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar categorías' : 'Close categories'}
                   onClick={() => { handleTap(); setShowManageCategories(false); }}
                   className="p-1.5 hover:bg-slate-100 rounded-full text-slate-400 transition"
                 >
@@ -6225,6 +6231,7 @@ export default function App() {
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-[17px] font-black text-slate-900 tracking-tight">Nuevo Movimiento</h3>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar nuevo movimiento' : 'Close new transaction'}
                   id="btn-sheet-close"
                   onClick={() => setIsAddingOpen(false)}
                   className="p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
@@ -6469,6 +6476,7 @@ export default function App() {
                   {selectedLanguage === 'ES' ? 'Modificar Movimiento' : 'Modify Transaction'}
                 </h3>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar edición' : 'Close editing'}
                   id="btn-edit-sheet-close"
                   onClick={() => setEditingTransaction(null)}
                   className="p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
@@ -6547,6 +6555,7 @@ export default function App() {
                   </h3>
                 </div>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar registro rápido' : 'Close quick entry'}
                   onClick={() => {
                     handleTap();
                     setQuickAddOpen(false);
@@ -6685,6 +6694,7 @@ export default function App() {
                   {selectedLanguage === 'ES' ? 'Editar Activo' : 'Edit Asset'}
                 </h3>
                 <button
+                  aria-label={selectedLanguage === 'ES' ? 'Cerrar edición del activo' : 'Close asset editing'}
                   type="button"
                   onClick={() => setEditingPortafolio(null)}
                   className="p-2 bg-slate-100 rounded-full text-slate-500 hover:text-slate-800 transition"

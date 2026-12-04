@@ -903,6 +903,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     {isSelected && <Check className="w-3.5 h-3.5 text-teal-400 stroke-[3.5px] mr-1" />}
                     
                     <button
+                      aria-label={selectedLanguage === 'ES' ? 'Editar sueño' : 'Edit dream'}
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
@@ -962,6 +963,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                       className={`w-20 bg-transparent border-b ${isSelected ? 'border-teal-400 text-white placeholder:text-teal-200/50 focus:border-white' : 'border-slate-400 text-teal-800 placeholder:text-slate-400 focus:border-teal-600'} font-bold focus:outline-none px-1 text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-colors max-w-[80px] text-[11px]`} 
                     />
                     <button
+                      aria-label={selectedLanguage === 'ES' ? 'Agregar aporte' : 'Add contribution'}
                       type="button"
                       onClick={(e) => handleAgregarAporte(s, e)}
                       disabled={!aporteInputs[s.id] || Number(aporteInputs[s.id]) <= 0}
@@ -971,6 +973,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                     </button>
                   </div>
                   <button
+                    aria-label={selectedLanguage === 'ES' ? 'Ver historial de aportes' : 'View contribution history'}
                     type="button"
                     onClick={(e) => {
                       e.stopPropagation();

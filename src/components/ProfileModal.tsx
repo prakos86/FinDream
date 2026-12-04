@@ -172,6 +172,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </h3>
             </div>
             <button
+              aria-label={selectedLanguage === 'ES' ? 'Cerrar Mi Cuenta' : 'Close My Account'}
               id="btn-cuenta-close"
               onClick={() => setIsCuentaOpen(false)}
               className="p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
@@ -456,6 +457,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   </span>
                 </div>
                 <button
+                  aria-label={showAddProductSettings ? (selectedLanguage === 'ES' ? 'Cerrar formulario de producto' : 'Close product form') : (selectedLanguage === 'ES' ? 'Agregar producto' : 'Add product')}
                   type="button"
                   onClick={() => { handleTap(); setShowAddProductSettings(!showAddProductSettings); }}
                   className={`p-1.5 rounded-lg border transition-all cursor-pointer flex items-center justify-center ${
