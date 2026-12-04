@@ -51,7 +51,7 @@ export const TEXTOS_NAV = {
     soporteBoton: 'Hablar con Prako',
     soporteTextoPregunta: 'Tengo una duda sobre cómo usar FinDream: ',
     masFormas: 'Más formas de registrar',
-    masFormasDetalle: 'Voz, documento, Google Sheets o suscripción',
+    masFormasDetalle: 'Importar extracto, voz, Google Sheets o suscripción',
     volverFormulario: 'Volver al formulario',
   },
   EN: {
@@ -66,7 +66,7 @@ export const TEXTOS_NAV = {
     soporteBoton: 'Talk to Prako',
     soporteTextoPregunta: 'I have a question about using FinDream: ',
     masFormas: 'More ways to log',
-    masFormasDetalle: 'Voice, document, Google Sheets or subscription',
+    masFormasDetalle: 'Import statement, voice, Google Sheets or subscription',
     volverFormulario: 'Back to the form',
   },
 } as const;
