@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'; 
 import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { InputMiles } from './components/InputMiles';
+import { InputFecha } from './components/InputFecha';
 import { auth, setCachedAccessToken } from './firebase';
 import { paisDispositivo, guardarPaisDispositivo, paisCuentaEnCache, guardarPaisCuenta, leerPerfilCuenta, crearCargadorPais, clavePaisCuenta, type PaisApp } from './paisCuenta';
 import { stripSecrets } from './security';
@@ -116,7 +117,7 @@ import { clavePrimerUso, debeMostrarPrimerUso } from './primerUso';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
-import { conCantidad, textoLimpiarMovimientos } from './textos';
+import { conCantidad, textoLimpiarMovimientos, textoCambioPais } from './textos';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 /** Segundos que el globo "Prueba importar tu extracto" queda visible por sesión (QA B8). */
@@ -125,8 +126,8 @@ const SEGUNDOS_GLOBO_IMPORTAR = 8;
 const TRANSLATIONS = {
   ES: {
     tab_resumen: "Balance",
-    tab_sueno: "Sueño",
-    tab_insights: "Asesor IA",
+    tab_sueno: "Sueños",
+    tab_insights: "Prako",
     ingresar_movimiento: "Ingresar a Finanzas",
     mi_cuenta: "Mi Cuenta",
     ingresos: "Activos / Ingresos",
@@ -137,10 +138,10 @@ const TRANSLATIONS = {
     tipo_filtro: "Filtro",
     no_movimientos: "No hay movimientos registrados",
     presione_mas: "Presiona el botón '+' o 'Demo' para registrar.",
-    optimizar_sueno: "Prako de FinDream AI",
+    optimizar_sueno: "Prako",
     consejo_gasto: "Tu mayor gasto registrado es en",
     consejo_ahorro: "Consejo de Ahorro",
-    consejo_ahorro_desc: "Al optimizar un 15% en {cat}, sumarás {amount} adicionales al mes directamente a tu meta del sueño, ¡adelantando tu fecha de cumplimiento!",
+    consejo_ahorro_desc: "Al optimizar un 15% en {cat}, sumarás {amount} adicionales al mes directamente a tu sueño, ¡adelantando tu fecha de cumplimiento!",
     nuevo_movimiento: "Nuevo Movimiento",
     dictar_por_voz: "Dictar por Voz (IA)",
     registro_manual: "Registro Manual",
@@ -180,16 +181,16 @@ const TRANSLATIONS = {
     iniciar_sesion_correo: "Iniciar sesión con Correo",
     demostracion_datos: "Demo (Datos de prueba)",
     // Chatbot Translations:
-    ai_insights_title: "Prako de FinDream AI",
+    ai_insights_title: "Prako",
     ai_insights_subtitle: "Asesor financiero inteligente potenciado por Gemini",
-    chat_placeholder: "Pregúntame sobre tus metas, gastos o consejos...",
+    chat_placeholder: "Pregúntame sobre tus sueños, gastos o consejos...",
     chat_send: "Enviar",
     chat_suggested: "Preguntas Sugeridas:",
-    chat_suggest_1: "Analiza mi situación financiera actual",
-    chat_suggest_2: "¿Cómo puedo lograr mi sueño más rápido?",
-    chat_suggest_3: "Consejos para ahorrar o reducir deudas",
-    chat_suggest_4: "Reconocer bancos de mi país para ahorrar",
-    chat_initial_greeting: "¡Hola! Soy **Prako**, tu asesor financiero personal de FinDream. Puedo analizar tus deudas, ingresos y tu meta de ahorro. ¿En qué puedo ayudarte hoy?",
+    chat_suggest_1: "Revisa mis finanzas",
+    chat_suggest_2: "Lograr mi sueño antes",
+    chat_suggest_3: "Formas de ahorrar",
+    chat_suggest_4: "Bancos de mi país",
+    chat_initial_greeting: "¡Hola! Soy **Prako**, tu asesor financiero personal de FinDream. Puedo analizar tus gastos, tus ingresos y tus sueños. ¿En qué puedo ayudarte hoy?",
     tab_productos: "Tarjetas y cuentas",
     tab_portafolio: "Activos e inversiones",
     tab_suscripciones: "Suscripciones",
@@ -204,8 +205,8 @@ const TRANSLATIONS = {
   },
   EN: {
     tab_resumen: "Balance",
-    tab_sueno: "Dream",
-    tab_insights: "AI Advisor",
+    tab_sueno: "Dreams",
+    tab_insights: "Prako",
     ingresar_movimiento: "Enter Finances",
     mi_cuenta: "My Account",
     ingresos: "Assets / Income",
@@ -216,10 +217,10 @@ const TRANSLATIONS = {
     tipo_filtro: "Filter",
     no_movimientos: "No recorded transactions",
     presione_mas: "Press the '+' or 'Demo' button to start.",
-    optimizar_sueno: "Prako from FinDream AI",
+    optimizar_sueno: "Prako",
     consejo_gasto: "Your largest recorded expense is in",
     consejo_ahorro: "Save Advice",
-    consejo_ahorro_desc: "By optimizing 15% in {cat}, you will add an additional {amount} per month directly to your dream goal, advancing your target date!",
+    consejo_ahorro_desc: "By optimizing 15% in {cat}, you will add an additional {amount} per month directly to your dream, advancing your target date!",
     nuevo_movimiento: "New Transaction",
     dictar_por_voz: "Voice Dictation (AI)",
     registro_manual: "Manual Entry",
@@ -259,16 +260,16 @@ const TRANSLATIONS = {
     iniciar_sesion_correo: "Log in with Email",
     demostracion_datos: "Demo (Sample Data)",
     // Chatbot Translations:
-    ai_insights_title: "Prako from FinDream AI",
+    ai_insights_title: "Prako",
     ai_insights_subtitle: "Intelligent financial assistant powered by Gemini",
-    chat_placeholder: "Ask me about your goals, expenses or tips...",
+    chat_placeholder: "Ask me about your dreams, expenses or tips...",
     chat_send: "Send",
     chat_suggested: "Suggested Questions:",
-    chat_suggest_1: "Analyze my current financial situation",
-    chat_suggest_2: "How can I achieve my dream faster?",
-    chat_suggest_3: "Tips to save or reduce debts",
-    chat_suggest_4: "Recommend savings products for my country",
-    chat_initial_greeting: "Hello! I am **Prako**, your personal financial assistant from FinDream. I can analyze your debts, income, and your savings goal. How can I assist you today?",
+    chat_suggest_1: "Review my finances",
+    chat_suggest_2: "Reach my dream sooner",
+    chat_suggest_3: "Ways to save",
+    chat_suggest_4: "Banks in my country",
+    chat_initial_greeting: "Hello! I am **Prako**, your personal financial assistant from FinDream. I can analyze your expenses, your income and your dreams. How can I assist you today?",
     tab_productos: "Cards & accounts",
     tab_portafolio: "Assets & investments",
     tab_suscripciones: "Subscriptions",
@@ -1048,6 +1049,15 @@ export default function App() {
   const [customProductRecommendations, setCustomProductRecommendations] = useState<any[]>([]);
   const [customProductQuery, setCustomProductQuery] = useState('');
   const [recommendationMode, setRecommendationMode] = useState<'ai' | 'explore' | 'manual'>('ai');
+  // Las recomendaciones de IA vienen en el idioma en que se pidieron: al cambiar de idioma se descartan
+  // para no mostrar inglés en ES (QA ronda 2); el usuario las vuelve a pedir en el idioma actual.
+  const idiomaRecomendacionesRef = useRef(selectedLanguage);
+  useEffect(() => {
+    if (idiomaRecomendacionesRef.current === selectedLanguage) return;
+    idiomaRecomendacionesRef.current = selectedLanguage;
+    setCustomProductRecommendations([]);
+    setCustomProductError(null);
+  }, [selectedLanguage]);
 
   const [editPortafolioNombre, setEditPortafolioNombre] = useState('');
   const [editPortafolioValor, setEditPortafolioValor] = useState('');
@@ -1137,7 +1147,7 @@ export default function App() {
     getRedirectResult(auth)
       .then((result) => {
         if (result?.user) {
-          console.log('Login redirect exitoso:', result.user.email);
+          // Sin datos personales en la consola (ronda UX 1, #28)
           setIsAppLocked(false);
           setShowSplash(false);
 
@@ -1171,7 +1181,7 @@ export default function App() {
       // Al entrar o cambiar de cuenta se carga SU país; al salir, el del dispositivo (ronda UX 1, F1; QA #28)
       cargadorPais.alCambiarSesion(currentUser && !currentUser.isAnonymous ? currentUser.uid : null);
       if (currentUser && !currentUser.isAnonymous) {
-        console.log('Auth state changed - usuario autenticado:', currentUser.email);
+        // Sin datos personales en la consola (ronda UX 1, #28)
         setIsAppLocked(false);
       }
     });
@@ -1370,7 +1380,7 @@ export default function App() {
   useEffect(() => {
     const actDream = suenos.find(s => s.id === activeSuenoId);
     const dreamName = actDream ? actDream.nombre : (selectedLanguage === 'ES' ? 'tu sueño' : 'your dream');
-    const dreamMeta = actDream ? formatCurrency(actDream.meta) : (selectedLanguage === 'ES' ? 'tu meta' : 'your goal');
+    const dreamMeta = actDream ? formatCurrency(actDream.meta) : (selectedLanguage === 'ES' ? 'tu sueño' : 'your dream');
     
     const rawGreeting = t('chat_initial_greeting');
     const greeting = rawGreeting
@@ -1596,6 +1606,13 @@ export default function App() {
 
   // Avisos globales (Dynamic Island): estado + temporizador; se pintan en <CapaAvisos />.
   const { aviso: notchAlert, triggerDynamicIsland, cerrar: cerrarAvisoGlobal } = useAvisoGlobal();
+  // Cambio de país desde el encabezado: avisa que los datos del otro país siguen guardados (UX 1, M3)
+  const cambiarPaisConAviso = (pais: 'CO' | 'CL') => {
+    if (pais === selectedCountry) return;
+    elegirPais(pais); // elección explícita: se guarda en la cuenta (ronda QA #28)
+    const aviso = textoCambioPais(pais, selectedLanguage);
+    triggerDynamicIsland(aviso.titulo, aviso.texto, true);
+  };
 
   // Aviso tras "Borrar mis datos" / "Eliminar mi cuenta" (la app recarga al terminar).
   // Tras eliminar la cuenta se ve el splash (encima de los avisos): el mensaje va en el splash (QA #17).
@@ -1993,7 +2010,7 @@ export default function App() {
                     file.name.toLowerCase().endsWith('.mkv') ||
                     file.name.toLowerCase().endsWith('.3gp');
     if (isVideo) {
-      triggerDynamicIsland("Procesando", selectedLanguage === 'ES' ? `Analizando video con IA: ${file.name}...` : `Analyzing video with AI: ${file.name}...`, true);
+      triggerDynamicIsland(selectedLanguage === 'ES' ? "Procesando" : "Processing", selectedLanguage === 'ES' ? `Analizando video con IA: ${file.name}...` : `Analyzing video with AI: ${file.name}...`, true);
       
       let wakeLock: any = null;
       try {
@@ -2142,7 +2159,7 @@ export default function App() {
         }
       }
     } else {
-      triggerDynamicIsland("Procesando", selectedLanguage === 'ES' ? `Analizando documento con IA: ${file.name}...` : `Analyzing document with AI: ${file.name}...`, true);
+      triggerDynamicIsland(selectedLanguage === 'ES' ? "Procesando" : "Processing", selectedLanguage === 'ES' ? `Analizando documento con IA: ${file.name}...` : `Analyzing document with AI: ${file.name}...`, true);
       try {
         let fileBase64 = '';
         let mimeType = file.type;
@@ -2895,7 +2912,6 @@ export default function App() {
   };
 
   const handleAddCategory = () => {
-    console.log('[Cat] newCatName al confirmar:', newCatName);
     if (!newCatName.trim()) {
       triggerDynamicIsland((selectedLanguage === 'ES' ? "Escribe un nombre" : "Enter a name"), (selectedLanguage === 'ES' ? "Ingresa un nombre para la categoría" : "Enter a name for the category"), false);
       return;
@@ -3242,32 +3258,35 @@ export default function App() {
         <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
           {MULTIPAIS_HABILITADO && (
             <div className="relative flex items-center bg-slate-50 hover:bg-slate-100 border border-slate-200/60 rounded-xl px-1.5 py-1 gap-1 shadow-2xs transition-colors">
-              <span className="text-[10px] font-black text-slate-700 flex items-center gap-1 whitespace-nowrap">
-                {selectedCountry === 'CO' ? '🇨🇴 COP' : '🇨🇱 CLP'}
+              <span className="text-sm font-black text-slate-700 flex items-center gap-1 whitespace-nowrap">
+                {/* Sin bandera: ya va junto al título; así el título cabe a 375 px con el texto a 14 px */}
+                {selectedCountry === 'CO' ? 'COP' : 'CLP'}
               </span>
               <select
                 value={selectedCountry}
-                onChange={(e) => { handleTap(); elegirPais(e.target.value as PaisApp); }}
-                className="absolute inset-0 opacity-0 cursor-pointer text-[10px]"
+                aria-label={selectedLanguage === 'ES' ? 'País y moneda' : 'Country and currency'}
+                onChange={(e) => { handleTap(); cambiarPaisConAviso(e.target.value as 'CO' | 'CL'); }}
+                className="absolute inset-0 opacity-0 cursor-pointer text-base selector-claro"
               >
-                <option value="CO">🇨🇴 CO (COP)</option>
-                <option value="CL">🇨🇱 CL (CLP)</option>
+                <option value="CO" className="bg-white text-slate-900">🇨🇴 Colombia (COP)</option>
+                <option value="CL" className="bg-white text-slate-900">🇨🇱 Chile (CLP)</option>
               </select>
             </div>
           )}
 
           {/* Language Selection Dropdown */}
           <div className="relative flex items-center bg-slate-50 hover:bg-slate-200 border border-slate-200/60 rounded-xl px-2 py-1 gap-1 shadow-2xs transition-colors">
-            <span className="text-[10px] font-black text-slate-700">
+            <span className="text-sm font-black text-slate-700">
               {selectedLanguage === 'ES' ? '🌐 ES' : '🌐 EN'}
             </span>
             <select
               value={selectedLanguage}
+              aria-label={selectedLanguage === 'ES' ? 'Idioma' : 'Language'}
               onChange={(e) => { handleTap(); setSelectedLanguage(e.target.value as any); }}
-              className="absolute inset-0 opacity-0 cursor-pointer text-[10px]"
+              className="absolute inset-0 opacity-0 cursor-pointer text-base selector-claro"
             >
-              <option value="ES">ES</option>
-              <option value="EN">EN</option>
+              <option value="ES" className="bg-white text-slate-900">Español (ES)</option>
+              <option value="EN" className="bg-white text-slate-900">English (EN)</option>
             </select>
           </div>
 
@@ -3357,6 +3376,8 @@ export default function App() {
                   </label>
                   <input
                     type="date"
+                    lang={selectedLanguage === 'ES' ? 'es-CO' : 'en'}
+                    aria-label={selectedLanguage === 'ES' ? 'Desde' : 'From'}
                     value={rangoInicio}
                     max={rangoFin || undefined}
                     onChange={(e) => setRangoInicio(e.target.value)}
@@ -3369,6 +3390,8 @@ export default function App() {
                   </label>
                   <input
                     type="date"
+                    lang={selectedLanguage === 'ES' ? 'es-CO' : 'en'}
+                    aria-label={selectedLanguage === 'ES' ? 'Hasta' : 'To'}
                     value={rangoFin}
                     min={rangoInicio || undefined}
                     onChange={(e) => setRangoFin(e.target.value)}
@@ -3573,7 +3596,7 @@ export default function App() {
                   {/* Interactive Recharts Donut */}
                   <div className="md:col-span-12 lg:col-span-5 flex justify-center relative h-[220px]">
                     <div className="w-full h-full absolute inset-0">
-                      <ResponsiveContainer width="100%" height="100%">
+                      <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 300, height: 220 }}>
                         <RechartsPieChart>
                           <Pie
                             data={slicesData}
@@ -4667,7 +4690,7 @@ export default function App() {
             <div className="text-center pt-2 text-[10px] text-gray-400 space-y-0.5 pb-10 mt-4">
               <p>© FinDream</p>
               <p className="flex items-center justify-center gap-1">
-                {selectedLanguage === 'ES' ? 'Proyección de metas y curva de cumplimiento' : 'Goal projection and progress curve'}
+                {selectedLanguage === 'ES' ? 'Proyección de tus sueños y curva de cumplimiento' : 'Dream projection and progress curve'}
               </p>
             </div>
           </div>
@@ -5503,7 +5526,7 @@ export default function App() {
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                <Sparkles className="w-3.5 h-3.5" /> Prako IA
+                <Sparkles className="w-3.5 h-3.5" /> Prako
               </button>
               <button
                 onClick={() => { handleTap(); setActiveInsightSubTab('insights'); }}
@@ -5513,7 +5536,7 @@ export default function App() {
                     : 'text-slate-500 hover:text-slate-700'
                 }`}
               >
-                {selectedLanguage === 'ES' ? '💡 Consejos IA' : '💡 AI Tips'}
+                {selectedLanguage === 'ES' ? '💡 Consejos' : '💡 Tips'}
               </button>
             </div>
 
@@ -5700,7 +5723,7 @@ export default function App() {
                         {tieneSuenos && <span className="text-[9px] font-black text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">OK</span>}
                       </div>
                       <p className="text-[10px] text-slate-500">
-                        {selectedLanguage === 'ES' ? 'Define metas financieras concretas' : 'Set concrete financial goals'}
+                        {selectedLanguage === 'ES' ? 'Define sueños concretos' : 'Set concrete dreams'}
                       </p>
                     </div>
                   </div>
@@ -5708,7 +5731,7 @@ export default function App() {
                     <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
                   </div>
                   <div className="flex justify-between mt-1">
-                    <p className="text-[9px] text-slate-400">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'meta creada' : 'metas creadas') : (suenosPais.length === 1 ? 'goal created' : 'goals created')}</p>
+                    <p className="text-[9px] text-slate-400">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'sueño creado' : 'sueños creados') : (suenosPais.length === 1 ? 'dream created' : 'dreams created')}</p>
                     <p className="text-[9px] font-bold text-amber-600">{progreso}%</p>
                   </div>
                 </div>
@@ -5747,7 +5770,7 @@ export default function App() {
                   </div>
                   <div className="flex justify-between mt-1">
                     <p className="text-[9px] text-slate-400">
-                      {selectedLanguage === 'ES' ? 'Pregúntale algo a tu asesor IA' : 'Ask your AI advisor something'}
+                      {selectedLanguage === 'ES' ? 'Pregúntale algo a Prako' : 'Ask Prako something'}
                     </p>
                     <p className="text-[9px] font-bold text-violet-600">{progreso}%</p>
                   </div>
@@ -5792,8 +5815,8 @@ export default function App() {
                   <div className="flex justify-between mt-1">
                     <p className="text-[9px] text-slate-400">
                       {suenosCumplidos > 0
-                        ? (selectedLanguage === 'ES' ? suenosCumplidos + (suenosCumplidos === 1 ? ' meta cumplida' : ' metas cumplidas') : suenosCumplidos + (suenosCumplidos === 1 ? ' goal achieved' : ' goals achieved'))
-                        : (selectedLanguage === 'ES' ? 'Cumple tu primera meta para desbloquear' : 'Complete your first goal to unlock')}
+                        ? (selectedLanguage === 'ES' ? suenosCumplidos + (suenosCumplidos === 1 ? ' sueño cumplido' : ' sueños cumplidos') : suenosCumplidos + (suenosCumplidos === 1 ? ' dream achieved' : ' dreams achieved'))
+                        : (selectedLanguage === 'ES' ? 'Cumple tu primer sueño para desbloquear' : 'Achieve your first dream to unlock')}
                     </p>
                     <p className="text-[9px] font-bold text-emerald-600">{progreso}%</p>
                   </div>
@@ -5804,7 +5827,7 @@ export default function App() {
             {/* Mensaje motivacional de la IA */}
             <div className="bg-gradient-to-r from-[#008B81] to-[#005f58] rounded-2xl p-4 text-white mt-2 shadow-md">
               <p className="text-[10px] font-black uppercase tracking-wide opacity-70 mb-1">
-                {selectedLanguage === 'ES' ? '✦ Tu asesor IA dice' : '✦ Your AI advisor says'}
+                {selectedLanguage === 'ES' ? '✦ Prako dice' : '✦ Prako says'}
               </p>
               <p className="text-sm font-bold leading-relaxed">
                 {transaccionesPais.length === 0
@@ -5823,7 +5846,7 @@ export default function App() {
                 onClick={() => { handleTap(); setActiveTab('insights'); }}
                 className="mt-3 bg-white/20 text-white text-[10px] font-black px-3 py-1.5 rounded-xl cursor-pointer hover:bg-white/30 transition-all duration-150"
               >
-                {selectedLanguage === 'ES' ? 'Hablar con mi asesor →' : 'Talk to my advisor →'}
+                {selectedLanguage === 'ES' ? 'Hablar con Prako →' : 'Talk to Prako →'}
               </button>
             </div>
           </div>
@@ -6631,11 +6654,12 @@ export default function App() {
 
                 <div>
                   <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
-                  <input
-                    type="date"
+                  <InputFecha
+                    idioma={selectedLanguage}
+                    aria-label={selectedLanguage === 'ES' ? 'Fecha del movimiento' : 'Transaction date'}
                     value={quickAddFecha}
-                    onChange={(e) => { handleTap(); setQuickAddFecha(e.target.value); }}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white"
+                    onValor={(v) => { handleTap(); setQuickAddFecha(v); }}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white"
                   />
                 </div>
 
@@ -6769,13 +6793,15 @@ export default function App() {
             <div className="flex items-start gap-2">
               <span className="text-yellow-600 mt-0.5">⚠️</span>
               <p className="text-[11px] text-yellow-800 font-medium leading-snug">
-                FinDream está guardando datos localmente en tu dispositivo. <strong className="font-bold font-sans">{selectedLanguage === 'ES' ? 'Inicia sesión' : 'Sign in'}</strong> para habilitar el guardado automático de la nube.
+                {selectedLanguage === 'ES'
+                  ? <>FinDream está guardando datos localmente en tu dispositivo. <strong className="font-bold font-sans">Inicia sesión</strong> para habilitar el guardado automático de la nube.</>
+                  : <>FinDream is saving data locally on this device. <strong className="font-bold font-sans">Sign in</strong> to enable automatic cloud backup.</>}
                 <button
                   type="button"
                   onClick={() => setShowAuthGuide(true)}
                   className="block text-[10px] text-yellow-700 underline mt-1 font-bold hover:text-yellow-900 cursor-pointer text-left"
                 >
-                  ¿No puedes iniciar sesión? Ver guía de ayuda
+                  {selectedLanguage === 'ES' ? '¿No puedes iniciar sesión? Ver guía de ayuda' : "Can't sign in? Open the help guide"}
                 </button>
               </p>
             </div>

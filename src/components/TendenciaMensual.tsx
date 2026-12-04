@@ -89,7 +89,7 @@ export const TendenciaMensual: React.FC<TendenciaMensualProps> = ({ transaccione
 
       {hayDatos ? (
         <div className="h-48 w-full">
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 300, height: 192 }}>
             <BarChart data={datos} margin={{ top: 4, right: 4, left: -12, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E5E7EB" />
               <XAxis dataKey="mes" tick={{ fontSize: 10, fill: '#6B7280' }} axisLine={false} tickLine={false} />

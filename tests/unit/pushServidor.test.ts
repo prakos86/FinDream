@@ -395,7 +395,7 @@ describe('cliente: suscripción push (src/pushServidor.ts)', () => {
   };
   const deps = (o: Partial<DepsPush> = {}): DepsPush => {
     const { pm } = crearPm();
-    return { clavePublica: PUB, pushManager: async () => pm, api: vi.fn(async () => ({ status: 200, json: async () => ({}) })), ...o };
+    return { clavePublica: PUB, pushManager: async () => pm, api: vi.fn(async () => ({ status: 200, json: async () => ({ ok: true }) })), ...o };
   };
   it('llave VAPID: valida formato y convierte a 65 bytes', () => {
     expect(clavePublicaValida(PUB)).toBe(true);
@@ -413,7 +413,7 @@ describe('cliente: suscripción push (src/pushServidor.ts)', () => {
   });
   it('se suscribe con la llave y registra en el servidor con idioma y ocultar montos', async () => {
     const { pm } = crearPm();
-    const api = vi.fn(async () => ({ status: 200, json: async () => ({}) }));
+    const api = vi.fn(async () => ({ status: 200, json: async () => ({ ok: true }) }));
     expect(await sincronizarPush(deps({ pushManager: async () => pm, api }), { idioma: 'EN', ocultarMontos: false })).toBe('activo');
     expect(pm.subscribe).toHaveBeenCalledWith(expect.objectContaining({ userVisibleOnly: true }));
     expect(api).toHaveBeenCalledWith('/api/push/subscribe', expect.objectContaining({ idioma: 'EN', ocultarMontos: false }));
@@ -427,6 +427,10 @@ describe('cliente: suscripción push (src/pushServidor.ts)', () => {
   it('servidor sin configurar (503) o error: degrada sin lanzar', async () => {
     expect(await sincronizarPush(deps({ api: async () => ({ status: 503, json: async () => ({}) }) }), { idioma: 'ES', ocultarMontos: true })).toBe('servidor-no-configurado');
     expect(await sincronizarPush(deps({ api: async () => { throw new Error('red'); } }), { idioma: 'ES', ocultarMontos: true })).toBe('error');
+    // 200 sin {ok:true} ya no cuenta como activo (QA #24)
+    expect(await sincronizarPush(deps({ api: async () => ({ status: 200, json: async () => ({}) }) }), { idioma: 'ES', ocultarMontos: true })).toBe('error');
+    expect(await sincronizarPush(deps({ api: async () => ({ status: 200, json: async () => { throw new Error('no json'); } }) }), { idioma: 'ES', ocultarMontos: true })).toBe('error');
+    expect(await sincronizarPush(deps({ api: async () => ({ status: 500, json: async () => ({}) }) }), { idioma: 'ES', ocultarMontos: true })).toBe('error');
   });
   it('dar de baja: avisa al servidor y desuscribe el navegador', async () => {
     const { pm, sub } = crearPm();

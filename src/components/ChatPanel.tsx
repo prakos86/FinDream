@@ -129,9 +129,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         timestamp: new Date().toISOString()
       };
       setChatMessages([initialGreeting]);
-    } else if (chatMessages.length === 1 && chatMessages[0].id === 'chat-init-0' && chatMessages[0].text !== texto) {
-      // Si solo está el saludo inicial, se rehace al cambiar de idioma (QA M13: quedaba en español)
-      setChatMessages([{ ...chatMessages[0], text: texto }]);
+    } else if (chatMessages[0]?.id === 'chat-init-0' && chatMessages[0].text !== texto) {
+      // El saludo inicial se rehace al cambiar de idioma aunque ya haya conversación
+      // (QA M13 y ronda de producción: seguía en español en modo EN tras chatear)
+      setChatMessages(prev => prev.map(m => (m.id === 'chat-init-0' ? { ...m, text: texto } : m)));
     }
   }, [selectedLanguage, userProfile.nombre, t]);
 
@@ -278,8 +279,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
   const executeDangerousActions = (actionsList: any[]) => {
     if (!actionsList || actionsList.length === 0) return;
 
+    // Solo los tipos de acción, sin montos ni descripciones del usuario (ronda UX 1, #28)
     console.log("[ChatPanel] executeDangerousActions iniciada con",
-      actionsList.length, "acciones:", JSON.stringify(actionsList));
+      actionsList.length, "acciones:", actionsList.map((a: any) => a?.type || a?.action || '?').join(','));
     console.log("[ChatPanel] Estado actual: transacciones=",
       transacciones.length, "productos=",
       (userProfile.productos || []).length, "suenos=", suenos.length);
@@ -1116,8 +1118,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
               <Bot className="w-4 h-4 text-teal-800" />
             </div>
             <div className="flex flex-col">
-              <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-widest leading-none">Prako IA</h4>
-              <span className="text-[9px] text-teal-600 font-bold">FinDream Expert</span>
+              <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-widest leading-none">Prako</h4>
+              <span className="text-[9px] text-teal-600 font-bold">{selectedLanguage === 'ES' ? 'Tu asesor de FinDream' : 'Your FinDream advisor'}</span>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -1196,7 +1198,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           <div ref={chatEndRef} />
         </div>
 
-        <div className="my-2 overflow-x-auto no-scrollbar pt-1 flex gap-2 shrink-0">
+        {/* Chips en dos columnas que se ajustan en dos líneas: antes se cortaban (UX 1, M4) */}
+        <div className="my-2 pt-1 grid grid-cols-2 gap-2 shrink-0">
           {[
             { label: t('chat_suggest_1'), query: selectedLanguage === 'ES' ? 'Analiza mi situación financiera actual' : 'Analyze my current financial situation' },
             { label: t('chat_suggest_2'), query: selectedLanguage === 'ES' ? '¿Cómo puedo lograr mi sueño más rápido?' : 'How can I achieve my dream faster?' },
@@ -1206,7 +1209,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             <button
               key={idx}
               onClick={() => handleSendChatMessage(sugg.query)}
-              className="flex-shrink-0 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[10px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98"
+              className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[10px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98 text-left leading-snug min-h-[40px] whitespace-normal break-words"
             >
               💡 {sugg.label}
             </button>
@@ -1220,7 +1223,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
               <Bot className="w-3.5 h-3.5 text-white" />
             </div>
             <span className="text-[9px] font-black text-[#00897B] uppercase tracking-wider leading-none">
-              PRAKO IA
+              PRAKO
             </span>
           </div>
 

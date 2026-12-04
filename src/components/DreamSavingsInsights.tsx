@@ -96,15 +96,15 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
         <p className="text-[10px] font-bold leading-relaxed opacity-95">
           {estaEnBuenCamino
             ? (selectedLanguage === 'ES'
-                ? `Con tu plan llegas a la meta en ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`
-                : `With your plan you reach the goal in ${mesesFaltantes} ${mesesFaltantes === 1 ? 'month' : 'months'}`)
+                ? `Con tu plan llegas a tu sueño en ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`
+                : `With your plan you reach your dream in ${mesesFaltantes} ${mesesFaltantes === 1 ? 'month' : 'months'}`)
             : planSuperaPotencial
               ? (selectedLanguage === 'ES'
                   ? 'Tu plan pide más de lo que en promedio te sobra cada mes. Baja la cuota o reduce gastos.'
                   : 'Your plan asks for more than you usually have left each month. Lower it or cut expenses.')
               : (selectedLanguage === 'ES'
-                  ? 'Define un ahorro mensual mayor que $0 para alcanzar la meta'
-                  : 'Set a monthly saving above $0 to reach your goal')}
+                  ? 'Define un ahorro mensual mayor que $0 para alcanzar tu sueño'
+                  : 'Set a monthly saving above $0 to reach your dream')}
         </p>
       </div>
     </div>

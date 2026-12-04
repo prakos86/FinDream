@@ -47,7 +47,8 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
   const [showModal, setShowModal] = useState(false);
   const [nombre, setNombre] = useState('');
   const [monto, setMonto] = useState('');
-  const [moneda, setMoneda] = useState<'USD' | 'CLP' | 'COP'>('USD');
+  // Moneda por defecto: la del país activo (QA ronda 2: en Chile salía USD)
+  const [moneda, setMoneda] = useState<'USD' | 'CLP' | 'COP'>(monedaPais);
   const [frecuencia, setFrecuencia] = useState<'Mensual' | 'Anual'>('Mensual');
   
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -68,7 +69,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
   const t = {
     totalEst: isEn ? "Estimated monthly total" : "Total mensual estimado",
     activeSubs: isEn ? "active subscriptions" : "suscripciones activas",
-    noSubs: isEn ? "No subscriptions yet. Click the + button to add one!" : "Aún no tienes suscripciones. ¡Haz clic en el botón + para agregar una!",
+    noSubs: isEn ? "No subscriptions yet. Add your first one here." : "Aún no tienes suscripciones. Agrega la primera aquí.",
     addTitle: isEn ? "New Subscription" : "Nueva Suscripción",
     editTitle: isEn ? "Edit Subscription" : "Editar Suscripción",
     name: isEn ? "Name (E.g. Netflix, Spotify)" : "Nombre (Ej. Netflix, Spotify)",
@@ -100,7 +101,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
   const handleOpenAdd = () => {
     setNombre('');
     setMonto('');
-    setMoneda('USD');
+    setMoneda(monedaPais);
     setFrecuencia('Mensual');
     setEditingId(null);
     setFormError('');
@@ -193,6 +194,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
             </p>
           </div>
 
+          {suscripciones.length > 0 && (
           <button
             onClick={handleOpenAdd}
             className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-indigo-700 font-extrabold px-4.5 py-3 rounded-2xl text-xs active:scale-95 transition-all shadow-lg cursor-pointer flex-shrink-0 relative z-20 border border-white/20"
@@ -200,6 +202,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
             <Plus className="w-3.5 h-3.5 stroke-[3] text-indigo-600" />
             <span className="font-extrabold uppercase tracking-wide">{isEn ? 'Add' : 'Agregar'}</span>
           </button>
+          )}
         </div>
       </div>
 
@@ -292,41 +295,18 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                 </div>
               );
             })}
-            <button
-              onClick={handleOpenAdd}
-              className='w-full mt-3 py-3 rounded-2xl border-2 border-dashed border-teal-300 text-teal-600 font-semibold text-sm flex items-center justify-center gap-2 hover:bg-teal-50 active:scale-95 transition-all'
-            >
-              <Plus className='w-4 h-4' />
-              {isEn ? 'Add Subscription' : 'Agregar Suscripción'}
-            </button>
           </>
         )}
       </div>
 
-      {/* Botón flotante: se pinta dentro del marco del teléfono (#ios-app-container, igual que la barra inferior).
-          Antes era `fixed` respecto a la ventana y en pantallas anchas quedaba fuera del marco. */}
-      {(() => {
-        const fab = (
-          <div className="absolute bottom-24 right-5 z-40">
-            <button
-              onClick={handleOpenAdd}
-              className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-4.5 py-3.5 rounded-full shadow-[0_8px_30px_rgba(79,70,229,0.4)] hover:shadow-[0_8px_30px_rgba(79,70,229,0.65)] active:scale-95 transition-all cursor-pointer border border-white/10"
-            >
-              <Plus className="w-5 h-5 stroke-[3]" />
-              <span className="text-xs uppercase tracking-wider font-black">{isEn ? 'Add' : 'Agregar'}</span>
-            </button>
-          </div>
-        );
-        const marco = typeof document !== 'undefined' ? document.getElementById('ios-app-container') : null;
-        return marco ? createPortal(fab, marco) : null;
-      })()}
+      {/* Un solo botón para agregar (ronda UX 1, #28): «Agregar» arriba si hay suscripciones; el del estado vacío si no hay */}
 
 
 
       {/* Modal Overlay / Drawer styled standard form */}
       {showModal && enMarco(
         <div className={`${marcoApp ? 'absolute' : 'fixed'} inset-0 bg-slate-900/50 backdrop-blur-sm flex items-end justify-center sm:items-center p-0 sm:p-4 z-[60] animate-fade-in`}>
-          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] sm:max-h-[90vh] flex flex-col animate-slide-up">
+          <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[92%] flex flex-col animate-slide-up">
             
             {/* Modal Header */}
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
@@ -379,7 +359,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                     min="0"
                     value={monto}
                     onChange={(e) => setMonto(e.target.value)}
-                    placeholder={moneda === 'USD' ? (isEn ? 'E.g. 9.99' : 'Ej. 9,99') : (isEn ? 'E.g. 15.000' : 'Ej. 15.000')}
+                    placeholder={moneda === 'USD' ? (isEn ? 'E.g. 9.99' : 'Ej. 9,99') : moneda === 'CLP' ? (isEn ? 'E.g. 6.990' : 'Ej. 6.990') : (isEn ? 'E.g. 15.000' : 'Ej. 15.000')}
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm text-slate-900 focus:border-indigo-500 focus:bg-white outline-none transition-colors"
                     required
                   />
