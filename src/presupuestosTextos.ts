@@ -1,5 +1,5 @@
 import type { MonedaPais } from './movimientos';
-import { formatearDinero } from './formatoMoneda';
+import { formatearDinero } from './formatoMoneda.js';
 import type { AlertaPresupuesto } from './presupuestos';
 
 export type Idioma = 'ES' | 'EN';
