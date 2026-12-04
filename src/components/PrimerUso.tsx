@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { InputMiles } from './InputMiles';
-import { textosPrimerUso, movimientoPrimerUso, type PasoPrimerUso } from '../primerUso';
+import { textosPrimerUso, movimientoPrimerUso, ejemploMonto, type PasoPrimerUso } from '../primerUso';
 import { mesesParaMeta, textoDuracion } from '../suenos';
 import { formatearDinero } from '../formatoMoneda';
 import { traducirCategoria } from '../etiquetas';
@@ -112,11 +112,11 @@ export const PrimerUso: React.FC<Props> = ({ idioma, pais, datosCargados, catego
               </div>
               <div>
                 <label htmlFor="pu-sueno-meta" className={etiqueta}>{tx.suenoMeta}</label>
-                <InputMiles id="pu-sueno-meta" className={campo} valor={meta || null} onValor={setMeta} placeholder={`${tx.ej} ${pais === 'CL' ? '2.000.000' : '3.000.000'}`} />
+                <InputMiles id="pu-sueno-meta" className={campo} valor={meta || null} onValor={setMeta} placeholder={ejemploMonto(pais === 'CL' ? 2000000 : 3000000, idioma)} />
               </div>
               <div>
                 <label htmlFor="pu-sueno-mensual" className={etiqueta}>{tx.suenoMensual}</label>
-                <InputMiles id="pu-sueno-mensual" className={campo} valor={mensual || null} onValor={setMensual} placeholder={`${tx.ej} ${pais === 'CL' ? '150.000' : '300.000'}`} />
+                <InputMiles id="pu-sueno-mensual" className={campo} valor={mensual || null} onValor={setMensual} placeholder={ejemploMonto(pais === 'CL' ? 150000 : 300000, idioma)} />
               </div>
               {meta > 0 && mensual > 0 && meses !== null && (
                 <p className="text-sm font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3" aria-live="polite">
@@ -147,7 +147,7 @@ export const PrimerUso: React.FC<Props> = ({ idioma, pais, datosCargados, catego
               </div>
               <div>
                 <label htmlFor="pu-mov-monto" className={etiqueta}>{tx.monto}</label>
-                <InputMiles id="pu-mov-monto" className={`${campo} text-2xl`} valor={monto || null} onValor={setMonto} placeholder={`${tx.ej} ${pais === 'CL' ? '8.500' : '25.000'}`} />
+                <InputMiles id="pu-mov-monto" className={`${campo} text-2xl`} valor={monto || null} onValor={setMonto} placeholder={ejemploMonto(pais === 'CL' ? 8500 : 25000, idioma)} />
               </div>
               {tipo === 'Gasto' && (
                 <fieldset>

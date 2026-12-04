@@ -3289,8 +3289,9 @@ export default function App() {
       <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-[calc(11rem+env(safe-area-inset-bottom,0px))] relative">
         {/* Secciones de «Movimientos»: Balance, Suscripciones, Tarjetas y cuentas, Activos (UX 1, A5) */}
         {esSeccionDeMovimientos(activeTab) && (
-          <nav aria-label={tn.navMovimientos} className="px-5 pt-4 -mb-2 overflow-x-auto no-scrollbar">
-            <div className="flex gap-2 w-max">
+          <nav aria-label={tn.navMovimientos} className="px-5 pt-4 -mb-2">
+            {/* Etiquetas cortas y con salto de línea: a 375 px «Tarjetas y cue…» se cortaba (revisión UX de PRs) */}
+            <div className="flex flex-wrap gap-2">
               {SECCIONES_MOVIMIENTOS.map(sec => {
                 const activa = activeTab === sec.tab;
                 return (
@@ -5413,7 +5414,7 @@ export default function App() {
           </div>
         ) : activeTab === 'portafolios' ? (
           /* --- PORTAFOLIO TAB VIEW --- */
-          <div id="portafolios-tab-content" className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 space-y-6">
+          <div id="portafolios-tab-content" className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 pb-32 space-y-6">
             {/* Header Totals */}
             <div className="bg-gradient-to-br from-[#0F172A] to-[#1E293B] p-5 rounded-3xl shadow-lg border border-slate-800 text-white relative overflow-hidden shrink-0">
               <div className="absolute -top-4 -right-4 p-4 opacity-10">
@@ -5595,7 +5596,7 @@ export default function App() {
             onAddOpened={() => setAutoOpenSubModal(false)}
           />
         ) : activeTab === 'ruta' ? (
-          <div className="flex flex-col gap-4 px-4 pb-24 pt-4 animate-fade-in">
+          <div className="flex flex-col gap-4 px-4 pb-32 pt-4 animate-fade-in">
             {/* Header */}
             <div className="text-center mb-2">
               <h1 className="text-xl font-black text-slate-900">

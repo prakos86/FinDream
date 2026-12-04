@@ -3,7 +3,7 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { debeMostrarPrimerUso, esCuentaNueva, movimientoPrimerUso, clavePrimerUso, TEXTOS_PRIMER_USO } from '../../src/primerUso';
+import { ejemploMonto, debeMostrarPrimerUso, esCuentaNueva, movimientoPrimerUso, clavePrimerUso, TEXTOS_PRIMER_USO } from '../../src/primerUso';
 import { PrimerUso } from '../../src/components/PrimerUso';
 
 // Revisión UX 1, A3: primer uso guiado solo para cuentas nuevas, una vez por usuario.
@@ -32,6 +32,12 @@ describe('primer uso guiado', () => {
     expect(esCuentaNueva('2026-11-28T10:00:00Z', ahora)).toBe(true);
     expect(esCuentaNueva('2026-11-20T10:00:00Z', ahora)).toBe(false);
     expect(esCuentaNueva('no-es-fecha', ahora)).toBe(false);
+  });
+
+  it('el ejemplo de monto usa el prefijo del idioma y el formato de pesos de la app', () => {
+    expect(ejemploMonto(25000, 'ES')).toBe('Ej. 25.000');
+    expect(ejemploMonto(25000, 'EN')).toBe('e.g. 25.000');
+    expect(TEXTOS_PRIMER_USO.EN.movTitulo).toBe('Log your first expense or income');
   });
 
   it('la marca es por usuario', () => {

@@ -66,7 +66,7 @@ describe('pendientes de QA', () => {
   it('el monto del gasto tiene un ejemplo con puntos, no «0»', () => {
     const form = leer('components', 'TransactionForm.tsx');
     expect(form).not.toContain('placeholder="0"');
-    expect(form).toContain("selectedCountry === 'CL' ? '8.500' : '25.000'");
+    expect(form).toContain("ejemploMonto(selectedCountry === 'CL' ? 8500 : 25000");
   });
   it('el formulario de recurrentes se pinta dentro del marco de la app', () => {
     const rec = leer('components', 'GastosRecurrentes.tsx');

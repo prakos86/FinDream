@@ -4,6 +4,7 @@
  */
 import type { Transaccion, TipoMovimiento } from './types';
 import { descripcionPorDefecto, CATEGORIA_POR_DEFECTO } from './formularioMovimiento';
+import { formatearNumero } from './formatoMoneda';
 
 export type PasoPrimerUso = 'pais' | 'sueno' | 'movimiento' | 'listo';
 export const PASOS_PRIMER_USO: PasoPrimerUso[] = ['pais', 'sueno', 'movimiento', 'listo'];
@@ -71,7 +72,7 @@ export const TEXTOS_PRIMER_USO = {
   ES: {
     dialogo: 'Primeros pasos en FinDream',
     progreso: (n: number, total: number) => `Paso ${n} de ${total}`,
-    saltar: 'Saltar por ahora',
+    saltar: 'Saltar el tutorial',
     saltarPaso: 'Omitir este paso',
     continuar: 'Continuar',
     ej: 'Ej.',
@@ -87,7 +88,7 @@ export const TEXTOS_PRIMER_USO = {
     suenoMeta: 'Cuánto cuesta',
     suenoMensual: 'Cuánto puedes ahorrar al mes',
     suenoPlan: (monto: string, duracion: string) => `Con ${monto} al mes lo logras en ${duracion}.`,
-    suenoFalta: 'Escribe el nombre, la meta y el ahorro mensual.',
+    suenoFalta: 'Escribe el nombre del sueño, cuánto cuesta y cuánto ahorras al mes.',
     suenoGuardar: 'Guardar mi sueño',
     movTitulo: 'Registra tu primer movimiento',
     movTexto: 'Un gasto de hoy o tu ingreso del mes. Así empiezas a ver tu plata.',
@@ -107,10 +108,10 @@ export const TEXTOS_PRIMER_USO = {
   EN: {
     dialogo: 'Getting started with FinDream',
     progreso: (n: number, total: number) => `Step ${n} of ${total}`,
-    saltar: 'Skip for now',
+    saltar: 'Skip the tutorial',
     saltarPaso: 'Skip this step',
     continuar: 'Continue',
-    ej: 'E.g.',
+    ej: 'e.g.',
     cargando: 'Loading your data…',
     paisTitulo: 'Where do you manage your money?',
     paisTexto: "We use your country's currency and options. You can change it later from the header.",
@@ -123,23 +124,30 @@ export const TEXTOS_PRIMER_USO = {
     suenoMeta: 'What it costs',
     suenoMensual: 'How much you can save per month',
     suenoPlan: (monto: string, duracion: string) => `Saving ${monto} a month, you get there in ${duracion}.`,
-    suenoFalta: 'Enter the name, the goal and the monthly saving.',
+    suenoFalta: "Enter the dream's name, what it costs and what you save each month.",
     suenoGuardar: 'Save my dream',
-    movTitulo: 'Log your first transaction',
+    movTitulo: 'Log your first expense or income',
     movTexto: "An expense from today or this month's income. That's how you start seeing your money.",
     gasto: 'Expense',
     ingreso: 'Income',
-    tipo: 'Transaction type',
+    tipo: 'Expense or income',
     monto: 'Amount',
     categoria: 'Category',
     descripcion: 'Description (optional)',
     descripcionEj: 'E.g. Lunch',
     movFalta: 'Enter an amount greater than zero.',
-    movGuardar: 'Save transaction',
+    movGuardar: 'Save',
     listoTitulo: "Done! You're on your way",
     listoTexto: 'Now we take you to My Path: your next steps, from your spending to your dreams.',
     irRuta: 'Go to My Path',
   },
 } as const;
+
+/**
+ * Ejemplo de monto para placeholders: prefijo según idioma («Ej.» / «e.g.») y el número con el formato
+ * único de pesos de la app (punto de miles también en EN, QA M13), igual al que muestra el campo al escribir.
+ */
+export const ejemploMonto = (n: number, idioma: Idioma): string =>
+  `${idioma === 'EN' ? 'e.g.' : 'Ej.'} ${formatearNumero(n)}`;
 
 export const textosPrimerUso = (idioma: Idioma) => TEXTOS_PRIMER_USO[idioma] ?? TEXTOS_PRIMER_USO.ES;
