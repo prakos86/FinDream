@@ -129,9 +129,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         timestamp: new Date().toISOString()
       };
       setChatMessages([initialGreeting]);
-    } else if (chatMessages.length === 1 && chatMessages[0].id === 'chat-init-0' && chatMessages[0].text !== texto) {
-      // Si solo está el saludo inicial, se rehace al cambiar de idioma (QA M13: quedaba en español)
-      setChatMessages([{ ...chatMessages[0], text: texto }]);
+    } else if (chatMessages[0]?.id === 'chat-init-0' && chatMessages[0].text !== texto) {
+      // El saludo inicial se rehace al cambiar de idioma aunque ya haya conversación
+      // (QA M13 y ronda de producción: seguía en español en modo EN tras chatear)
+      setChatMessages(prev => prev.map(m => (m.id === 'chat-init-0' ? { ...m, text: texto } : m)));
     }
   }, [selectedLanguage, userProfile.nombre, t]);
 

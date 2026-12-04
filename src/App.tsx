@@ -6,6 +6,7 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react'; 
 import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { InputMiles } from './components/InputMiles';
+import { InputFecha } from './components/InputFecha';
 import { auth, setCachedAccessToken } from './firebase';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
@@ -115,7 +116,7 @@ import { clavePrimerUso, debeMostrarPrimerUso } from './primerUso';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
-import { conCantidad, textoLimpiarMovimientos } from './textos';
+import { conCantidad, textoLimpiarMovimientos, textoCambioPais } from './textos';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 /** Segundos que el globo "Prueba importar tu extracto" queda visible por sesión (QA B8). */
@@ -1037,6 +1038,15 @@ export default function App() {
   const [customProductRecommendations, setCustomProductRecommendations] = useState<any[]>([]);
   const [customProductQuery, setCustomProductQuery] = useState('');
   const [recommendationMode, setRecommendationMode] = useState<'ai' | 'explore' | 'manual'>('ai');
+  // Las recomendaciones de IA vienen en el idioma en que se pidieron: al cambiar de idioma se descartan
+  // para no mostrar inglés en ES (QA ronda 2); el usuario las vuelve a pedir en el idioma actual.
+  const idiomaRecomendacionesRef = useRef(selectedLanguage);
+  useEffect(() => {
+    if (idiomaRecomendacionesRef.current === selectedLanguage) return;
+    idiomaRecomendacionesRef.current = selectedLanguage;
+    setCustomProductRecommendations([]);
+    setCustomProductError(null);
+  }, [selectedLanguage]);
 
   const [editPortafolioNombre, setEditPortafolioNombre] = useState('');
   const [editPortafolioValor, setEditPortafolioValor] = useState('');
@@ -1583,6 +1593,13 @@ export default function App() {
 
   // Avisos globales (Dynamic Island): estado + temporizador; se pintan en <CapaAvisos />.
   const { aviso: notchAlert, triggerDynamicIsland, cerrar: cerrarAvisoGlobal } = useAvisoGlobal();
+  // Cambio de país desde el encabezado: avisa que los datos del otro país siguen guardados (UX 1, M3)
+  const cambiarPaisConAviso = (pais: 'CO' | 'CL') => {
+    if (pais === selectedCountry) return;
+    setSelectedCountry(pais);
+    const aviso = textoCambioPais(pais, selectedLanguage);
+    triggerDynamicIsland(aviso.titulo, aviso.texto, true);
+  };
 
   // Aviso tras "Borrar mis datos" / "Eliminar mi cuenta" (la app recarga al terminar).
   // Tras eliminar la cuenta se ve el splash (encima de los avisos): el mensaje va en el splash (QA #17).
@@ -1976,7 +1993,7 @@ export default function App() {
                     file.name.toLowerCase().endsWith('.mkv') ||
                     file.name.toLowerCase().endsWith('.3gp');
     if (isVideo) {
-      triggerDynamicIsland("Procesando", selectedLanguage === 'ES' ? `Analizando video con IA: ${file.name}...` : `Analyzing video with AI: ${file.name}...`, true);
+      triggerDynamicIsland(selectedLanguage === 'ES' ? "Procesando" : "Processing", selectedLanguage === 'ES' ? `Analizando video con IA: ${file.name}...` : `Analyzing video with AI: ${file.name}...`, true);
       
       let wakeLock: any = null;
       try {
@@ -2125,7 +2142,7 @@ export default function App() {
         }
       }
     } else {
-      triggerDynamicIsland("Procesando", selectedLanguage === 'ES' ? `Analizando documento con IA: ${file.name}...` : `Analyzing document with AI: ${file.name}...`, true);
+      triggerDynamicIsland(selectedLanguage === 'ES' ? "Procesando" : "Processing", selectedLanguage === 'ES' ? `Analizando documento con IA: ${file.name}...` : `Analyzing document with AI: ${file.name}...`, true);
       try {
         let fileBase64 = '';
         let mimeType = file.type;
@@ -3226,11 +3243,12 @@ export default function App() {
               </span>
               <select
                 value={selectedCountry}
-                onChange={(e) => { handleTap(); setSelectedCountry(e.target.value as any); }}
-                className="absolute inset-0 opacity-0 cursor-pointer text-[10px]"
+                aria-label={selectedLanguage === 'ES' ? 'País y moneda' : 'Country and currency'}
+                onChange={(e) => { handleTap(); cambiarPaisConAviso(e.target.value as 'CO' | 'CL'); }}
+                className="absolute inset-0 opacity-0 cursor-pointer text-[10px] selector-claro"
               >
-                <option value="CO">🇨🇴 CO (COP)</option>
-                <option value="CL">🇨🇱 CL (CLP)</option>
+                <option value="CO" className="bg-white text-slate-900">🇨🇴 Colombia (COP)</option>
+                <option value="CL" className="bg-white text-slate-900">🇨🇱 Chile (CLP)</option>
               </select>
             </div>
           )}
@@ -3242,11 +3260,12 @@ export default function App() {
             </span>
             <select
               value={selectedLanguage}
+              aria-label={selectedLanguage === 'ES' ? 'Idioma' : 'Language'}
               onChange={(e) => { handleTap(); setSelectedLanguage(e.target.value as any); }}
-              className="absolute inset-0 opacity-0 cursor-pointer text-[10px]"
+              className="absolute inset-0 opacity-0 cursor-pointer text-[10px] selector-claro"
             >
-              <option value="ES">ES</option>
-              <option value="EN">EN</option>
+              <option value="ES" className="bg-white text-slate-900">Español (ES)</option>
+              <option value="EN" className="bg-white text-slate-900">English (EN)</option>
             </select>
           </div>
 
@@ -3335,6 +3354,8 @@ export default function App() {
                   </label>
                   <input
                     type="date"
+                    lang={selectedLanguage === 'ES' ? 'es-CO' : 'en'}
+                    aria-label={selectedLanguage === 'ES' ? 'Desde' : 'From'}
                     value={rangoInicio}
                     max={rangoFin || undefined}
                     onChange={(e) => setRangoInicio(e.target.value)}
@@ -3347,6 +3368,8 @@ export default function App() {
                   </label>
                   <input
                     type="date"
+                    lang={selectedLanguage === 'ES' ? 'es-CO' : 'en'}
+                    aria-label={selectedLanguage === 'ES' ? 'Hasta' : 'To'}
                     value={rangoFin}
                     min={rangoInicio || undefined}
                     onChange={(e) => setRangoFin(e.target.value)}
@@ -6609,11 +6632,12 @@ export default function App() {
 
                 <div>
                   <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
-                  <input
-                    type="date"
+                  <InputFecha
+                    idioma={selectedLanguage}
+                    aria-label={selectedLanguage === 'ES' ? 'Fecha del movimiento' : 'Transaction date'}
                     value={quickAddFecha}
-                    onChange={(e) => { handleTap(); setQuickAddFecha(e.target.value); }}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white"
+                    onValor={(v) => { handleTap(); setQuickAddFecha(v); }}
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white"
                   />
                 </div>
 

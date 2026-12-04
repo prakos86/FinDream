@@ -44,7 +44,8 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
   const [showModal, setShowModal] = useState(false);
   const [nombre, setNombre] = useState('');
   const [monto, setMonto] = useState('');
-  const [moneda, setMoneda] = useState<'USD' | 'CLP' | 'COP'>('USD');
+  // Moneda por defecto: la del país activo (QA ronda 2: en Chile salía USD)
+  const [moneda, setMoneda] = useState<'USD' | 'CLP' | 'COP'>(monedaPais);
   const [frecuencia, setFrecuencia] = useState<'Mensual' | 'Anual'>('Mensual');
   
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -97,7 +98,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
   const handleOpenAdd = () => {
     setNombre('');
     setMonto('');
-    setMoneda('USD');
+    setMoneda(monedaPais);
     setFrecuencia('Mensual');
     setEditingId(null);
     setFormError('');

@@ -48,3 +48,7 @@ body {
     scrollbar-width: none;
   }
 }
+
+/* Opciones de los selectores de país e idioma: se veían blanco sobre blanco (UX 1, M3) */
+.selector-claro { color-scheme: light; color: #0f172a; background-color: #ffffff; }
+.selector-claro option { color: #0f172a; background-color: #ffffff; }

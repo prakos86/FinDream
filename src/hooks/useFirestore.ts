@@ -40,6 +40,11 @@ export const useFirestore = (
   // recrearía el documento con los datos en memoria).
   const sincronizacionDetenidaRef = useRef(false);
 
+  // Idioma actual para avisos que salen de listeners creados antes de cambiarlo
+  // (QA: «Local Mode Active» salía en inglés con la app en ES al cerrar sesión).
+  const idiomaRef = useRef(selectedLanguage);
+  idiomaRef.current = selectedLanguage;
+
   const userProfileRef = useRef(userProfile);
   useEffect(() => {
     userProfileRef.current = userProfile;
@@ -183,9 +188,10 @@ export const useFirestore = (
         setIsSyncing(false);
         setIsLocalMode(true);
         setTimeout(() => {
+          const es = idiomaRef.current !== 'EN';
           triggerDynamicIsland(
-            selectedLanguage === 'ES' ? 'Modo Local Activo' : 'Local Mode Active',
-            selectedLanguage === 'ES' ? 'Tus datos no se respaldan en la nube. Inicia sesión con Google o con tu correo y contraseña para sincronizar.' : 'Your data is only stored locally. Sign in with Google or email and password to sync.',
+            es ? 'Modo Local Activo' : 'Local Mode Active',
+            es ? 'Tus datos no se respaldan en la nube. Inicia sesión con Google o con tu correo y contraseña para sincronizar.' : 'Your data is only stored locally. Sign in with Google or email and password to sync.',
             false,
             DURACION_AVISO_LOCAL_MS
           );

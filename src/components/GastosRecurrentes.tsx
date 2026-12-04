@@ -1,4 +1,8 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+
+/** El formulario se pinta dentro del marco de la app (QA ronda 2: el overlay cubría toda la ventana en escritorio). */
+const enMarcoApp = (nodo: React.ReactElement, marco: HTMLElement | null): React.ReactNode => (marco ? createPortal(nodo, marco) : nodo);
 import { formatearDinero } from '../formatoMoneda';
 import { hoyLocal } from '../fechas';
 import { traducirFormaPago, traducirCategoria, traducirFrecuencia } from '../etiquetas';
@@ -47,6 +51,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   
   // Estado para modal de creación/edición
   const [showForm, setShowForm] = useState(false);
+  const marcoApp = typeof document !== 'undefined' ? document.getElementById('ios-app-container') : null;
   const [editando, setEditando] = useState<GastoRecurrente | null>(null);
   
   // Valores por defecto del formulario
@@ -451,8 +456,8 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
 
       {/* Slide-Up modal form */}
       <AnimatePresence>
-        {showForm && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center z-50">
+        {showForm && enMarcoApp(
+          <div className={`${marcoApp ? 'absolute' : 'fixed'} inset-0 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center z-50`}>
             <motion.div 
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
@@ -765,7 +770,8 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 </button>
               </div>
             </motion.div>
-          </div>
+          </div>,
+          marcoApp
         )}
       </AnimatePresence>
     </div>

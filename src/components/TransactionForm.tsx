@@ -3,6 +3,7 @@ import { hoyLocal } from '../fechas';
 import { formatearNumero } from '../formatoMoneda';
 import { traducirCategoria } from '../etiquetas';
 import { InputMiles } from './InputMiles';
+import { InputFecha } from './InputFecha';
 import { errorMontoMovimiento } from '../validaciones';
 import { motion } from 'motion/react';
 import { Mic, MicOff, DollarSign } from 'lucide-react';
@@ -319,8 +320,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             </div>
             <InputMiles
               id="input-monto"
-              placeholder="0"
-              valor={Number(popupMonto) || 0}
+              placeholder={`${selectedLanguage === 'ES' ? 'Ej.' : 'E.g.'} ${selectedCountry === 'CL' ? '8.500' : '25.000'}`}
+              valor={Number(popupMonto) || null}
               aria-label={selectedLanguage === 'ES' ? 'Monto' : 'Amount'}
               aria-invalid={errorMonto ? true : undefined}
               aria-describedby={errorMonto ? 'error-monto' : undefined}
@@ -438,12 +439,13 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
         <div>
           <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
-          <input
+          <InputFecha
             id="input-fecha-movimiento"
-            type="date"
+            idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+            aria-label={selectedLanguage === 'ES' ? 'Fecha del movimiento' : 'Transaction date'}
             value={popupFecha}
-            onChange={(e) => { handleTap(); setPopupFecha(e.target.value); }}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+            onValor={(v) => { handleTap(); setPopupFecha(v); }}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
           />
         </div>
 
