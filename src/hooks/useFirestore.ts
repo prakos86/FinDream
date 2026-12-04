@@ -285,7 +285,7 @@ export const useFirestore = (
               gastosRecurrentes: gastosRecurrentes.map(g => ({ ...g })),
               updatedAt: new Date().toISOString()
             };
-            setDoc(userDocRef, payload).catch(e => console.error(e));
+            setDoc(userDocRef, payload, { merge: true }).catch(e => console.error(e));
             setLastSyncedTime(new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
             setIsSyncing(false);
           }

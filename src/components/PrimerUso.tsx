@@ -37,6 +37,17 @@ export const PrimerUso: React.FC<Props> = ({ idioma, pais, datosCargados, catego
   const [error, setError] = useState<string | null>(null);
   const tituloRef = useRef<HTMLHeadingElement | null>(null);
 
+  // Esc salta el tutorial; en «¡Listo!» lo termina (ronda UX 1, F4)
+  useEffect(() => {
+    const alTeclado = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      onTerminar(paso === 'listo');
+    };
+    window.addEventListener('keydown', alTeclado);
+    return () => window.removeEventListener('keydown', alTeclado);
+  }, [paso, onTerminar]);
+
   // Al cambiar de paso, el foco va al título (lectores de pantalla y teclado).
   useEffect(() => { tituloRef.current?.focus(); setError(null); }, [paso]);
 
@@ -108,7 +119,7 @@ export const PrimerUso: React.FC<Props> = ({ idioma, pais, datosCargados, catego
             <div className="space-y-3">
               <div>
                 <label htmlFor="pu-sueno-nombre" className={etiqueta}>{tx.suenoNombre}</label>
-                <input id="pu-sueno-nombre" className={campo} value={nombre} maxLength={60} placeholder={tx.suenoNombreEj} onChange={e => setNombre(e.target.value)} />
+                <input id="pu-sueno-nombre" className={campo} value={nombre} maxLength={60} placeholder={pais === 'CL' ? tx.suenoNombreEjCL : tx.suenoNombreEj} onChange={e => setNombre(e.target.value)} />
               </div>
               <div>
                 <label htmlFor="pu-sueno-meta" className={etiqueta}>{tx.suenoMeta}</label>
@@ -127,7 +138,10 @@ export const PrimerUso: React.FC<Props> = ({ idioma, pais, datosCargados, catego
             </div>
             <div className="mt-5 flex flex-col gap-1">
               <button type="button" className={btnPrincipal} disabled={!datosCargados} onClick={guardarSueno}>{datosCargados ? tx.suenoGuardar : tx.cargando}</button>
-              <button type="button" className={btnSecundario} onClick={() => setPaso('movimiento')}>{tx.saltarPaso}</button>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className={btnSecundario} onClick={() => setPaso('pais')}>← {tx.volver}</button>
+                <button type="button" className={btnSecundario} onClick={() => setPaso('movimiento')}>{tx.saltarPaso}</button>
+              </div>
             </div>
           </section>
         )}
@@ -170,7 +184,10 @@ export const PrimerUso: React.FC<Props> = ({ idioma, pais, datosCargados, catego
             </div>
             <div className="mt-5 flex flex-col gap-1">
               <button type="button" className={btnPrincipal} disabled={!datosCargados} onClick={guardarMovimiento}>{datosCargados ? tx.movGuardar : tx.cargando}</button>
-              <button type="button" className={btnSecundario} onClick={() => setPaso('listo')}>{tx.saltarPaso}</button>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" className={btnSecundario} onClick={() => setPaso('sueno')}>← {tx.volver}</button>
+                <button type="button" className={btnSecundario} onClick={() => setPaso('listo')}>{tx.saltarPaso}</button>
+              </div>
             </div>
           </section>
         )}

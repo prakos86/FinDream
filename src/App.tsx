@@ -8,6 +8,7 @@ import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { InputMiles } from './components/InputMiles';
 import { InputFecha } from './components/InputFecha';
 import { auth, setCachedAccessToken } from './firebase';
+import { paisDispositivo, guardarPaisDispositivo, paisCuentaEnCache, leerPaisCuenta, guardarPaisCuenta, resolverPais, type PaisApp } from './paisCuenta';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged } from 'firebase/auth';
@@ -912,22 +913,24 @@ export default function App() {
   }, [showPluHint]);
   
   // Country & Language config state
+  // País por cuenta (ronda UX 1, F1): sin sesión se usa el del dispositivo; con sesión, el de users/{uid}
   const [selectedCountry, setSelectedCountry] = useState<'CO' | 'CL'>(() => {
-    try {
-      const saved = localStorage.getItem('findream_selected_country');
-      if (saved === 'CO' || saved === 'CL') return saved;
-    } catch {}
-    return 'CO';
+    const uid = auth.currentUser?.uid;
+    return (uid && paisCuentaEnCache(uid)) || paisDispositivo();
   });
+  // uid cuyo país ya se cargó; hasta entonces no se escribe nada en la cuenta
+  const paisCargadoParaRef = useRef<string | null>(null);
   const [selectedLanguage, setSelectedLanguage] = useState<'ES' | 'EN'>('ES');
   const [showCountrySelector, setShowCountrySelector] = useState(false);
   const [hasShownCountrySelector, setHasShownCountrySelector] = useState(false);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('findream_selected_country', selectedCountry);
-    } catch {}
-  }, [selectedCountry]);
+    const uid = user && !user.isAnonymous ? user.uid : null;
+    if (!uid) { guardarPaisDispositivo(selectedCountry); return; }
+    if (paisCargadoParaRef.current !== uid) return;
+    if (paisCuentaEnCache(uid) === selectedCountry) return;
+    guardarPaisCuenta(uid, selectedCountry).catch(e => console.warn('[pais] No se pudo guardar el país de la cuenta', e));
+  }, [selectedCountry, user]);
 
   // AI Chat Messages state (preserved across tabs)
   const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
@@ -1167,6 +1170,26 @@ export default function App() {
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser);
+      // Al entrar o cambiar de cuenta se carga SU país; al salir, el del dispositivo (ronda UX 1, F1)
+      if (currentUser && !currentUser.isAnonymous) {
+        const uid = currentUser.uid;
+        paisCargadoParaRef.current = null;
+        const enCache = paisCuentaEnCache(uid);
+        if (enCache) setSelectedCountry(enCache);
+        leerPaisCuenta(uid)
+          .then((p) => {
+            if (auth.currentUser?.uid !== uid) return;
+            setSelectedCountry(resolverPais({ conSesion: true, paisCuenta: p ?? enCache }));
+          })
+          .catch((e) => {
+            console.warn('[pais] No se pudo leer el país de la cuenta', e);
+            if (auth.currentUser?.uid === uid && !enCache) setSelectedCountry('CO');
+          })
+          .finally(() => { if (auth.currentUser?.uid === uid) paisCargadoParaRef.current = uid; });
+      } else {
+        paisCargadoParaRef.current = null;
+        setSelectedCountry(paisDispositivo());
+      }
       if (currentUser && !currentUser.isAnonymous) {
         console.log('Auth state changed - usuario autenticado:', currentUser.email);
         setIsAppLocked(false);
@@ -2447,9 +2470,13 @@ export default function App() {
     
     // Si NO llegó a considerarse mantener presionado (fue un clic corto)
     if (!isHoldingRef.current) {
+      // Toque corto (también en pantallas táctiles, donde no llega el click): formulario directo (ronda UX 1, #27)
       handleTap();
-      setPopupInitialChoice('choice');
+      setInitialTransactionForModal(null);
+      setPopupInitialChoice('form');
       setIsAddingOpen(true);
+      setShowPlusHint(false);
+      try { localStorage.setItem('findream_plus_hint_dismissed', 'true'); } catch {}
     }
     
     isHoldingRef.current = false;
@@ -5858,7 +5885,7 @@ export default function App() {
 
       {/* Floating Action Button (Moved to bottom right to avoid overlap with 5 tabs) */}
       {activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') && (
-        <div className="absolute left-1/2 -translate-x-1/2 z-50"
+        <div className="absolute left-1/2 -translate-x-1/2 z-40"
           style={{
             bottom: 'calc(4rem - 11px + env(safe-area-inset-bottom, 0px))'
           }}>
@@ -5882,7 +5909,7 @@ export default function App() {
             }}
             className="w-14 h-14 bg-[#0d9488] rounded-full flex items-center justify-center text-white border-[3px] border-white shadow-lg active:scale-95 duration-200 cursor-pointer select-none"
             aria-label={selectedLanguage === 'ES' ? 'Agregar movimiento' : 'Add transaction'}
-            title={selectedLanguage === 'ES' ? 'Presiona para elegir; mantén presionado para dictar con voz' : 'Tap to choose; press and hold to dictate by voice'}
+            title={selectedLanguage === 'ES' ? 'Toca para registrar; mantén presionado para dictar con voz' : 'Tap to add; press and hold to dictate by voice'}
           >
             <Plus className="w-7 h-7 stroke-[3px]" aria-hidden="true" />
           </button>
@@ -6305,7 +6332,7 @@ export default function App() {
                       </div>
                       <div className="flex flex-col text-left">
                         <span className="text-xs font-extrabold text-slate-800">
-                          {selectedLanguage === 'ES' ? 'Cargar Documento o Video (PDF, Excel, Foto, Video)' : 'Upload Document or Video (PDF, Excel, Photo, Video)'}
+                          {selectedLanguage === 'ES' ? 'Importar extracto o documento (PDF, Excel, foto o video)' : 'Import statement or document (PDF, Excel, photo or video)'}
                         </span>
                         <span className="text-[9px] text-gray-400 mt-1 leading-relaxed">
                           {selectedLanguage === 'ES' 

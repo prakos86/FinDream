@@ -605,7 +605,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           nombre: s.nombre,
           meta: s.meta,
           ahorroAcumulado: s.ahorroAcumulado || 0,
-          ahorroManual: s.ahorroManual || 0,
+          // Nombre explícito: es el plan mensual, no dinero ya asignado (ronda UX 1, #27)
+          planAhorroMensual: s.ahorroManual || 0,
           faltaAhorrar: Math.max(0, s.meta - (s.ahorroAcumulado || 0)),
           esActivo: s.id === activeSuenoId,
           historialAvances: (s.historialAvances || []).slice(-6) // últimos 6 meses
