@@ -79,7 +79,7 @@ export const TendenciaMensual: React.FC<TendenciaMensualProps> = ({ transaccione
               key={n}
               type="button"
               onClick={() => setMeses(n)}
-              className={`px-2.5 py-1 text-[10px] font-black rounded-md cursor-pointer transition-colors ${meses === n ? 'bg-[#312E81] text-white' : 'text-gray-600'}`}
+              className={`px-2.5 py-1 text-[11px] font-black rounded-md cursor-pointer transition-colors ${meses === n ? 'bg-[#312E81] text-white' : 'text-gray-600'}`}
             >
               {n} {es ? 'meses' : 'months'}
             </button>

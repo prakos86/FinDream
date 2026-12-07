@@ -133,7 +133,7 @@ export default function ProductosPanel({
                         <h4 className="text-xs font-black text-slate-100">{selectedLanguage === 'ES' ? 'Consumo General de Portafolio' : 'Overall portfolio usage'}</h4>
                       </div>
                       <div className="text-right">
-                        <span className="text-[10px] font-black text-teal-400 bg-teal-950/55 border border-teal-800/40 px-2.5 py-0.5 rounded-full select-none">
+                        <span className="text-[11px] font-black text-teal-400 bg-teal-950/55 border border-teal-800/40 px-2.5 py-0.5 rounded-full select-none">
                           {pctSafe}% {selectedLanguage === 'ES' ? 'Usado' : 'Used'}
                         </span>
                       </div>
@@ -170,7 +170,7 @@ export default function ProductosPanel({
                       </div>
                       <div className="text-left">
                         <h4 className="text-xs font-black text-slate-800 uppercase tracking-widest">{t('productos_vigentes')}</h4>
-                        <p className="text-[10px] text-slate-500 font-semibold leading-tight">{t('vincular_pagos')}</p>
+                        <p className="text-[11px] text-slate-500 font-semibold leading-tight">{t('vincular_pagos')}</p>
                       </div>
                     </div>
                     <button
@@ -253,7 +253,7 @@ export default function ProductosPanel({
                         if (franchiseEl) franchiseEl.value = activeFranchises[0];
                       }}>
                     <div className="bg-slate-100/90 p-4 rounded-xl border border-slate-400 space-y-3 text-left">
-                      <span className="text-[10px] font-black uppercase text-[#004D40] tracking-wider block">
+                      <span className="text-[11px] font-black uppercase text-[#004D40] tracking-wider block">
                         {editingProducto 
                           ? (selectedLanguage === 'ES' ? 'Editar Producto' : 'Edit Product')
                           : t('registrar_producto')
@@ -365,7 +365,7 @@ export default function ProductosPanel({
 
                     {/* List of active products - with high contrast darken styles */}
                     <div className="space-y-3 text-left">
-                      <span className="text-[10px] font-black uppercase text-slate-800 tracking-wider block">
+                      <span className="text-[11px] font-black uppercase text-slate-800 tracking-wider block">
                         {t('productos_vigentes')} ({filteredList.length})
                       </span>
                       
@@ -389,11 +389,11 @@ export default function ProductosPanel({
                                   <div className="text-left">
                                     <span className="text-xs font-black text-slate-900 block leading-tight text-left">
                                       {prod.banco}{" "}
-                                      <span className="font-extrabold text-[#00796B] text-[10px] bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200/50">
+                                      <span className="font-extrabold text-[#00796B] text-[11px] bg-teal-50 px-2 py-0.5 rounded-full border border-teal-200/50">
                                         {translateProduct(prod.tipo, selectedLanguage)}
                                       </span>
                                       {prod.franquicia && (
-                                        <span className="font-extrabold text-blue-800 text-[10px] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/50 ml-1">
+                                        <span className="font-extrabold text-blue-800 text-[11px] bg-blue-50 px-2 py-0.5 rounded-full border border-blue-200/50 ml-1">
                                           {translateFranchise(prod.franquicia, selectedLanguage)}
                                         </span>
                                       )}
@@ -516,7 +516,7 @@ export default function ProductosPanel({
                       <h3 className="text-sm font-black text-slate-900 mt-1">
                         {selectedLanguage === 'ES' ? '¿Qué producto financiero buscas?' : 'What financial product are you seeking?'}
                       </h3>
-                      <p className="text-[10px] text-slate-600 font-medium leading-relaxed">
+                      <p className="text-[11px] text-slate-600 font-medium leading-relaxed">
                         {selectedLanguage === 'ES' 
                           ? 'Dile a la IA tus necesidades específicas (bajas tasas, sin costo, cashback) en tu país y te sugerirá las mejores opciones.' 
                           : 'Specify your needs (low rates, no fees, cashback) in your country and the AI will recommend prime choices.'}
@@ -545,7 +545,7 @@ export default function ProductosPanel({
                               setCustomProductQuery(tag.query);
                               handleCustomProductSearch(tag.query);
                             }}
-                            className="px-2.5 py-1 text-[10px] font-extrabold text-slate-900 bg-slate-200 hover:bg-slate-300 hover:text-teal-950 rounded-lg transition-all cursor-pointer border border-slate-500 hover:border-teal-400 shadow-xs"
+                            className="px-2.5 py-1 text-[11px] font-extrabold text-slate-900 bg-slate-200 hover:bg-slate-300 hover:text-teal-950 rounded-lg transition-all cursor-pointer border border-slate-500 hover:border-teal-400 shadow-xs"
                           >
                             {tag.label}
                           </button>
@@ -615,20 +615,20 @@ export default function ProductosPanel({
                     <div className="p-10 text-center space-y-3 bg-white/75 rounded-3xl border border-slate-200">
                       <Loader2 className="w-7 h-7 animate-spin mx-auto text-[#00897B]" />
                       <p className="text-xs font-black text-slate-800 uppercase tracking-widest">{selectedLanguage === 'ES' ? 'Analizando mercado local' : 'Scanning local financial market'}</p>
-                      <p className="text-[10px] text-slate-500 font-semibold">{selectedLanguage === 'ES' ? 'Buscando las mejores ofertas bancarias en internet...' : 'Mapping bank policies, interest rates, and fee waivers...'}</p>
+                      <p className="text-[11px] text-slate-500 font-semibold">{selectedLanguage === 'ES' ? 'Buscando las mejores ofertas bancarias en internet...' : 'Mapping bank policies, interest rates, and fee waivers...'}</p>
                     </div>
                   )}
 
                   {!isSearchingCustomProducts && customProductRecommendations && (
                     <div className="space-y-4">
                       <div className="flex justify-between items-center px-1">
-                        <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider">
+                        <span className="text-[11px] font-black uppercase text-slate-500 tracking-wider">
                           {selectedLanguage === 'ES' ? 'Opciones sugeridas por la IA' : 'AI generated matches'}
                         </span>
                         <button
                           type="button"
                           onClick={() => setCustomProductRecommendations(null)}
-                          className="text-[10px] text-slate-500 hover:text-rose-600 font-bold transition"
+                          className="text-[11px] text-slate-500 hover:text-rose-600 font-bold transition"
                         >
                           {selectedLanguage === 'ES' ? 'Limpiar resultados ✕' : 'Clear matches ✕'}
                         </button>
@@ -730,7 +730,7 @@ export default function ProductosPanel({
                     </div>
                     <div>
                       <h4 className="text-xs font-black text-slate-800 uppercase tracking-widest text-left">{t('recomendaciones_ai')}</h4>
-                      <p className="text-[10px] text-slate-500 font-semibold leading-tight text-left">{t('sincronizado_ai')}</p>
+                      <p className="text-[11px] text-slate-500 font-semibold leading-tight text-left">{t('sincronizado_ai')}</p>
                     </div>
                   </div>
 
@@ -819,7 +819,7 @@ export default function ProductosPanel({
         </div>
 
         {/* Minimal info brand footer */}
-        <div className="text-center pt-2 text-[10px] text-gray-500 space-y-0.5 pb-10 mt-4">
+        <div className="text-center pt-2 text-[11px] text-gray-500 space-y-0.5 pb-10 mt-4">
           <p>© FinDream</p>
           <p className="flex items-center justify-center gap-1">
             {selectedLanguage === 'ES' ? 'Recomendaciones con IA de' : 'AI recommendations by'} <span className="font-semibold text-[#00897B]">Google Gemini</span>

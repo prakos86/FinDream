@@ -66,7 +66,7 @@ export default function SuenosPanel({
         </div>
 
         {/* Minimal info brand footer */}
-        <div className="text-center pt-2 text-[10px] text-gray-500 space-y-0.5 pb-10 mt-4">
+        <div className="text-center pt-2 text-[11px] text-gray-500 space-y-0.5 pb-10 mt-4">
           <p>© FinDream</p>
           <p className="flex items-center justify-center gap-1">
             {selectedLanguage === 'ES' ? 'Proyección de metas y curva de cumplimiento' : 'Goal projection and progress curve'}

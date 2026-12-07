@@ -1154,7 +1154,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
                   </div>
                 </div>
                 <div className="flex items-center gap-2 mt-1 px-1">
-                  <span className="text-[10px] text-slate-500 font-bold">
+                  <span className="text-[11px] text-slate-500 font-bold">
                     {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                   {!isUser && (
@@ -1198,7 +1198,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             <button
               key={idx}
               onClick={() => handleSendChatMessage(sugg.query)}
-              className="flex-shrink-0 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[10px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98"
+              className="flex-shrink-0 bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98"
             >
               💡 {sugg.label}
             </button>
@@ -1214,7 +1214,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             <span className="text-[9px] font-black text-[#00897B] uppercase tracking-wider leading-none">
               PRAKO IA
             </span>
-            <span className="ml-auto text-[10px] font-black text-slate-500 bg-slate-50 border border-slate-200 rounded-full px-2 py-0.5 whitespace-nowrap">
+            <span className="ml-auto text-[11px] font-black text-slate-500 bg-slate-50 border border-slate-200 rounded-full px-2 py-0.5 whitespace-nowrap">
               ✦ Gemini 2.5
             </span>
           </div>

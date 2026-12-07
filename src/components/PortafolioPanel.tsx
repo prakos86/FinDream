@@ -39,7 +39,7 @@ export default function PortafolioPanel({
           <div className="absolute -top-4 -right-4 p-4 opacity-10">
             <Briefcase className="w-32 h-32" />
           </div>
-          <h3 className="text-[10px] font-black uppercase tracking-widest text-[#94A3B8] mb-1 relative z-10">{selectedLanguage === 'ES' ? 'Total Activos' : 'Total Assets'}</h3>
+          <h3 className="text-[11px] font-black uppercase tracking-widest text-[#94A3B8] mb-1 relative z-10">{selectedLanguage === 'ES' ? 'Total Activos' : 'Total Assets'}</h3>
           <p className="text-3xl font-black tracking-tight relative z-10">
             {formatCurrency((userProfile.portafolios || []).reduce((acc, p) => acc + p.valor, 0))}
           </p>
@@ -70,7 +70,7 @@ export default function PortafolioPanel({
                 <motion.div key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
                   <div>
                     <h4 className="text-sm font-black text-slate-900">{p.nombre}</h4>
-                    <p className="text-[10px] uppercase font-bold text-slate-500 tracking-wider flex items-center gap-1 mt-0.5"><Database className="w-3 h-3" /> {p.plataforma}</p>
+                    <p className="text-[11px] uppercase font-bold text-slate-500 tracking-wider flex items-center gap-1 mt-0.5"><Database className="w-3 h-3" /> {p.plataforma}</p>
                   </div>
                   <div className="text-right flex items-center gap-3">
                     <span className="text-sm font-black text-indigo-700">{formatCurrency(p.valor)}</span>
@@ -90,15 +90,15 @@ export default function PortafolioPanel({
           <h3 className="text-[11px] font-black uppercase tracking-widest text-slate-800 flex items-center gap-2"><Plus className="w-4 h-4 text-[#00897B]" /> {selectedLanguage === 'ES' ? 'Agregar Activo' : 'Add Asset'}</h3>
           <form onSubmit={handleAddPortafolio} noValidate className="space-y-3">
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Nombre del activo' : 'Asset Name'}</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Nombre del activo' : 'Asset Name'}</label>
               <input type="text" value={nuevoPortafolio.nombre} onChange={e => setNuevoPortafolio({...nuevoPortafolio, nombre: e.target.value})} placeholder={selectedLanguage === 'ES' ? "Ej. Bitcoin, Acciones..." : "e.g. Bitcoin, Stocks..."} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Valor' : 'Value'}</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Valor' : 'Value'}</label>
               <InputMiles valor={Number(nuevoPortafolio.valor) || 0} onValor={n => setNuevoPortafolio({...nuevoPortafolio, valor: n > 0 ? String(n) : ''})} placeholder="$ 0" aria-label={selectedLanguage === 'ES' ? 'Valor' : 'Value'} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
             </div>
             <div>
-              <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Plataforma' : 'Platform'}</label>
+              <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Plataforma' : 'Platform'}</label>
               <input type="text" value={nuevoPortafolio.plataforma} onChange={e => setNuevoPortafolio({...nuevoPortafolio, plataforma: e.target.value})} placeholder={selectedLanguage === 'ES' ? "Ej. Binance, Trii..." : "e.g. Binance, Trii..."} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
             </div>
             {errorPortafolio && (

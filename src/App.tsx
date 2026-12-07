@@ -3167,7 +3167,7 @@ export default function App() {
               className="space-y-4"
             >
               <div>
-                <label className="text-[10px] uppercase font-black tracking-wider text-slate-500 block mb-1">
+                <label className="text-[11px] uppercase font-black tracking-wider text-slate-500 block mb-1">
                   {selectedLanguage === 'ES' ? 'Contraseña o PIN de Seguridad' : 'Security Passcode / Password'}
                 </label>
                 <div className="relative">
@@ -3204,7 +3204,7 @@ export default function App() {
 
             <div className="flex items-center gap-3 py-1">
               <hr className="flex-1 border-slate-800" />
-              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
+              <span className="text-[11px] font-black text-slate-500 uppercase tracking-widest">
                 {selectedLanguage === 'ES' ? 'Acceso rápido' : 'Fast Access'}
               </span>
               <hr className="flex-1 border-slate-800" />
@@ -3238,7 +3238,7 @@ export default function App() {
           </div>
 
           {/* Footer brand info */}
-          <div className="text-center pt-2 text-[10px] text-gray-500 space-y-1">
+          <div className="text-center pt-2 text-[11px] text-gray-500 space-y-1">
             <p>© FinDream FaceID Enclave Security.</p>
           </div>
         </div>
@@ -3780,7 +3780,7 @@ export default function App() {
 
               {/* LIST OF CURRENT CATEGORIES */}
               <div className="space-y-2 mb-6">
-                <h4 className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-left">
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-500 text-left">
                   {selectedLanguage === 'ES' ? 'Categorías Activas' : 'Active Categories'}
                 </h4>
                 <div className="grid grid-cols-1 gap-2 max-h-[220px] overflow-y-auto pr-1">
@@ -3821,10 +3821,10 @@ export default function App() {
               <div className="border-t border-slate-100 pt-5 space-y-5">
                 {/* 1. SECCIÓN DE AGREGADO RÁPIDO */}
                 <div className="space-y-2">
-                  <h4 className="text-[10px] font-black uppercase tracking-wider text-indigo-600">
+                  <h4 className="text-[11px] font-black uppercase tracking-wider text-indigo-600">
                     {selectedLanguage === 'ES' ? '1. Recomendadas (Un toque para Agregar)' : '1. Suggested (One tap to Add)'}
                   </h4>
-                  <p className="text-[10px] text-slate-500 font-semibold">
+                  <p className="text-[11px] text-slate-500 font-semibold">
                     {selectedLanguage === 'ES' ? 'Toca cualquier categoría para agregarla instantáneamente:' : 'Tap any category to instantly add it to your list:'}
                   </p>
                   <div className="grid grid-cols-4 gap-2">
@@ -3866,7 +3866,7 @@ export default function App() {
                             {translateCategory(iconData.name)}
                           </span>
                           {yaExiste && (
-                            <span className="text-[10px] bg-emerald-500 text-white rounded-full px-1.5 py-0.2 mt-1 scale-90">
+                            <span className="text-[11px] bg-emerald-500 text-white rounded-full px-1.5 py-0.2 mt-1 scale-90">
                               ✓
                             </span>
                           )}
@@ -3878,7 +3878,7 @@ export default function App() {
 
                 {/* 2. SECCIÓN DE CREACIÓN PERSONALIZADA */}
                 <div className="border-t border-dashed border-slate-200 pt-4 space-y-3.5">
-                  <h4 className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-500">
                     {selectedLanguage === 'ES' ? '2. O crea una Personalizada' : '2. Or Create Custom Category'}
                   </h4>
 
@@ -4092,7 +4092,7 @@ export default function App() {
                         <span className="text-xs font-black text-indigo-900">
                           {selectedLanguage === 'ES' ? 'Agregar Nueva Suscripción' : 'Add New Subscription'}
                         </span>
-                        <span className="text-[10px] text-gray-500 mt-0.5 leading-relaxed font-semibold">
+                        <span className="text-[11px] text-gray-500 mt-0.5 leading-relaxed font-semibold">
                           {selectedLanguage === 'ES' 
                             ? 'Controla plataformas (Netflix, Claude, iCloud) con conversión instantánea de monedas.' 
                             : 'Manage subscriptions with dynamic currency and exchange rates.'}
@@ -4336,7 +4336,7 @@ export default function App() {
 
               <div className="flex justify-between items-center mb-4">
                 <div>
-                  <span className="text-[10px] font-black uppercase tracking-wider text-[#00897B] block">{selectedLanguage === 'ES' ? 'Gasto Rápido' : 'Quick expense'}</span>
+                  <span className="text-[11px] font-black uppercase tracking-wider text-[#00897B] block">{selectedLanguage === 'ES' ? 'Gasto Rápido' : 'Quick expense'}</span>
                   <h3 className="text-[16px] font-black text-slate-900 tracking-tight">
                     {selectedLanguage === 'ES' ? 'Registrar en' : 'Record in'} {translateCategory(quickAddCategory)}
                   </h3>
@@ -4383,7 +4383,7 @@ export default function App() {
                 className="space-y-4 pt-1 pb-4"
               >
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Monto total ($)' : 'Total amount ($)'}</label>
+                  <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Monto total ($)' : 'Total amount ($)'}</label>
                   <div className="relative flex items-center col">
                     <div className="absolute left-4 top-0 bottom-0 flex items-center justify-center pointer-events-none">
                       <span className="font-black text-lg text-slate-500">$</span>
@@ -4401,7 +4401,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Descripción (Opcional)' : 'Description (optional)'}</label>
+                  <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Descripción (Opcional)' : 'Description (optional)'}</label>
                   <input
                     type="text"
                     maxLength={40}
@@ -4413,7 +4413,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Forma de pago' : 'Payment method'}</label>
+                  <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Forma de pago' : 'Payment method'}</label>
                   <select
                     value={quickAddFormaPago}
                     onChange={(e) => { handleTap(); setQuickAddFormaPago(e.target.value); }}
@@ -4426,7 +4426,7 @@ export default function App() {
                 </div>
 
                 <div>
-                  <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
+                  <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
                   <input
                     type="date"
                     value={quickAddFecha}
@@ -4492,15 +4492,15 @@ export default function App() {
 
               <form onSubmit={handleSaveEditedPortafolio} className="flex-1 flex flex-col overflow-hidden min-h-0 text-left space-y-4">
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Nombre del activo' : 'Asset Name'}</label>
+                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Nombre del activo' : 'Asset Name'}</label>
                   <input type="text" value={editPortafolioNombre} onChange={e => setEditPortafolioNombre(e.target.value)} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Valor' : 'Value'}</label>
+                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Valor' : 'Value'}</label>
                   <InputMiles valor={Math.round(parseFloat(editPortafolioValor) || 0)} onValor={n => setEditPortafolioValor(n > 0 ? String(n) : '')} aria-label={selectedLanguage === 'ES' ? 'Valor' : 'Value'} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
                 </div>
                 <div>
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Plataforma / Banco' : 'Platform / Bank'}</label>
+                  <label className="text-[11px] font-bold text-slate-500 uppercase tracking-widest ml-1">{selectedLanguage === 'ES' ? 'Plataforma / Banco' : 'Platform / Bank'}</label>
                   <input type="text" value={editPortafolioPlataforma} onChange={e => setEditPortafolioPlataforma(e.target.value)} className="w-full mt-1 p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/20 transition" required />
                 </div>
 
@@ -4569,7 +4569,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowAuthGuide(true)}
-                  className="block text-[10px] text-yellow-700 underline mt-1 font-bold hover:text-yellow-900 cursor-pointer text-left"
+                  className="block text-[11px] text-yellow-700 underline mt-1 font-bold hover:text-yellow-900 cursor-pointer text-left"
                 >
                   ¿No puedes iniciar sesión? Ver guía de ayuda
                 </button>
@@ -4640,7 +4640,7 @@ export default function App() {
                         <li key={i} className="flex items-center justify-between gap-2 px-2 py-1.5">
                           <span className="min-w-0">
                             <span className="block text-[11px] font-semibold text-slate-800 truncate">{v.descripcion}</span>
-                            <span className="block text-[10px] text-gray-500">{v.detalle}</span>
+                            <span className="block text-[11px] text-gray-500">{v.detalle}</span>
                           </span>
                           <span className={`text-[11px] font-bold shrink-0 ${v.esIngreso ? 'text-teal-700' : 'text-rose-700'}`}>{v.monto}</span>
                         </li>
@@ -4920,7 +4920,7 @@ export default function App() {
                     <span className="text-base mt-0.5">↗️</span>
                     <div>
                       <strong className="text-white block text-[11px] mb-0.5">{selectedLanguage === 'ES' ? '1. Abre la App en Pestaña Nueva' : '1. Open the app in a new tab'}</strong>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-[11px] text-slate-500">
                         {selectedLanguage === 'ES' ? <>Los iframes de AI Studio bloquean pantallas de login. Utiliza el botón de <strong>"Abrir en pestaña nueva ↗️"</strong> del panel superior derecho en AI Studio.</> : <>AI Studio iframes block sign-in screens. Use the <strong>"Open in new tab ↗️"</strong> button at the top right of AI Studio.</>}
                       </p>
                     </div>
@@ -4931,7 +4931,7 @@ export default function App() {
                     <span className="text-base mt-0.5">🕵️</span>
                     <div>
                       <strong className="text-white block text-[11px] mb-0.5">{selectedLanguage === 'ES' ? '2. Desactiva Navegación Privada' : '2. Turn off private browsing'}</strong>
-                      <p className="text-[10px] text-slate-500">
+                      <p className="text-[11px] text-slate-500">
                         {selectedLanguage === 'ES' ? 'El modo privado de Safari/Chrome bloquea las cookies de sesión temporal de Google. Usa una pestaña normal.' : 'Safari/Chrome private mode blocks Google\'s temporary session cookies. Use a normal tab.'}
                       </p>
                     </div>
@@ -4940,10 +4940,10 @@ export default function App() {
                   {/* Step 3: Public Link */}
                   <div className="bg-gradient-to-br from-indigo-950/30 to-indigo-900/10 p-3 rounded-xl border border-indigo-900/40 space-y-2">
                     <div className="flex items-center justify-between">
-                      <span className="text-[10px] text-indigo-400 font-bold tracking-wider uppercase">{selectedLanguage === 'ES' ? 'Link Público Oficial' : 'Official public link'}</span>
+                      <span className="text-[11px] text-indigo-400 font-bold tracking-wider uppercase">{selectedLanguage === 'ES' ? 'Link Público Oficial' : 'Official public link'}</span>
                       <span className="text-[9px] bg-indigo-500/10 text-indigo-300 px-1.5 py-0.5 rounded-full font-semibold">Listo</span>
                     </div>
-                    <div className="bg-black/30 p-2 rounded-lg border border-slate-800/60 text-[10px] font-mono select-all overflow-hidden break-all text-slate-300">
+                    <div className="bg-black/30 p-2 rounded-lg border border-slate-800/60 text-[11px] font-mono select-all overflow-hidden break-all text-slate-300">
                       https://ais-pre-c7jzxend6cu3dx4cxlrbta-285412608330.us-east1.run.app
                     </div>
 
@@ -4966,7 +4966,7 @@ export default function App() {
 
                 {/* Try redirect fallback */}
                 <div className="mt-4 pt-3 border-t border-slate-900 flex flex-col gap-2">
-                  <p className="text-[10px] text-slate-500 text-center leading-normal">
+                  <p className="text-[11px] text-slate-500 text-center leading-normal">
                     ¿Problemas con el modo privado y la pantalla de carga?
                   </p>
 
@@ -4979,7 +4979,7 @@ export default function App() {
                         alert("Error al intentar redirección: " + String(e));
                       }
                     }}
-                    className="w-full py-1.5 bg-slate-800 hover:bg-slate-800 text-slate-500 hover:text-white rounded-lg text-[10px] font-semibold transition-colors cursor-pointer"
+                    className="w-full py-1.5 bg-slate-800 hover:bg-slate-800 text-slate-500 hover:text-white rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
                   >
                     {selectedLanguage === 'ES' ? 'Intentar redirección de Google' : 'Try Google redirect'}
                   </button>
@@ -5278,7 +5278,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleToggleSelectAllDuplicates}
-                    className="text-[10px] font-black text-indigo-600 hover:text-indigo-800 uppercase tracking-wider flex items-center gap-1 cursor-pointer"
+                    className="text-[11px] font-black text-indigo-600 hover:text-indigo-800 uppercase tracking-wider flex items-center gap-1 cursor-pointer"
                   >
                     <span>
                       {selectedDuplicateIds.length === duplicatesPending.length
@@ -5286,7 +5286,7 @@ export default function App() {
                         : (selectedLanguage === 'ES' ? 'Seleccionar todos' : 'Select all')}
                     </span>
                   </button>
-                  <span className="text-[10px] text-slate-500 font-bold">
+                  <span className="text-[11px] text-slate-500 font-bold">
                     {selectedLanguage === 'ES' 
                       ? `${selectedDuplicateIds.length} seleccionados`
                       : `${selectedDuplicateIds.length} selected`}

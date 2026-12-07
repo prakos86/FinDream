@@ -177,7 +177,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
         
         <div className="flex items-center justify-between relative z-10 w-full">
           <div className="space-y-1">
-            <p className="text-[10px] uppercase tracking-widest opacity-90 font-black">
+            <p className="text-[11px] uppercase tracking-widest opacity-90 font-black">
               {t.totalEst}
             </p>
             <p className="text-2xl font-black tracking-tight flex items-baseline gap-1">
@@ -239,7 +239,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                     <div className="flex items-center gap-2">
                       <p className="font-bold text-slate-800 truncate">{s.nombre}</p>
                       {s.categoria && (
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${badgeStyle}`}>
+                        <span className={`text-[11px] px-2 py-0.5 rounded-full border font-semibold ${badgeStyle}`}>
                           {s.categoria}
                         </span>
                       )}
@@ -252,7 +252,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                       {s.fechaInicio && (
                         <>
                           <span className="text-slate-500">•</span>
-                          <span className="flex items-center gap-0.5 text-slate-500 text-[10px]">
+                          <span className="flex items-center gap-0.5 text-slate-500 text-[11px]">
                             <Calendar className="w-3 h-3" />
                             {s.fechaInicio}
                           </span>
@@ -399,7 +399,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
               </div>
 
               {moneda === 'USD' && (
-                <p className="text-[10px] text-slate-500 italic bg-blue-50/50 p-2 rounded-lg flex items-center gap-1">
+                <p className="text-[11px] text-slate-500 italic bg-blue-50/50 p-2 rounded-lg flex items-center gap-1">
                   <Globe className="w-3 h-3 text-indigo-500 flex-shrink-0" />
                   {t.usdWarn}
                 </p>
