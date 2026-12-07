@@ -3193,7 +3193,7 @@ export default function App() {
 
             <div className="flex items-center gap-3 py-1">
               <hr className="flex-1 border-slate-800" />
-              <span className="text-[8.5px] font-black text-slate-500 uppercase tracking-widest">
+              <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest">
                 {selectedLanguage === 'ES' ? 'Acceso rápido' : 'Fast Access'}
               </span>
               <hr className="flex-1 border-slate-800" />
@@ -3961,7 +3961,7 @@ export default function App() {
               {/* Resumen superior */}
               <div className="grid grid-cols-2 gap-2 mb-1">
                 <div className="bg-slate-50 rounded-2xl p-3 text-center shadow-sm border border-slate-200">
-                  <p className="text-[8px] font-black text-slate-500 uppercase tracking-wider mb-1">
+                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
                     {selectedLanguage === 'ES' ? 'Total compras' : 'Total purchases'}
                   </p>
                   <p className="text-[12px] font-black text-slate-800 leading-tight">
@@ -3969,7 +3969,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="bg-violet-50 rounded-2xl p-3 text-center shadow-sm border border-violet-200">
-                  <p className="text-[8px] font-black text-violet-700 uppercase tracking-wider mb-1">
+                  <p className="text-[10px] font-black text-violet-700 uppercase tracking-wider mb-1">
                     {selectedLanguage === 'ES' ? 'Cuota este mes' : 'This month'}
                   </p>
                   <p className="text-[12px] font-black text-violet-700 leading-tight">
@@ -3977,7 +3977,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="bg-emerald-50 rounded-2xl p-3 text-center shadow-sm border border-emerald-200">
-                  <p className="text-[8px] font-black text-emerald-700 uppercase tracking-wider mb-1">
+                  <p className="text-[10px] font-black text-emerald-700 uppercase tracking-wider mb-1">
                     {selectedLanguage === 'ES' ? 'Pagado' : 'Paid'}
                   </p>
                   <p className="text-[12px] font-black text-emerald-700 leading-tight">
@@ -3985,7 +3985,7 @@ export default function App() {
                   </p>
                 </div>
                 <div className="bg-rose-50 rounded-2xl p-3 text-center shadow-sm border border-rose-200">
-                  <p className="text-[8px] font-black text-rose-600 uppercase tracking-wider mb-1">
+                  <p className="text-[10px] font-black text-rose-600 uppercase tracking-wider mb-1">
                     {selectedLanguage === 'ES' ? 'Pendiente' : 'Pending'}
                   </p>
                   <p className="text-[12px] font-black text-rose-600 leading-tight">
@@ -4043,7 +4043,7 @@ export default function App() {
                           <p className="text-[10px] text-slate-400 mt-0.5">
                             {primera.formaPago} · {primera.fecha}
                           </p>
-                          <span className={`inline-block mt-1.5 px-2 py-0.5 rounded-full text-[8.5px] font-black ${
+                          <span className={`inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-black ${
                             completada ? 'bg-emerald-50 text-emerald-600' : 'bg-indigo-50 text-indigo-600'
                           }`}>
                             {completada
@@ -4123,7 +4123,7 @@ export default function App() {
                           {/* Resumen financiero */}
                           <div className="grid grid-cols-3 gap-2 mb-4">
                             <div className="bg-slate-50 rounded-xl p-2.5 text-center">
-                              <p className="text-[8px] font-black text-slate-400 uppercase tracking-wide mb-1">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wide mb-1">
                                 {selectedLanguage === 'ES' ? 'Cuota' : 'Installment'}
                               </p>
                               <p className="text-xs font-black text-rose-500">
@@ -4131,7 +4131,7 @@ export default function App() {
                               </p>
                             </div>
                             <div className="bg-slate-50 rounded-xl p-2.5 text-center">
-                              <p className="text-[8px] font-black text-slate-400 uppercase tracking-wide mb-1">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wide mb-1">
                                 {selectedLanguage === 'ES' ? 'Total' : 'Total'}
                               </p>
                               <p className="text-xs font-black text-slate-600">
@@ -4139,7 +4139,7 @@ export default function App() {
                               </p>
                             </div>
                             <div className="bg-slate-50 rounded-xl p-2.5 text-center">
-                              <p className="text-[8px] font-black text-slate-400 uppercase tracking-wide mb-1">
+                              <p className="text-[10px] font-black text-slate-400 uppercase tracking-wide mb-1">
                                 {selectedLanguage === 'ES' ? 'Por pagar' : 'Remaining'}
                               </p>
                               <p className="text-xs font-black text-indigo-600">
@@ -4389,18 +4389,18 @@ export default function App() {
                               {isExpense ? (
                                 <>
                                   <span 
-                                    className="px-1.5 py-0.5 rounded-md text-[8px] font-black text-white uppercase tracking-wider" 
+                                    className="px-1.5 py-0.5 rounded-md text-[10px] font-black text-white uppercase tracking-wider" 
                                     style={{ backgroundColor: itemColor }}
                                   >
                                     {translateCategory(t.categoria || 'Otros')}
                                   </span>
                                   {t.formaPago && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-slate-100 text-slate-800 border border-slate-200 uppercase tracking-tight">
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-800 border border-slate-200 uppercase tracking-tight">
                                       {/^efectivo/i.test(t.formaPago) ? '💵' : '💳'} {traducirFormaPago(t.formaPago, selectedLanguage)}
                                     </span>
                                   )}
                                   {t.cuotasTotal && t.cuotaActual && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-tight">
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-tight">
                                       ■ {selectedLanguage === 'ES' 
                                         ? `Cuota ${t.cuotaActual}/${t.cuotasTotal}`
                                         : `Installment ${t.cuotaActual}/${t.cuotasTotal}`}
@@ -4409,11 +4409,11 @@ export default function App() {
                                 </>
                               ) : (
                                 <>
-                                  <span className="px-1.5 py-0.5 rounded-md text-[8px] font-black text-white uppercase tracking-wider bg-emerald-600">
+                                  <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black text-white uppercase tracking-wider bg-emerald-600">
                                     {selectedLanguage === 'ES' ? 'INGRESO' : 'INCOME'}
                                   </span>
                                   {t.formaPago && (
-                                    <span className="px-1.5 py-0.5 rounded-md text-[8.5px] font-black bg-emerald-50 text-emerald-950 border border-emerald-200 uppercase tracking-tight">
+                                    <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-emerald-50 text-emerald-950 border border-emerald-200 uppercase tracking-tight">
                                       💰 {traducirFormaPago(t.formaPago, selectedLanguage)}
                                     </span>
                                   )}
@@ -4482,7 +4482,7 @@ export default function App() {
                               className="w-full text-left cursor-pointer"
                             >
                               <div className="flex items-center justify-between mb-1.5">
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[8.5px] font-black bg-indigo-50 text-indigo-600">
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-600">
                                   ■ {selectedLanguage === 'ES' ? `Cuota ${cuotaActual}/${t.cuotasTotal}` : `Installment ${cuotaActual}/${t.cuotasTotal}`}
                                 </span>
                                 <div className="flex items-center gap-2">
@@ -4543,7 +4543,7 @@ export default function App() {
                                     style={{ width: `${(cuotaActual / t.cuotasTotal!) * 100}%` }}
                                   />
                                 </div>
-                                <div className="flex justify-between text-[8px] font-bold text-slate-400 mb-3">
+                                <div className="flex justify-between text-[10px] font-bold text-slate-400 mb-3">
                                   <span>{cuotaActual} {selectedLanguage === 'ES' ? 'pagadas' : 'paid'}</span>
                                   <span>{t.cuotasTotal! - cuotaActual} {selectedLanguage === 'ES' ? 'pendientes' : 'pending'}</span>
                                 </div>
@@ -4575,7 +4575,7 @@ export default function App() {
                                         </div>
                                         <div className="flex-1 min-w-0">
                                           <p className="text-[9px] font-bold text-slate-600">{fechaStr}</p>
-                                          <p className={`text-[8px] font-black ${
+                                          <p className={`text-[10px] font-black ${
                                             esEsteMes ? 'text-violet-600'
                                               : esPagada ? 'text-indigo-500'
                                               : 'text-slate-400'
@@ -6109,7 +6109,7 @@ export default function App() {
                             {translateCategory(iconData.name)}
                           </span>
                           {yaExiste && (
-                            <span className="text-[8px] bg-emerald-500 text-white rounded-full px-1.5 py-0.2 mt-1 scale-90">
+                            <span className="text-[10px] bg-emerald-500 text-white rounded-full px-1.5 py-0.2 mt-1 scale-90">
                               ✓
                             </span>
                           )}
