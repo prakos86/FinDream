@@ -65,7 +65,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
   const t = {
     totalEst: isEn ? "Estimated monthly total" : "Total mensual estimado",
     activeSubs: isEn ? "active subscriptions" : "suscripciones activas",
-    noSubs: isEn ? "No subscriptions yet. Click the + button to add one!" : "Aún no tienes suscripciones. ¡Haz clic en el botón + para agregar una!",
+    noSubs: isEn ? "No subscriptions yet. Tap Add at the top to create your first one." : "Aún no tienes suscripciones. Toca Agregar arriba para crear tu primera.",
     addTitle: isEn ? "New Subscription" : "Nueva Suscripción",
     editTitle: isEn ? "Edit Subscription" : "Editar Suscripción",
     name: isEn ? "Name (E.g. Netflix, Spotify)" : "Nombre (Ej. Netflix, Spotify)",
