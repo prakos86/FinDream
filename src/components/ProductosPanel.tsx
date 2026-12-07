@@ -87,6 +87,7 @@ export default function ProductosPanel({
   triggerDynamicIsland,
   userProfile,
 }: ProductosPanelProps) {
+  const [menuProductoId, setMenuProductoId] = React.useState<string | null>(null);
   return (
       /* --- PRODUCTOS INTEGRATION TAB VIEW --- */
       <div id="productos-tab-content" className="p-5 space-y-5 text-left flex-1 flex flex-col justify-between">
@@ -405,33 +406,50 @@ export default function ProductosPanel({
                                     )}
                                   </div>
                                 </div>
-                                <div className="flex items-center bg-slate-50 border border-slate-200 rounded-lg overflow-hidden">
+                                <div className="relative">
+                                  {menuProductoId === prod.id && (
+                                    <div className="fixed inset-0 z-10" onClick={() => setMenuProductoId(null)} aria-hidden="true" />
+                                  )}
                                   <button
-                                    aria-label={selectedLanguage === 'ES' ? 'Editar producto' : 'Edit product'}
                                     type="button"
-                                    onClick={() => { handleTap(); startEditingProducto(prod); }}
-                                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer border-r border-slate-200"
-                                    title={selectedLanguage === "ES" ? "Editar Producto" : "Edit Product"}
+                                    aria-label={selectedLanguage === 'ES' ? 'Opciones del producto' : 'Product options'}
+                                    aria-haspopup="menu"
+                                    aria-expanded={menuProductoId === prod.id}
+                                    onClick={() => { handleTap(); setMenuProductoId(menuProductoId === prod.id ? null : prod.id); }}
+                                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 rounded-lg text-slate-500 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer border border-slate-200 bg-slate-50"
                                   >
                                     <MoreHorizontal className="w-5 h-5" />
                                   </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const filtered = (userProfile.productos || []).filter(p => p.id !== prod.id);
-                                      saveUserProfileData({ ...userProfile, productos: filtered });
-                                      playTone("delete", isMuted);
-                                      triggerDynamicIsland(
-                                        selectedLanguage === "ES" ? "Producto Eliminado" : "Product Removed",
-                                        `${prod.banco} Eliminado`,
-                                        true
-                                      );
-                                    }}
-                                    className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
-                                    title={selectedLanguage === "ES" ? "Eliminar Producto" : "Delete Product"}
-                                  >
-                                    <Trash2 className="w-5 h-5" />
-                                  </button>
+                                  {menuProductoId === prod.id && (
+                                    <div role="menu" className="absolute right-0 top-full mt-1 z-20 min-w-[160px] bg-white border border-slate-200 rounded-xl shadow-lg py-1">
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => { handleTap(); setMenuProductoId(null); startEditingProducto(prod); }}
+                                        className="w-full text-left px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
+                                      >
+                                        {selectedLanguage === 'ES' ? 'Editar' : 'Edit'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        role="menuitem"
+                                        onClick={() => {
+                                          setMenuProductoId(null);
+                                          const filtered = (userProfile.productos || []).filter(p => p.id !== prod.id);
+                                          saveUserProfileData({ ...userProfile, productos: filtered });
+                                          playTone("delete", isMuted);
+                                          triggerDynamicIsland(
+                                            selectedLanguage === "ES" ? "Producto Eliminado" : "Product Removed",
+                                            `${prod.banco} Eliminado`,
+                                            true
+                                          );
+                                        }}
+                                        className="w-full text-left px-3 py-2 text-sm font-bold text-rose-600 hover:bg-rose-50"
+                                      >
+                                        {selectedLanguage === 'ES' ? 'Eliminar' : 'Delete'}
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
                               </div>
 
