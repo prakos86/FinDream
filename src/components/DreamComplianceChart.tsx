@@ -1112,6 +1112,19 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
 
               </div>
 
+      {suenos.length === 0 && (
+        <div className="bg-teal-50 border border-teal-100 rounded-2xl p-4 text-center space-y-1">
+          <p className="text-xs font-black text-teal-800">
+            {esp ? 'Aún no tienes sueños financieros' : 'You have no financial dreams yet'}
+          </p>
+          <p className="text-[11px] text-teal-700 leading-relaxed">
+            {esp
+              ? 'Pon una meta concreta, como un viaje o un fondo de emergencia, y te diremos cuánto ahorrar cada mes para lograrla.'
+              : 'Set a concrete goal, like a trip or an emergency fund, and we will tell you how much to save each month to reach it.'}
+          </p>
+        </div>
+      )}
+
       {/* --- NUEVO SUEÑO SECTION --- */}
       <div className={`bg-white rounded-[25px] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.02)] border border-gray-100 flex flex-col justify-center transition-all ${showAddForm ? 'ring-2 ring-[#008B81]/20' : ''}`}>
         <div className="flex justify-between items-center cursor-pointer group" onClick={() => setShowAddForm(!showAddForm)}>

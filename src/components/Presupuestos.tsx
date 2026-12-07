@@ -268,7 +268,16 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
       )}
 
       {estados.length === 0 && editando === null && (
-        <p className="text-[11px] text-slate-400 text-center py-4 font-medium">{tx('vacio')}</p>
+        <div className="text-center py-4 space-y-2">
+          <p className="text-[11px] text-slate-400 font-medium">{tx('vacio')}</p>
+          <button
+            type="button"
+            onClick={abrirNuevo}
+            className="inline-flex items-center gap-1 px-3 py-2 text-[11px] font-black rounded-lg bg-[#312E81] text-white cursor-pointer"
+          >
+            <Plus className="w-3 h-3" /> {tx('nuevo')}
+          </button>
+        </div>
       )}
 
       <ul className="space-y-3">
