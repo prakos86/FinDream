@@ -110,6 +110,7 @@ import RutaFinanciera from './components/RutaFinanciera';
 import PortafolioPanel from './components/PortafolioPanel';
 import InsightsPanel from './components/InsightsPanel';
 import ProductosPanel from './components/ProductosPanel';
+import SuenosPanel from './components/SuenosPanel';
 import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { FinDreamLogo } from './components/FinDreamLogo';
@@ -4603,36 +4604,26 @@ export default function App() {
           </>
         )}
       </div>
-    ) : activeTab === 'cloud' ? (
-          <div id="dream-tab-content" className="p-5 space-y-5 text-left flex-1 flex flex-col justify-between">
-            <div className="space-y-5">
-              <DreamComplianceChart
-                suenos={suenosPais}
-                activeSuenoId={activeSuenoId}
-                realAhorroNeto={realAhorroNeto}
-                totalActivos={totalActivos}
-                totalPasivos={totalPasivos}
-                selectedCountry={effectiveCountry}
-                selectedLanguage={selectedLanguage}
-                onSelectSueno={handleSelectSueno}
-                onAddSueno={handleAddSueno}
-                onUpdateSueno={handleUpdateSueno}
-                onDeleteSueno={handleDeleteSueno}
-                transacciones={transacciones}
-                userProfile={userProfile}
-                saveUserProfileData={saveUserProfileData}
-                valorUF={effectiveCountry === 'CL' ? valorUF : null}
-              />
-            </div>
-
-            {/* Minimal info brand footer */}
-            <div className="text-center pt-2 text-[10px] text-gray-400 space-y-0.5 pb-10 mt-4">
-              <p>© FinDream</p>
-              <p className="flex items-center justify-center gap-1">
-                {selectedLanguage === 'ES' ? 'Proyección de metas y curva de cumplimiento' : 'Goal projection and progress curve'}
-              </p>
-            </div>
-          </div>
+        ) : activeTab === 'cloud' ? (
+          <SuenosPanel
+            activeSuenoId={activeSuenoId}
+            effectiveCountry={effectiveCountry}
+            handleAddSueno={handleAddSueno}
+            handleDeleteSueno={handleDeleteSueno}
+            handleSelectSueno={handleSelectSueno}
+            handleUpdateSueno={handleUpdateSueno}
+            realAhorroNeto={realAhorroNeto}
+            saveUserProfileData={saveUserProfileData}
+            selectedCountry={selectedCountry}
+            selectedLanguage={selectedLanguage}
+            suenos={suenos}
+            suenosPais={suenosPais}
+            totalActivos={totalActivos}
+            totalPasivos={totalPasivos}
+            transacciones={transacciones}
+            userProfile={userProfile}
+            valorUF={valorUF}
+          />
         ) : activeTab === 'productos' ? (
           <ProductosPanel
             isListeningCustomProduct={isListeningCustomProduct}
