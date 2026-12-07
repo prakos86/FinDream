@@ -3398,7 +3398,7 @@ export default function App() {
               </span>
               <button 
                 onClick={(e) => { e.stopPropagation(); handleTap(); setHideBalances(!hideBalances); }}
-                className="p-1 -mr-1 text-emerald-100 hover:text-white hover:bg-white/15 rounded-lg transition cursor-pointer"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1 -mr-1 text-emerald-100 hover:text-white hover:bg-white/15 rounded-lg transition cursor-pointer"
                 title={hideBalances ? "Mostrar balance" : "Ocultar balance"}
               >
                 {hideBalances ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -3428,7 +3428,7 @@ export default function App() {
               </span>
               <button 
                 onClick={(e) => { e.stopPropagation(); handleTap(); setHideBalances(!hideBalances); }}
-                className="p-1 -mr-1 text-red-100 hover:text-white hover:bg-white/15 rounded-lg transition cursor-pointer"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1 -mr-1 text-red-100 hover:text-white hover:bg-white/15 rounded-lg transition cursor-pointer"
                 title={hideBalances ? "Mostrar balance" : "Ocultar balance"}
               >
                 {hideBalances ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
@@ -4447,7 +4447,7 @@ export default function App() {
                           <button
                             id={`btn-borrar-${t.id}`}
                             onClick={() => handleBorrarTransaccion(t.id, t.monto, t.tipo)}
-                            className="p-1 px-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-all cursor-pointer"
+                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1 px-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-all cursor-pointer"
                             title={selectedLanguage === 'ES' ? 'Eliminar movimiento' : 'Delete transaction'}
                           >
                             <Trash className="w-4 h-4" />
