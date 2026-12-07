@@ -103,6 +103,9 @@ interface ProfileModalProps {
   setActiveTab: (tab: any) => void;
   setShowSplash: (show: boolean) => void;
   selectedCountry: 'CO' | 'CL';
+  setSelectedCountry?: (country: 'CO' | 'CL') => void;
+  setSelectedLanguage?: (language: 'ES' | 'EN') => void;
+  multipaisHabilitado?: boolean;
   /** Corta la sincronización con Firestore antes de borrar datos/cuenta. */
   detenerSincronizacion?: () => void;
 }
@@ -129,6 +132,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   setActiveTab,
   setShowSplash,
   selectedCountry,
+  setSelectedCountry,
+  setSelectedLanguage,
+  multipaisHabilitado = true,
   detenerSincronizacion = () => {}
 }) => {
   const [confirmandoSalida, setConfirmandoSalida] = React.useState(false);
@@ -181,6 +187,43 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <X className="w-4 h-4" />
             </button>
           </div>
+
+          {/* Preferencias: país e idioma (antes estaban en el encabezado) */}
+          {(setSelectedLanguage || (multipaisHabilitado && setSelectedCountry)) && (
+            <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/60">
+              <span className="text-[10px] font-black text-slate-700 tracking-widest uppercase mb-2.5 block">
+                {selectedLanguage === 'ES' ? 'Preferencias' : 'Preferences'}
+              </span>
+              <div className="grid grid-cols-2 gap-3">
+                {multipaisHabilitado && setSelectedCountry && (
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-slate-500">{selectedLanguage === 'ES' ? 'País' : 'Country'}</span>
+                    <select
+                      value={selectedCountry}
+                      onChange={(e) => { handleTap(); setSelectedCountry(e.target.value as 'CO' | 'CL'); }}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+                    >
+                      <option value="CO">🇨🇴 Colombia (COP)</option>
+                      <option value="CL">🇨🇱 Chile (CLP)</option>
+                    </select>
+                  </label>
+                )}
+                {setSelectedLanguage && (
+                  <label className="flex flex-col gap-1">
+                    <span className="text-[10px] font-bold text-slate-500">{selectedLanguage === 'ES' ? 'Idioma' : 'Language'}</span>
+                    <select
+                      value={selectedLanguage}
+                      onChange={(e) => { handleTap(); setSelectedLanguage(e.target.value as 'ES' | 'EN'); }}
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+                    >
+                      <option value="ES">Español</option>
+                      <option value="EN">English</option>
+                    </select>
+                  </label>
+                )}
+              </div>
+            </div>
+          )}
 
           {/* Profile setup fields */}
           <div className="space-y-5 text-left flex-1">

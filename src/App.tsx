@@ -3272,36 +3272,7 @@ export default function App() {
 
         {/* --- COUNTRY, LANGUAGE AND USER PROFILE SECTION --- */}
         <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
-          {MULTIPAIS_HABILITADO && (
-            <div className="relative flex items-center bg-slate-50 hover:bg-slate-100 border border-slate-200/60 rounded-xl px-1.5 py-1 gap-1 shadow-2xs transition-colors">
-              <span className="text-[10px] font-black text-slate-700 flex items-center gap-1 whitespace-nowrap">
-                {selectedCountry === 'CO' ? '🇨🇴 COP' : '🇨🇱 CLP'}
-              </span>
-              <select
-                value={selectedCountry}
-                onChange={(e) => { handleTap(); setSelectedCountry(e.target.value as any); }}
-                className="absolute inset-0 opacity-0 cursor-pointer text-[10px]"
-              >
-                <option value="CO">🇨🇴 CO (COP)</option>
-                <option value="CL">🇨🇱 CL (CLP)</option>
-              </select>
-            </div>
-          )}
-
-          {/* Language Selection Dropdown */}
-          <div className="relative flex items-center bg-slate-50 hover:bg-slate-200 border border-slate-200/60 rounded-xl px-2 py-1 gap-1 shadow-2xs transition-colors">
-            <span className="text-[10px] font-black text-slate-700">
-              {selectedLanguage === 'ES' ? '🌐 ES' : '🌐 EN'}
-            </span>
-            <select
-              value={selectedLanguage}
-              onChange={(e) => { handleTap(); setSelectedLanguage(e.target.value as any); }}
-              className="absolute inset-0 opacity-0 cursor-pointer text-[10px]"
-            >
-              <option value="ES">ES</option>
-              <option value="EN">EN</option>
-            </select>
-          </div>
+          {/* País e idioma se cambian desde Mi Cuenta > Preferencias */}
 
           {/* --- MI CUENTA BUTTON --- */}
           <button
@@ -7306,6 +7277,9 @@ export default function App() {
 
       {/* --- MI CUENTA MODAL & COLOMBIAN BANK PRODUCTS --- */}
       <ProfileModal
+        setSelectedCountry={setSelectedCountry}
+        setSelectedLanguage={setSelectedLanguage}
+        multipaisHabilitado={MULTIPAIS_HABILITADO}
         isCuentaOpen={isCuentaOpen}
         setIsCuentaOpen={setIsCuentaOpen}
         userProfile={userProfile}
