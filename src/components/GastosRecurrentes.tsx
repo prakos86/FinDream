@@ -364,11 +364,11 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                         <div className="flex items-center gap-2">
                           <h4 className="text-sm font-black text-slate-900">{g.nombre}</h4>
                           {tipoRecurrente(g) === 'Ingreso' && (
-                            <span className="text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-full uppercase bg-emerald-100 text-emerald-800">
+                            <span className="text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase bg-emerald-100 text-emerald-800">
                               {isES ? 'Ingreso' : 'Income'}
                             </span>
                           )}
-                          <span className={`text-[8.5px] font-extrabold px-1.5 py-0.5 rounded-full uppercase ${
+                          <span className={`text-[10px] font-extrabold px-1.5 py-0.5 rounded-full uppercase ${
                             g.activo 
                               ? 'bg-teal-100 text-teal-800' 
                               : 'bg-slate-100 text-slate-500'

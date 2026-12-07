@@ -250,11 +250,11 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       {selectedLanguage === 'ES' ? 'Enclave Seguro & FaceID' : 'Secure Enclave & FaceID'}
                     </span>
                     {isBiometricRegistered ? (
-                      <span className="bg-emerald-100 text-emerald-800 text-[8.5px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tight">
+                      <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tight">
                         {selectedLanguage === 'ES' ? 'Activo' : 'Active'}
                       </span>
                     ) : (
-                      <span className="bg-slate-200 text-slate-600 text-[8.5px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tight">
+                      <span className="bg-slate-200 text-slate-600 text-[10px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tight">
                         {selectedLanguage === 'ES' ? 'Inactivo' : 'Inactive'}
                       </span>
                     )}
@@ -453,7 +453,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <span className="text-[10px] font-black text-slate-800 tracking-wider uppercase">
                     {selectedLanguage === 'ES' ? 'Mis Bancos y Portafolio' : 'My Banks and Portfolio'}
                   </span>
-                  <span className="text-[8.5px] font-semibold text-slate-400 mt-0.5">
+                  <span className="text-[10px] font-semibold text-slate-400 mt-0.5">
                     {selectedLanguage === 'ES' ? 'Vincúlalos para que aparezcan en tu selector de pagos' : 'Link them to display in your payment selectors'}
                   </span>
                 </div>
