@@ -772,6 +772,10 @@ const ALL_TABS = [
 // Etiquetas compactas para la barra inferior: con 8 columnas, a 375–446 px cada una mide ~47–55 px y
 // «Suscripciones», «Portafolio» o «Asesor IA» se pegaban o se cortaban (QA ronda 2). El nombre completo
 // queda en title y aria-label.
+// Pestañas visibles en la barra inferior. Portafolio y Mi Ruta quedan en el menú «Más».
+const TABS_BARRA = ["finance", "cloud", "productos", "suscripciones", "insights"];
+const TABS_MENU_MAS = ["portafolios", "ruta"];
+
 const ETIQUETA_TAB_CORTA: Record<string, { ES: string; EN: string }> = {
   tab_suscripciones: { ES: 'Suscrip.', EN: 'Subs.' },
   tab_portafolio: { ES: 'Portaf.', EN: 'Portf.' },
@@ -1015,6 +1019,7 @@ export default function App() {
     return defaultIds;
   });
 
+  const [showMasTabs, setShowMasTabs] = useState(false);
   const [draggingTab, setDraggingTab] = useState<string | null>(null);
   const [dragOverTab, setDragOverTab] = useState<string | null>(null);
   const [isReorderMode, setIsReorderMode] = useState(false);
@@ -5877,7 +5882,7 @@ export default function App() {
       )}
 
       <div id="bottom-nav-scroll" className="absolute bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-gray-200 grid grid-cols-8 items-center justify-items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] px-1 overflow-hidden">
-        {tabOrder.slice(0, 3).map((tabId) => {
+        {tabOrder.filter(id => TABS_BARRA.includes(id)).slice(0, 3).map((tabId) => {
           const tab = ALL_TABS.find(t => t.id === tabId);
           if (!tab) return null;
           const isActive = activeTab === tab.tabKey;
@@ -5931,7 +5936,7 @@ export default function App() {
         {/* Central Spacer Column (4th grid-column out of 8) */}
         <div className="w-full h-8 flex items-center justify-center pointer-events-none" />
 
-        {tabOrder.slice(3).map((tabId) => {
+        {tabOrder.filter(id => TABS_BARRA.includes(id)).slice(3).map((tabId) => {
           const tab = ALL_TABS.find(t => t.id === tabId);
           if (!tab) return null;
           const isActive = activeTab === tab.tabKey;
@@ -5981,7 +5986,73 @@ export default function App() {
             </button>
           );
         })}
+
+        {/* Botón «Más»: abre la hoja con las pestañas que no caben en la barra */}
+        <button
+          type="button"
+          id="tab-btn-mas"
+          aria-label={selectedLanguage === "ES" ? "Más pestañas" : "More tabs"}
+          onClick={() => { handleTap(); setShowMasTabs(true); }}
+          className={`flex flex-col items-center justify-center w-full py-1 transition-all cursor-pointer select-none ${TABS_MENU_MAS.includes(activeTab) ? "text-[#00897B]" : "text-slate-400"}`}
+        >
+          <MoreHorizontal className="w-5.5 h-5.5 stroke-[2.5px]" />
+          <span className="text-[9px] font-black mt-1 tracking-tighter leading-tight text-center w-full whitespace-nowrap">
+            {selectedLanguage === "ES" ? "Más" : "More"}
+          </span>
+        </button>
       </div>
+
+      {/* Hoja «Más» con Portafolio y Mi Ruta */}
+      <AnimatePresence>
+        {showMasTabs && (
+          <>
+            <motion.div
+              key="mas-backdrop"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 bg-black/40 z-[60]"
+              onClick={() => setShowMasTabs(false)}
+            />
+            <motion.div
+              key="mas-sheet"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", damping: 28, stiffness: 300 }}
+              className="fixed bottom-0 inset-x-0 z-[61] bg-white rounded-t-3xl shadow-2xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]"
+              role="dialog"
+              aria-modal="true"
+            >
+              <div className="w-10 h-1.5 bg-slate-300 rounded-full mx-auto mb-3" />
+              <div className="grid grid-cols-2 gap-3">
+                {TABS_MENU_MAS.map((id) => {
+                  const tab = ALL_TABS.find(t => t.id === id);
+                  if (!tab) return null;
+                  const isActive = activeTab === tab.tabKey;
+                  return (
+                    <button
+                      key={`mas-${id}`}
+                      type="button"
+                      onClick={() => {
+                        handleTap();
+                        setActiveTab(tab.tabKey as any);
+                        setShowMasTabs(false);
+                        document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                      className={`flex flex-col items-center justify-center gap-2 py-5 rounded-2xl border ${isActive ? "border-[#00897B] text-[#00897B] bg-teal-50" : "border-slate-200 text-slate-600 bg-white"}`}
+                    >
+                      {tab.icon === "Briefcase" && <Briefcase className="w-7 h-7 stroke-[2.5px]" />}
+                      {tab.icon === "Navigation" && <Navigation className="w-7 h-7 stroke-[2.5px]" />}
+                      <span className="text-sm font-bold">{t(tab.label as any)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* --- ADDING DIALOG/BOTTOM SHEET (Aesthetic Apple iOS-style drawer modal bottom sheet) --- */}
       <AnimatePresence>
