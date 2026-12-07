@@ -221,7 +221,7 @@ export default function ResumenPanel({
         style={{ backgroundImage: 'linear-gradient(135deg, #10B981, #059669)' }}
       >
         <div className="flex justify-between items-center w-full">
-          <span className="text-[10px] font-black tracking-widest text-[#D1FAE5] uppercase">
+          <span className="text-[11px] font-black tracking-widest text-[#D1FAE5] uppercase">
             {selectedLanguage === 'ES' ? 'INGRESOS TOTALES' : 'TOTAL INCOME'}
           </span>
           <button 
@@ -236,7 +236,7 @@ export default function ResumenPanel({
           <span className="text-2xl font-extrabold block">
             {hideBalances ? "******" : formatearSaldo(totalActivos, effectiveCountry)}
           </span>
-          <span className="text-[10px] text-emerald-100 flex items-center gap-1 mt-1">
+          <span className="text-[11px] text-emerald-100 flex items-center gap-1 mt-1">
             <TrendingUp className="w-3 h-3" /> {selectedLanguage === 'ES' ? 'ingresos vigentes' : 'current income'}
           </span>
         </div>
@@ -251,7 +251,7 @@ export default function ResumenPanel({
         style={{ backgroundImage: 'linear-gradient(135deg, #EF4444, #DC2626)' }}
       >
         <div className="flex justify-between items-center w-full">
-          <span className="text-[10px] font-black tracking-widest text-[#FEE2E2] uppercase">
+          <span className="text-[11px] font-black tracking-widest text-[#FEE2E2] uppercase">
             {selectedLanguage === 'ES' ? 'GASTOS TOTALES' : 'TOTAL EXPENSES'}
           </span>
           <button 
@@ -266,7 +266,7 @@ export default function ResumenPanel({
           <span className="text-2xl font-extrabold block">
             {hideBalances ? "******" : formatearSaldo(totalPasivos, effectiveCountry)}
           </span>
-          <span className="text-[10px] text-red-100 flex items-center gap-1 mt-1">
+          <span className="text-[11px] text-red-100 flex items-center gap-1 mt-1">
             <TrendingDown className="w-3 h-3" /> {selectedLanguage === 'ES' ? 'egresos calculados' : 'calculated expenses'}
           </span>
           {totalRecurrentesPeriodo > 0 && (
@@ -381,7 +381,7 @@ export default function ResumenPanel({
         <div className="bg-white rounded-2xl p-5 shadow-[0_2px_12px_rgba(0,0,0,0.03)] border border-gray-100 space-y-4 text-left">
           <div className="flex flex-col text-left">
             <h3 className="text-xs font-black text-slate-800 tracking-wider block uppercase">{selectedLanguage === 'ES' ? 'Análisis de Gastos' : 'Spending analysis'}</h3>
-            <span className="text-[10px] text-slate-500 font-semibold mt-0.5">{selectedLanguage === 'ES' ? 'Distribución porcentual por categoría' : 'Percentage breakdown by category'} ({etiquetaFiltro(filtroSeleccionado, selectedLanguage)})</span>
+            <span className="text-[11px] text-slate-500 font-semibold mt-0.5">{selectedLanguage === 'ES' ? 'Distribución porcentual por categoría' : 'Percentage breakdown by category'} ({etiquetaFiltro(filtroSeleccionado, selectedLanguage)})</span>
           </div>
 
           {totalGastosFiltrados === 0 ? (
@@ -425,7 +425,7 @@ export default function ResumenPanel({
                               fill="#475569" 
                               textAnchor={x > cx ? 'start' : 'end'} 
                               dominantBaseline="central" 
-                              className="text-[9.5px] md:text-[10px] font-extrabold" 
+                              className="text-[9.5px] md:text-[11px] font-extrabold" 
                               style={{ pointerEvents: 'none' }}
                             >
                               {`${translateCategory(payload.nombre)} ${(percent * 100).toFixed(0)}%`}
@@ -515,7 +515,7 @@ export default function ResumenPanel({
         </h3>
         <button
           onClick={() => { handleTap(); setShowManageCategories(true); }}
-          className="text-[10px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 rounded-lg py-1.5 transition-all shadow-sm cursor-pointer border border-indigo-700"
+          className="text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700 px-3 rounded-lg py-1.5 transition-all shadow-sm cursor-pointer border border-indigo-700"
         >
           {selectedLanguage === 'ES' ? '⚙️ Personalizar' : '⚙️ Customize'}
         </button>
@@ -546,7 +546,7 @@ export default function ResumenPanel({
                   {renderCategoriaIcon(c.icon, c.color, "w-5.5 h-5.5")}
                 </div>
                 <div className="flex items-center gap-1 shrink-1 justify-end">
-                  <span className="text-[10px] font-black text-slate-800 uppercase tracking-tight text-right">
+                  <span className="text-[11px] font-black text-slate-800 uppercase tracking-tight text-right">
                     {translateCategory(c.nombre)}
                   </span>
                   <div className="flex-shrink-0 flex items-center justify-center w-4 h-4 rounded-full bg-teal-50 text-teal-600 border border-teal-100/30 shadow-3xs">
@@ -789,7 +789,7 @@ export default function ResumenPanel({
           {/* Resumen superior */}
           <div className="grid grid-cols-2 gap-2 mb-1">
             <div className="bg-slate-50 rounded-2xl p-3 text-center shadow-sm border border-slate-200">
-              <p className="text-[10px] font-black text-slate-500 uppercase tracking-wider mb-1">
+              <p className="text-[11px] font-black text-slate-500 uppercase tracking-wider mb-1">
                 {selectedLanguage === 'ES' ? 'Total compras' : 'Total purchases'}
               </p>
               <p className="text-[12px] font-black text-slate-800 leading-tight">
@@ -797,7 +797,7 @@ export default function ResumenPanel({
               </p>
             </div>
             <div className="bg-violet-50 rounded-2xl p-3 text-center shadow-sm border border-violet-200">
-              <p className="text-[10px] font-black text-violet-700 uppercase tracking-wider mb-1">
+              <p className="text-[11px] font-black text-violet-700 uppercase tracking-wider mb-1">
                 {selectedLanguage === 'ES' ? 'Cuota este mes' : 'This month'}
               </p>
               <p className="text-[12px] font-black text-violet-700 leading-tight">
@@ -805,7 +805,7 @@ export default function ResumenPanel({
               </p>
             </div>
             <div className="bg-emerald-50 rounded-2xl p-3 text-center shadow-sm border border-emerald-200">
-              <p className="text-[10px] font-black text-emerald-700 uppercase tracking-wider mb-1">
+              <p className="text-[11px] font-black text-emerald-700 uppercase tracking-wider mb-1">
                 {selectedLanguage === 'ES' ? 'Pagado' : 'Paid'}
               </p>
               <p className="text-[12px] font-black text-emerald-700 leading-tight">
@@ -813,7 +813,7 @@ export default function ResumenPanel({
               </p>
             </div>
             <div className="bg-rose-50 rounded-2xl p-3 text-center shadow-sm border border-rose-200">
-              <p className="text-[10px] font-black text-rose-600 uppercase tracking-wider mb-1">
+              <p className="text-[11px] font-black text-rose-600 uppercase tracking-wider mb-1">
                 {selectedLanguage === 'ES' ? 'Pendiente' : 'Pending'}
               </p>
               <p className="text-[12px] font-black text-rose-600 leading-tight">
@@ -868,10 +868,10 @@ export default function ResumenPanel({
                       <p className="text-sm font-extrabold text-slate-900 truncate">
                         {primera.descripcion || primera.categoria}
                       </p>
-                      <p className="text-[10px] text-slate-500 mt-0.5">
+                      <p className="text-[11px] text-slate-500 mt-0.5">
                         {primera.formaPago} · {primera.fecha}
                       </p>
-                      <span className={`inline-block mt-1.5 px-2 py-0.5 rounded-full text-[10px] font-black ${
+                      <span className={`inline-block mt-1.5 px-2 py-0.5 rounded-full text-[11px] font-black ${
                         completada ? 'bg-emerald-50 text-emerald-600' : 'bg-indigo-50 text-indigo-600'
                       }`}>
                         {completada
@@ -885,7 +885,7 @@ export default function ResumenPanel({
                         <p className="text-sm font-black text-rose-500">
                           -${primera.monto.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                         </p>
-                        <p className="text-[10px] text-slate-500 mt-0.5">
+                        <p className="text-[11px] text-slate-500 mt-0.5">
                           Total {montoTotal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                         </p>
                       </div>
@@ -951,7 +951,7 @@ export default function ResumenPanel({
                       {/* Resumen financiero */}
                       <div className="grid grid-cols-3 gap-2 mb-4">
                         <div className="bg-slate-50 rounded-xl p-2.5 text-center">
-                          <p className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1">
+                          <p className="text-[11px] font-black text-slate-500 uppercase tracking-wide mb-1">
                             {selectedLanguage === 'ES' ? 'Cuota' : 'Installment'}
                           </p>
                           <p className="text-xs font-black text-rose-500">
@@ -959,7 +959,7 @@ export default function ResumenPanel({
                           </p>
                         </div>
                         <div className="bg-slate-50 rounded-xl p-2.5 text-center">
-                          <p className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1">
+                          <p className="text-[11px] font-black text-slate-500 uppercase tracking-wide mb-1">
                             {selectedLanguage === 'ES' ? 'Total' : 'Total'}
                           </p>
                           <p className="text-xs font-black text-slate-600">
@@ -967,7 +967,7 @@ export default function ResumenPanel({
                           </p>
                         </div>
                         <div className="bg-slate-50 rounded-xl p-2.5 text-center">
-                          <p className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1">
+                          <p className="text-[11px] font-black text-slate-500 uppercase tracking-wide mb-1">
                             {selectedLanguage === 'ES' ? 'Por pagar' : 'Remaining'}
                           </p>
                           <p className="text-xs font-black text-indigo-600">
@@ -1006,7 +1006,7 @@ export default function ResumenPanel({
                                 esEsteMes ? 'bg-violet-50' : esPagada ? 'bg-indigo-50/70' : 'bg-slate-50'
                               }`}
                             >
-                              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[10px] font-black ${
+                              <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-black ${
                                 esEsteMes ? 'bg-violet-600 text-white ring-2 ring-violet-300'
                                   : esPagada ? 'bg-indigo-500 text-white'
                                   : 'bg-slate-200 text-slate-500'
@@ -1014,7 +1014,7 @@ export default function ResumenPanel({
                                 {idx + 1}
                               </div>
                               <div className="flex-1 min-w-0 text-left">
-                                <p className="text-[10px] font-bold text-slate-600">{fechaStr}</p>
+                                <p className="text-[11px] font-bold text-slate-600">{fechaStr}</p>
                                 <p className={`text-[9px] font-black ${
                                   esEsteMes ? 'text-violet-600'
                                     : esPagada ? 'text-indigo-500'
@@ -1081,7 +1081,7 @@ export default function ResumenPanel({
             <button 
               id="btn-clear-all"
               onClick={handleClearAll}
-              className="text-[10px] font-extrabold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer border border-rose-100"
+              className="text-[11px] font-extrabold text-rose-700 hover:text-rose-800 bg-rose-50 hover:bg-rose-100 px-2.5 py-1 rounded-lg transition-colors cursor-pointer border border-rose-100"
             >
               {selectedLanguage === 'ES' ? 'Limpiar datos' : 'Clear data'}
             </button>
@@ -1093,7 +1093,7 @@ export default function ResumenPanel({
           <button
             type="button"
             onClick={() => { handleTap(); setOrdenSeleccionado('MasReciente'); }}
-            className="relative flex-1 text-center py-1.5 text-[10px] font-bold rounded-lg focus:outline-none transition-colors z-10 px-2 cursor-pointer"
+            className="relative flex-1 text-center py-1.5 text-[11px] font-bold rounded-lg focus:outline-none transition-colors z-10 px-2 cursor-pointer"
             style={{ color: ordenSeleccionado === 'MasReciente' ? '#ffffff' : '#4B5563' }}
           >
             {ordenSeleccionado === 'MasReciente' && (
@@ -1108,7 +1108,7 @@ export default function ResumenPanel({
           <button
             type="button"
             onClick={() => { handleTap(); setOrdenSeleccionado('MayorGasto'); }}
-            className="relative flex-1 text-center py-1.5 text-[10px] font-bold rounded-lg focus:outline-none transition-colors z-10 px-2 cursor-pointer"
+            className="relative flex-1 text-center py-1.5 text-[11px] font-bold rounded-lg focus:outline-none transition-colors z-10 px-2 cursor-pointer"
             style={{ color: ordenSeleccionado === 'MayorGasto' ? '#ffffff' : '#4B5563' }}
           >
             {ordenSeleccionado === 'MayorGasto' && (
@@ -1217,18 +1217,18 @@ export default function ResumenPanel({
                           {isExpense ? (
                             <>
                               <span 
-                                className="px-1.5 py-0.5 rounded-md text-[10px] font-black text-white uppercase tracking-wider" 
+                                className="px-1.5 py-0.5 rounded-md text-[11px] font-black text-white uppercase tracking-wider" 
                                 style={{ backgroundColor: itemColor }}
                               >
                                 {translateCategory(t.categoria || 'Otros')}
                               </span>
                               {t.formaPago && (
-                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-slate-100 text-slate-800 border border-slate-200 uppercase tracking-tight">
+                                <span className="px-1.5 py-0.5 rounded-md text-[11px] font-black bg-slate-100 text-slate-800 border border-slate-200 uppercase tracking-tight">
                                   {/^efectivo/i.test(t.formaPago) ? '💵' : '💳'} {traducirFormaPago(t.formaPago, selectedLanguage)}
                                 </span>
                               )}
                               {t.cuotasTotal && t.cuotaActual && (
-                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-tight">
+                                <span className="px-1.5 py-0.5 rounded-md text-[11px] font-black bg-indigo-50 text-indigo-700 border border-indigo-200 uppercase tracking-tight">
                                   ■ {selectedLanguage === 'ES' 
                                     ? `Cuota ${t.cuotaActual}/${t.cuotasTotal}`
                                     : `Installment ${t.cuotaActual}/${t.cuotasTotal}`}
@@ -1237,11 +1237,11 @@ export default function ResumenPanel({
                             </>
                           ) : (
                             <>
-                              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black text-white uppercase tracking-wider bg-emerald-600">
+                              <span className="px-1.5 py-0.5 rounded-md text-[11px] font-black text-white uppercase tracking-wider bg-emerald-600">
                                 {selectedLanguage === 'ES' ? 'INGRESO' : 'INCOME'}
                               </span>
                               {t.formaPago && (
-                                <span className="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-emerald-50 text-emerald-950 border border-emerald-200 uppercase tracking-tight">
+                                <span className="px-1.5 py-0.5 rounded-md text-[11px] font-black bg-emerald-50 text-emerald-950 border border-emerald-200 uppercase tracking-tight">
                                   💰 {traducirFormaPago(t.formaPago, selectedLanguage)}
                                 </span>
                               )}
@@ -1310,11 +1310,11 @@ export default function ResumenPanel({
                           className="w-full text-left cursor-pointer"
                         >
                           <div className="flex items-center justify-between mb-1.5">
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black bg-indigo-50 text-indigo-600">
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-black bg-indigo-50 text-indigo-600">
                               ■ {selectedLanguage === 'ES' ? `Cuota ${cuotaActual}/${t.cuotasTotal}` : `Installment ${cuotaActual}/${t.cuotasTotal}`}
                             </span>
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-black text-rose-500">
+                              <span className="text-[11px] font-black text-rose-500">
                                 -{valorCuota.toLocaleString('es-CO')}
                               </span>
                               <span className="text-[9px] text-slate-500 font-bold">
@@ -1371,7 +1371,7 @@ export default function ResumenPanel({
                                 style={{ width: `${(cuotaActual / t.cuotasTotal!) * 100}%` }}
                               />
                             </div>
-                            <div className="flex justify-between text-[10px] font-bold text-slate-500 mb-3">
+                            <div className="flex justify-between text-[11px] font-bold text-slate-500 mb-3">
                               <span>{cuotaActual} {selectedLanguage === 'ES' ? 'pagadas' : 'paid'}</span>
                               <span>{t.cuotasTotal! - cuotaActual} {selectedLanguage === 'ES' ? 'pendientes' : 'pending'}</span>
                             </div>
@@ -1403,7 +1403,7 @@ export default function ResumenPanel({
                                     </div>
                                     <div className="flex-1 min-w-0">
                                       <p className="text-[9px] font-bold text-slate-600">{fechaStr}</p>
-                                      <p className={`text-[10px] font-black ${
+                                      <p className={`text-[11px] font-black ${
                                         esEsteMes ? 'text-violet-600'
                                           : esPagada ? 'text-indigo-500'
                                           : 'text-slate-500'
@@ -1416,7 +1416,7 @@ export default function ResumenPanel({
                                         }
                                       </p>
                                     </div>
-                                    <p className={`text-[10px] font-black shrink-0 ${
+                                    <p className={`text-[11px] font-black shrink-0 ${
                                       esEsteMes ? 'text-violet-600'
                                         : esPagada ? 'text-indigo-500'
                                         : 'text-slate-300'
@@ -1442,7 +1442,7 @@ export default function ResumenPanel({
     </div>
 
         {/* Minimal info brand footer */}
-        <div className="text-center pt-2 text-[10px] text-gray-500 space-y-1">
+        <div className="text-center pt-2 text-[11px] text-gray-500 space-y-1">
           <p>© FinDream</p>
           <p className="flex items-center justify-center gap-1">
             {selectedLanguage === 'ES' ? 'Análisis con IA de' : 'AI analysis by'} <span className="font-semibold text-[#00897B]">Google Gemini</span>

@@ -67,16 +67,16 @@ export const PanelNotificaciones: React.FC<PanelNotificacionesProps & { idioma: 
             {activa ? <Bell className="w-3.5 h-3.5 text-emerald-600" /> : <BellOff className="w-3.5 h-3.5 text-slate-500" />}
             {tx('notifTitulo')}
           </p>
-          <p className="text-[10px] text-slate-500 font-medium mt-0.5 pl-5">
+          <p className="text-[11px] text-slate-500 font-medium mt-0.5 pl-5">
             {activa ? tx('notifActivas') : tx('notifDescripcion')}
           </p>
         </div>
         {activa ? (
           <div className="flex gap-1 shrink-0">
-            <button type="button" data-testid="notif-probar" onClick={onProbar} className="px-2 py-1.5 text-[10px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">
+            <button type="button" data-testid="notif-probar" onClick={onProbar} className="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">
               {tx('notifProbar')}
             </button>
-            <button type="button" data-testid="notif-desactivar" onClick={onDesactivar} className="px-2 py-1.5 text-[10px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">
+            <button type="button" data-testid="notif-desactivar" onClick={onDesactivar} className="px-2 py-1.5 text-[11px] font-bold rounded-lg bg-white border border-slate-200 text-slate-600 cursor-pointer whitespace-nowrap">
               {tx('notifDesactivar')}
             </button>
           </div>
@@ -86,19 +86,19 @@ export const PanelNotificaciones: React.FC<PanelNotificacionesProps & { idioma: 
             data-testid="notif-activar"
             onClick={onActivar}
             disabled={bloqueado}
-            className="px-2.5 py-1.5 text-[10px] font-black rounded-lg bg-[#312E81] text-white cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
+            className="px-2.5 py-1.5 text-[11px] font-black rounded-lg bg-[#312E81] text-white cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-40 disabled:cursor-not-allowed"
           >
             {tx('notifActivar')}
           </button>
         )}
       </div>
-      {bloqueado && <p className="text-[10px] font-medium text-slate-500 pl-5">{tx('notifNoSoportado')}</p>}
+      {bloqueado && <p className="text-[11px] font-medium text-slate-500 pl-5">{tx('notifNoSoportado')}</p>}
       {!bloqueado && soporte === 'ios-instalar' && !mensaje && (
-        <p className="text-[10px] font-medium text-slate-500 pl-5">{tx('notifIosInstalar')}</p>
+        <p className="text-[11px] font-medium text-slate-500 pl-5">{tx('notifIosInstalar')}</p>
       )}
       {mensaje && (
         <p role="status" aria-live="polite" data-testid="notif-mensaje" data-ok={MENSAJES_NOTIF_OK.includes(mensaje) ? 'si' : 'no'}
-          className={`text-[10px] font-bold pl-5 ${MENSAJES_NOTIF_OK.includes(mensaje) ? 'text-emerald-700' : 'text-amber-700'}`}>
+          className={`text-[11px] font-bold pl-5 ${MENSAJES_NOTIF_OK.includes(mensaje) ? 'text-emerald-700' : 'text-amber-700'}`}>
           {tx(mensaje)}
         </p>
       )}
@@ -191,7 +191,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
           <h3 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
             <PiggyBank className="w-4 h-4 text-indigo-600 shrink-0" /> {tx('titulo')}
           </h3>
-          <p data-testid="presupuestos-dias" className="text-[10px] font-bold text-slate-500 mt-0.5 pl-[22px]">
+          <p data-testid="presupuestos-dias" className="text-[11px] font-bold text-slate-500 mt-0.5 pl-[22px]">
             {diasRestantes === 1 ? tx('unDiaRestante') : tx('diasRestantes', { n: diasRestantes })}
           </p>
         </div>
@@ -200,7 +200,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
             type="button"
             id="btn-nuevo-presupuesto"
             onClick={abrirNuevo}
-            className="flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-black rounded-lg bg-[#312E81] text-white cursor-pointer whitespace-nowrap shrink-0"
+            className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-black rounded-lg bg-[#312E81] text-white cursor-pointer whitespace-nowrap shrink-0"
           >
             <Plus className="w-3 h-3" /> {tx('nuevo')}
           </button>
@@ -243,7 +243,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
             <button
               type="button"
               onClick={() => { setMontoTxt(String(sugerencia.sugerido)); setError(''); }}
-              className="text-[10px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-2 py-1 cursor-pointer text-left"
+              className="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-2 py-1 cursor-pointer text-left"
             >
               {(sugerencia.mesesConDatos === 1
                 ? tx('sugerenciaUnMes', { monto: formatoMoneda(sugerencia.sugerido, moneda) })
@@ -292,7 +292,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
                   {e.presupuesto.categoria === null && <p className="text-[9px] text-slate-500 font-medium">{tx('globalDesc')}</p>}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${color.fondo} ${color.texto}`}>
+                  <span className={`px-1.5 py-0.5 rounded-md text-[11px] font-black ${color.fondo} ${color.texto}`}>
                     {e.porcentaje}% · {e.nivel === 'ok' ? tx('estadoOk') : e.nivel === 'riesgo' ? tx('estadoRiesgo') : tx('estadoExcedido')}
                   </span>
                   <button type="button" aria-label={`${tx('editar')} ${nombre}`} onClick={() => abrirEditar(e)} className="p-1 text-slate-500 hover:text-indigo-600 cursor-pointer">
@@ -304,7 +304,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
                 </div>
               </div>
               <BarraProgreso estado={e} />
-              <div className="flex items-center justify-between text-[10px] font-semibold text-slate-500">
+              <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
                 <span>{f(e.gastado)} {tx('de')} {f(e.limite)}</span>
                 <span className={e.restante < 0 ? 'text-red-600 font-black' : ''}>
                   {e.restante < 0 ? tx('excedidoPor', { monto: f(-e.restante) }) : tx('restante', { monto: f(e.restante) })}
@@ -356,7 +356,7 @@ export const BannerPresupuestos: React.FC<BannerProps> = ({ presupuestos, transa
     >
       <AlertTriangle className="w-4 h-4 shrink-0" />
       <span className="flex-1 text-xs font-black">{partes.join(' · ')}</span>
-      <span className="text-[10px] font-bold underline">{tx('bannerVer')}</span>
+      <span className="text-[11px] font-bold underline">{tx('bannerVer')}</span>
     </button>
   );
 };

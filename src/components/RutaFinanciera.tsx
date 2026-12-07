@@ -57,7 +57,7 @@ export default function RutaFinanciera({
                     </p>
                     {tieneGastos && <span className="text-[9px] font-black text-teal-600 bg-teal-100 px-2 py-0.5 rounded-full">OK</span>}
                   </div>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[11px] text-slate-500">
                     {selectedLanguage === 'ES' ? 'Registra y entiende tus gastos' : 'Track and understand your spending'}
                   </p>
                 </div>
@@ -93,7 +93,7 @@ export default function RutaFinanciera({
                     </p>
                     {tieneRecurrentes && <span className="text-[9px] font-black text-indigo-600 bg-indigo-100 px-2 py-0.5 rounded-full">OK</span>}
                   </div>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[11px] text-slate-500">
                     {selectedLanguage === 'ES' ? 'Controla lo fijo: recurrentes y cuotas' : 'Control fixed costs: recurring and installments'}
                   </p>
                 </div>
@@ -129,7 +129,7 @@ export default function RutaFinanciera({
                     </p>
                     {tieneSuenos && <span className="text-[9px] font-black text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">OK</span>}
                   </div>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[11px] text-slate-500">
                     {selectedLanguage === 'ES' ? 'Define metas financieras concretas' : 'Set concrete financial goals'}
                   </p>
                 </div>
@@ -165,7 +165,7 @@ export default function RutaFinanciera({
                     </p>
                     <span className="text-[9px] font-black text-violet-600 bg-violet-100 px-2 py-0.5 rounded-full">IA</span>
                   </div>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[11px] text-slate-500">
                     {selectedLanguage === 'ES'
                       ? 'Recomendaciones IA y productos financieros'
                       : 'AI recommendations and financial products'}
@@ -211,7 +211,7 @@ export default function RutaFinanciera({
                       </span>
                     )}
                   </div>
-                  <p className="text-[10px] text-slate-500">
+                  <p className="text-[11px] text-slate-500">
                     {selectedLanguage === 'ES' ? 'Celebra y define tu próximo reto' : 'Celebrate and set your next challenge'}
                   </p>
                 </div>
@@ -233,7 +233,7 @@ export default function RutaFinanciera({
 
         {/* Mensaje motivacional de la IA */}
         <div className="bg-gradient-to-r from-[#008B81] to-[#005f58] rounded-2xl p-4 text-white mt-2 shadow-md">
-          <p className="text-[10px] font-black uppercase tracking-wide opacity-70 mb-1">
+          <p className="text-[11px] font-black uppercase tracking-wide opacity-70 mb-1">
             {selectedLanguage === 'ES' ? '✦ Tu asesor IA dice' : '✦ Your AI advisor says'}
           </p>
           <p className="text-sm font-bold leading-relaxed">
@@ -251,7 +251,7 @@ export default function RutaFinanciera({
           </p>
           <button
             onClick={() => { handleTap(); setActiveTab('insights'); }}
-            className="mt-3 bg-white/20 text-white text-[10px] font-black px-3 py-1.5 rounded-xl cursor-pointer hover:bg-white/30 transition-all duration-150"
+            className="mt-3 bg-white/20 text-white text-[11px] font-black px-3 py-1.5 rounded-xl cursor-pointer hover:bg-white/30 transition-all duration-150"
           >
             {selectedLanguage === 'ES' ? 'Hablar con mi asesor →' : 'Talk to my advisor →'}
           </button>

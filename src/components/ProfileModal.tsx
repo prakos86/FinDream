@@ -191,13 +191,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {/* Preferencias: país e idioma (antes estaban en el encabezado) */}
           {(setSelectedLanguage || (multipaisHabilitado && setSelectedCountry)) && (
             <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200/60">
-              <span className="text-[10px] font-black text-slate-700 tracking-widest uppercase mb-2.5 block">
+              <span className="text-[11px] font-black text-slate-700 tracking-widest uppercase mb-2.5 block">
                 {selectedLanguage === 'ES' ? 'Preferencias' : 'Preferences'}
               </span>
               <div className="grid grid-cols-2 gap-3">
                 {multipaisHabilitado && setSelectedCountry && (
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10px] font-bold text-slate-500">{selectedLanguage === 'ES' ? 'País' : 'Country'}</span>
+                    <span className="text-[11px] font-bold text-slate-500">{selectedLanguage === 'ES' ? 'País' : 'Country'}</span>
                     <select
                       value={selectedCountry}
                       onChange={(e) => { handleTap(); setSelectedCountry(e.target.value as 'CO' | 'CL'); }}
@@ -210,7 +210,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 )}
                 {setSelectedLanguage && (
                   <label className="flex flex-col gap-1">
-                    <span className="text-[10px] font-bold text-slate-500">{selectedLanguage === 'ES' ? 'Idioma' : 'Language'}</span>
+                    <span className="text-[11px] font-bold text-slate-500">{selectedLanguage === 'ES' ? 'Idioma' : 'Language'}</span>
                     <select
                       value={selectedLanguage}
                       onChange={(e) => { handleTap(); setSelectedLanguage(e.target.value as 'ES' | 'EN'); }}
@@ -228,13 +228,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           {/* Profile setup fields */}
           <div className="space-y-5 text-left flex-1">
             <div className="bg-teal-50/50 rounded-2xl p-4 border border-teal-100/50">
-              <span className="text-[10px] font-black text-teal-800 tracking-widest uppercase mb-2.5 block">
+              <span className="text-[11px] font-black text-teal-800 tracking-widest uppercase mb-2.5 block">
                 {selectedLanguage === 'ES' ? 'Datos Básicos' : 'Basic Info'}
               </span>
               <div className="space-y-3">
                 {/* Name */}
                 <div>
-                  <label className="text-[10px] font-extrabold uppercase text-slate-600 block mb-1">
+                  <label className="text-[11px] font-extrabold uppercase text-slate-600 block mb-1">
                     {selectedLanguage === 'ES' ? 'Nombre Completo' : 'Full Name'}
                   </label>
                   <input
@@ -248,7 +248,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
                 {/* Email */}
                 <div>
-                  <label className="text-[10px] font-extrabold uppercase text-slate-600 block mb-1">
+                  <label className="text-[11px] font-extrabold uppercase text-slate-600 block mb-1">
                     {selectedLanguage === 'ES' ? 'Correo Electrónico' : 'Email Address'}
                   </label>
                   <input
@@ -267,7 +267,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
                 {/* Phone */}
                 <div>
-                  <label className="text-[10px] font-extrabold uppercase text-slate-600 block mb-1">
+                  <label className="text-[11px] font-extrabold uppercase text-slate-600 block mb-1">
                     {selectedLanguage === 'ES' ? 'Celular / Teléfono' : 'Phone Number'}
                   </label>
                   <input
@@ -289,15 +289,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[10px] font-black text-slate-800 tracking-wider uppercase">
+                    <span className="text-[11px] font-black text-slate-800 tracking-wider uppercase">
                       {selectedLanguage === 'ES' ? 'Enclave Seguro & FaceID' : 'Secure Enclave & FaceID'}
                     </span>
                     {isBiometricRegistered ? (
-                      <span className="bg-emerald-100 text-emerald-800 text-[10px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tight">
+                      <span className="bg-emerald-100 text-emerald-800 text-[11px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tight">
                         {selectedLanguage === 'ES' ? 'Activo' : 'Active'}
                       </span>
                     ) : (
-                      <span className="bg-slate-200 text-slate-600 text-[10px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tight">
+                      <span className="bg-slate-200 text-slate-600 text-[11px] font-black px-1.5 py-0.5 rounded-full uppercase tracking-tight">
                         {selectedLanguage === 'ES' ? 'Inactivo' : 'Inactive'}
                       </span>
                     )}
@@ -326,7 +326,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </span>
                 
                 {isEnrollingBiometrics ? (
-                  <div className="flex items-center gap-1 text-[10px] text-slate-500 font-bold">
+                  <div className="flex items-center gap-1 text-[11px] text-slate-500 font-bold">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-600" />
                     <span>{selectedLanguage === 'ES' ? 'Verificando...' : 'Verifying...'}</span>
                   </div>
@@ -436,7 +436,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                         }, 5000);
                       }, 1200);
                     }}
-                    className={`py-1.5 px-3.5 rounded-xl font-black text-[10px] uppercase tracking-wider transition ${
+                    className={`py-1.5 px-3.5 rounded-xl font-black text-[11px] uppercase tracking-wider transition ${
                       isBiometricRegistered 
                         ? 'bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-100' 
                         : 'bg-teal-600 hover:bg-teal-700 text-white shadow-md shadow-teal-100/50'
@@ -493,10 +493,10 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
                 <div className="flex flex-col text-left">
-                  <span className="text-[10px] font-black text-slate-800 tracking-wider uppercase">
+                  <span className="text-[11px] font-black text-slate-800 tracking-wider uppercase">
                     {selectedLanguage === 'ES' ? 'Mis Bancos y Portafolio' : 'My Banks and Portfolio'}
                   </span>
-                  <span className="text-[10px] font-semibold text-slate-500 mt-0.5">
+                  <span className="text-[11px] font-semibold text-slate-500 mt-0.5">
                     {selectedLanguage === 'ES' ? 'Vincúlalos para que aparezcan en tu selector de pagos' : 'Link them to display in your payment selectors'}
                   </span>
                 </div>
@@ -645,7 +645,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
                   <button
                     type="submit"
-                    className="w-full py-2 bg-[#00897B] text-white hover:bg-[#00796B] font-black text-[10px] uppercase tracking-wider rounded-lg shadow-sm transition active:scale-98 cursor-pointer text-center"
+                    className="w-full py-2 bg-[#00897B] text-white hover:bg-[#00796B] font-black text-[11px] uppercase tracking-wider rounded-lg shadow-sm transition active:scale-98 cursor-pointer text-center"
                   >
                     {selectedLanguage === 'ES' ? '+ Guardar Producto Financiero' : '+ Save Financial Product'}
                   </button>
@@ -792,7 +792,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setConfirmandoSalida(false)}
-                    className="flex-1 py-2 bg-white text-slate-700 text-[10px] font-black uppercase tracking-wider rounded-lg border border-slate-200 cursor-pointer"
+                    className="flex-1 py-2 bg-white text-slate-700 text-[11px] font-black uppercase tracking-wider rounded-lg border border-slate-200 cursor-pointer"
                   >
                     {selectedLanguage === 'ES' ? 'Cancelar' : 'Cancel'}
                   </button>
@@ -819,7 +819,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     false
                   );
                 }}
-                className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white text-[10px] font-black uppercase tracking-wider rounded-lg cursor-pointer"
+                className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black uppercase tracking-wider rounded-lg cursor-pointer"
               >
                 {selectedLanguage === 'ES' ? 'Sí, cerrar sesión' : 'Yes, sign out'}
               </button>
@@ -829,7 +829,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmandoSalida(true)}
-                className="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[10px] font-black uppercase tracking-wider rounded-xl active:scale-98 transition cursor-pointer flex items-center justify-center gap-1.5 border border-rose-100 shadow-xs"
+                className="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 text-[11px] font-black uppercase tracking-wider rounded-xl active:scale-98 transition cursor-pointer flex items-center justify-center gap-1.5 border border-rose-100 shadow-xs"
               >
                 <LogOut className="w-3.5 h-3.5 text-rose-600" />
                 <span>{selectedLanguage === 'ES' ? 'Cerrar sesión' : 'Sign Out'}</span>
