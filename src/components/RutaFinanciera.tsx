@@ -47,7 +47,7 @@ export default function RutaFinanciera({
               onClick={() => { handleTap(); setActiveTab('finance'); }}
             >
               <div className="flex items-center gap-3 mb-2">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneGastos ? 'bg-teal-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneGastos ? 'bg-teal-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
                   🔍
                 </div>
                 <div className="flex-1">
@@ -66,7 +66,7 @@ export default function RutaFinanciera({
                 <div className="h-full bg-teal-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
               </div>
               <div className="flex justify-between mt-1">
-                <p className="text-[9px] text-slate-400">{transaccionesPais.length} {selectedLanguage === 'ES' ? (transaccionesPais.length === 1 ? 'movimiento registrado' : 'movimientos registrados') : (transaccionesPais.length === 1 ? 'transaction recorded' : 'transactions recorded')}</p>
+                <p className="text-[9px] text-slate-500">{transaccionesPais.length} {selectedLanguage === 'ES' ? (transaccionesPais.length === 1 ? 'movimiento registrado' : 'movimientos registrados') : (transaccionesPais.length === 1 ? 'transaction recorded' : 'transactions recorded')}</p>
                 <p className="text-[9px] font-bold text-teal-600">{progreso}%</p>
               </div>
             </div>
@@ -83,7 +83,7 @@ export default function RutaFinanciera({
               onClick={() => { handleTap(); setActiveTab('finance'); setActiveBalanceSubTab('recurrentes'); }}
             >
               <div className="flex items-center gap-3 mb-2">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneRecurrentes ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneRecurrentes ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
                   📋
                 </div>
                 <div className="flex-1">
@@ -102,7 +102,7 @@ export default function RutaFinanciera({
                 <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
               </div>
               <div className="flex justify-between mt-1">
-                <p className="text-[9px] text-slate-400">{recurrentesPais.filter(g => tipoRecurrente(g) === 'Gasto').length} {selectedLanguage === 'ES' ? 'gastos fijos configurados' : 'fixed expenses set up'}</p>
+                <p className="text-[9px] text-slate-500">{recurrentesPais.filter(g => tipoRecurrente(g) === 'Gasto').length} {selectedLanguage === 'ES' ? 'gastos fijos configurados' : 'fixed expenses set up'}</p>
                 <p className="text-[9px] font-bold text-indigo-600">{progreso}%</p>
               </div>
             </div>
@@ -119,7 +119,7 @@ export default function RutaFinanciera({
               onClick={() => { handleTap(); setActiveTab('cloud'); }}
             >
               <div className="flex items-center gap-3 mb-2">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneSuenos ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneSuenos ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
                   💭
                 </div>
                 <div className="flex-1">
@@ -138,7 +138,7 @@ export default function RutaFinanciera({
                 <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
               </div>
               <div className="flex justify-between mt-1">
-                <p className="text-[9px] text-slate-400">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'meta creada' : 'metas creadas') : (suenosPais.length === 1 ? 'goal created' : 'goals created')}</p>
+                <p className="text-[9px] text-slate-500">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'meta creada' : 'metas creadas') : (suenosPais.length === 1 ? 'goal created' : 'goals created')}</p>
                 <p className="text-[9px] font-bold text-amber-600">{progreso}%</p>
               </div>
             </div>
@@ -155,7 +155,7 @@ export default function RutaFinanciera({
               onClick={() => { handleTap(); setActiveTab('insights'); }}
             >
               <div className="flex items-center gap-3 mb-2">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneProductos ? 'bg-violet-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneProductos ? 'bg-violet-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
                   🚀
                 </div>
                 <div className="flex-1">
@@ -176,7 +176,7 @@ export default function RutaFinanciera({
                 <div className="h-full bg-violet-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
               </div>
               <div className="flex justify-between mt-1">
-                <p className="text-[9px] text-slate-400">
+                <p className="text-[9px] text-slate-500">
                   {selectedLanguage === 'ES' ? 'Pregúntale algo a tu asesor IA' : 'Ask your AI advisor something'}
                 </p>
                 <p className="text-[9px] font-bold text-violet-600">{progreso}%</p>
@@ -197,7 +197,7 @@ export default function RutaFinanciera({
               onClick={() => { handleTap(); setActiveTab('cloud'); }}
             >
               <div className="flex items-center gap-3 mb-2">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${suenosCumplidos > 0 ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-400'}`}>
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${suenosCumplidos > 0 ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
                   🏆
                 </div>
                 <div className="flex-1">
@@ -220,7 +220,7 @@ export default function RutaFinanciera({
                 <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
               </div>
               <div className="flex justify-between mt-1">
-                <p className="text-[9px] text-slate-400">
+                <p className="text-[9px] text-slate-500">
                   {suenosCumplidos > 0
                     ? (selectedLanguage === 'ES' ? suenosCumplidos + (suenosCumplidos === 1 ? ' meta cumplida' : ' metas cumplidas') : suenosCumplidos + (suenosCumplidos === 1 ? ' goal achieved' : ' goals achieved'))
                     : (selectedLanguage === 'ES' ? 'Cumple tu primera meta para desbloquear' : 'Complete your first goal to unlock')}

@@ -823,7 +823,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                       <p className="text-xs font-black text-slate-900 uppercase tracking-wide">
                         {selectedLanguage === 'ES' ? 'Escaneando Biometría' : 'Scanning Biometrics'}
                       </p>
-                      <p className="text-[10px] text-slate-400 font-bold">
+                      <p className="text-[10px] text-slate-500 font-bold">
                         {selectedLanguage === 'ES' 
                           ? 'Coloque su huella en el lector o mire a la cámara' 
                           : 'Place your fingerprint on the reader or look at the camera'}
@@ -901,7 +901,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             </div>
                             <div>
                               <p className="text-xs font-black text-slate-800">Prakash Dowlani</p>
-                              <p className="text-[10px] font-bold text-slate-400">prakos@gmail.com</p>
+                              <p className="text-[10px] font-bold text-slate-500">prakos@gmail.com</p>
                             </div>
                           </div>
                           <span className="inline-block py-0.5 px-2 bg-teal-100 text-teal-800 text-[8px] font-black rounded uppercase tracking-wider">
@@ -1030,7 +1030,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
                           <div className="flex items-center gap-3 py-1">
                             <hr className="flex-1 border-slate-100" />
-                            <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">
+                            <span className="text-[8.5px] font-black text-slate-500 uppercase tracking-widest">
                               {selectedLanguage === 'ES' ? 'o con formulario' : 'or with form'}
                             </span>
                             <hr className="flex-1 border-slate-100" />
@@ -1042,7 +1042,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             {selectedLanguage === 'ES' ? 'Tu Nombre Completo' : 'Your Full Name'}
                           </label>
                           <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><User className="w-3.5 h-3.5" /></span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"><User className="w-3.5 h-3.5" /></span>
                             <input
                               type="text"
                               required
@@ -1060,7 +1060,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                         <div>
                           <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Tu Correo Electrónico' : 'Your email'}</label>
                           <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Mail className="w-3.5 h-3.5" /></span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"><Mail className="w-3.5 h-3.5" /></span>
                             <input
                               type="email"
                               required
@@ -1078,7 +1078,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                         <div>
                           <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Celular / Teléfono (Opcional)' : 'Phone (optional)'}</label>
                           <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Phone className="w-3.5 h-3.5" /></span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"><Phone className="w-3.5 h-3.5" /></span>
                             <input
                               type="tel"
                               disabled={isVerifying}
@@ -1095,7 +1095,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                         <div>
                           <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Contraseña' : 'Password'}</label>
                           <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔑</span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">🔑</span>
                             <input
                               type="password"
                               required
@@ -1161,7 +1161,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
                             <div className="flex items-center gap-3 py-1.5">
                               <hr className="flex-1 border-slate-100" />
-                              <span className="text-[8.5px] font-black text-slate-400 uppercase tracking-widest">o bien</span>
+                              <span className="text-[8.5px] font-black text-slate-500 uppercase tracking-widest">o bien</span>
                               <hr className="flex-1 border-slate-100" />
                             </div>
 
@@ -1181,7 +1181,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             <div>
                               <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Tu Correo Electrónico' : 'Your email'}</label>
                               <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"><Mail className="w-3.5 h-3.5" /></span>
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500"><Mail className="w-3.5 h-3.5" /></span>
                                 <input
                                   type="email"
                                   required
@@ -1199,7 +1199,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             <div>
                               <label className="text-[9px] font-black uppercase tracking-wider text-slate-700 mb-1 block">{selectedLanguage === 'ES' ? 'Contraseña' : 'Password'}</label>
                               <div className="relative">
-                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">🔑</span>
+                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">🔑</span>
                                 <input
                                   type="password"
                                   required

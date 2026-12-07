@@ -326,7 +326,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 </span>
                 
                 {isEnrollingBiometrics ? (
-                  <div className="flex items-center gap-1 text-[10px] text-slate-400 font-bold">
+                  <div className="flex items-center gap-1 text-[10px] text-slate-500 font-bold">
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-teal-600" />
                     <span>{selectedLanguage === 'ES' ? 'Verificando...' : 'Verifying...'}</span>
                   </div>
@@ -496,7 +496,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   <span className="text-[10px] font-black text-slate-800 tracking-wider uppercase">
                     {selectedLanguage === 'ES' ? 'Mis Bancos y Portafolio' : 'My Banks and Portfolio'}
                   </span>
-                  <span className="text-[10px] font-semibold text-slate-400 mt-0.5">
+                  <span className="text-[10px] font-semibold text-slate-500 mt-0.5">
                     {selectedLanguage === 'ES' ? 'Vincúlalos para que aparezcan en tu selector de pagos' : 'Link them to display in your payment selectors'}
                   </span>
                 </div>
@@ -639,7 +639,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       type="text"
                       id="new-product-alias"
                       placeholder={selectedLanguage === 'ES' ? 'Ej: Tarjeta de Nómina' : 'e.g. Salary Card'}
-                      className="w-full bg-white border border-slate-200 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-400 focus:outline-none focus:ring-1 focus:ring-teal-500"
+                      className="w-full bg-white border border-slate-200 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                     />
                   </div>
 
@@ -658,7 +658,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                   {selectedLanguage === 'ES' ? 'Portafolio Actual' : 'Current Portfolio'}
                 </span>
                 {(!userProfile.productos || userProfile.productos.length === 0) ? (
-                  <div className="p-3 text-center bg-slate-50 rounded-xl text-[10.5px] text-slate-400 font-medium">
+                  <div className="p-3 text-center bg-slate-50 rounded-xl text-[10.5px] text-slate-500 font-medium">
                     {selectedLanguage === 'ES' 
                       ? 'Aún no tienes portafolios financieros registrados. Agrega uno arriba para vincular tus formas de pago.'
                       : 'You do not have any registered financial products yet. Add one above to link payment methods.'}

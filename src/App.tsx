@@ -3095,7 +3095,7 @@ export default function App() {
                 <p className="text-sm font-black text-white uppercase tracking-widest">
                   {selectedLanguage === 'ES' ? 'Verificando Identidad...' : 'Confirming Identity...'}
                 </p>
-                <p className="text-xs text-slate-400 font-bold">
+                <p className="text-xs text-slate-500 font-bold">
                   {selectedLanguage === 'ES' 
                     ? 'Iniciando módulo seguro FaceID / Biometría' 
                     : 'Initializing hardware enclave biometric scanner'}
@@ -3121,7 +3121,7 @@ export default function App() {
 
           {/* Body Passcode / Password Form */}
           <div className="space-y-6 my-auto pt-6">
-            <p className="text-[11px] text-center font-bold text-slate-400 leading-tight">
+            <p className="text-[11px] text-center font-bold text-slate-500 leading-tight">
               {selectedLanguage === 'ES' 
                 ? 'Ingresa tu contraseña de usuario o utiliza FaceID para ingresar' 
                 : 'Enter your profile password or bypass with rapid biometrics scan'}
@@ -3167,11 +3167,11 @@ export default function App() {
               className="space-y-4"
             >
               <div>
-                <label className="text-[10px] uppercase font-black tracking-wider text-slate-400 block mb-1">
+                <label className="text-[10px] uppercase font-black tracking-wider text-slate-500 block mb-1">
                   {selectedLanguage === 'ES' ? 'Contraseña o PIN de Seguridad' : 'Security Passcode / Password'}
                 </label>
                 <div className="relative">
-                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xs">🔑</span>
+                  <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-500 text-xs">🔑</span>
                   <input
                     type="password"
                     required
@@ -3238,7 +3238,7 @@ export default function App() {
           </div>
 
           {/* Footer brand info */}
-          <div className="text-center pt-2 text-[10px] text-gray-400 space-y-1">
+          <div className="text-center pt-2 text-[10px] text-gray-500 space-y-1">
             <p>© FinDream FaceID Enclave Security.</p>
           </div>
         </div>
@@ -3599,7 +3599,7 @@ export default function App() {
                   document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
                 }
               }}
-              className={`flex flex-col items-center justify-center w-full py-1 transition-all cursor-pointer relative select-none ${isActive ? "text-[#00897B]" : "text-slate-400"} ${isDragging ? "opacity-50 scale-95" : ""} ${isDragOver ? "scale-105" : ""} ${isReorderMode ? "cursor-grab" : ""}`}
+              className={`flex flex-col items-center justify-center w-full py-1 transition-all cursor-pointer relative select-none ${isActive ? "text-[#00897B]" : "text-slate-500"} ${isDragging ? "opacity-50 scale-95" : ""} ${isDragOver ? "scale-105" : ""} ${isReorderMode ? "cursor-grab" : ""}`}
             >
               {tab.icon === "Database" && <Database className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {tab.icon === "Cloud" && <Cloud className="w-5.5 h-5.5 stroke-[2.5px]" />}
@@ -3653,7 +3653,7 @@ export default function App() {
                   document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
                 }
               }}
-              className={`flex flex-col items-center justify-center w-full py-1 transition-all cursor-pointer relative select-none ${isActive ? "text-[#00897B]" : "text-slate-400"} ${isDragging ? "opacity-50 scale-95" : ""} ${isDragOver ? "scale-105" : ""} ${isReorderMode ? "cursor-grab" : ""}`}
+              className={`flex flex-col items-center justify-center w-full py-1 transition-all cursor-pointer relative select-none ${isActive ? "text-[#00897B]" : "text-slate-500"} ${isDragging ? "opacity-50 scale-95" : ""} ${isDragOver ? "scale-105" : ""} ${isReorderMode ? "cursor-grab" : ""}`}
             >
               {tab.icon === "Database" && <Database className="w-5.5 h-5.5 stroke-[2.5px]" />}
               {tab.icon === "Cloud" && <Cloud className="w-5.5 h-5.5 stroke-[2.5px]" />}
@@ -3679,7 +3679,7 @@ export default function App() {
           id="tab-btn-mas"
           aria-label={selectedLanguage === "ES" ? "Más pestañas" : "More tabs"}
           onClick={() => { handleTap(); setShowMasTabs(true); }}
-          className={`flex flex-col items-center justify-center w-full py-1 transition-all cursor-pointer select-none ${TABS_MENU_MAS.includes(activeTab) ? "text-[#00897B]" : "text-slate-400"}`}
+          className={`flex flex-col items-center justify-center w-full py-1 transition-all cursor-pointer select-none ${TABS_MENU_MAS.includes(activeTab) ? "text-[#00897B]" : "text-slate-500"}`}
         >
           <MoreHorizontal className="w-5.5 h-5.5 stroke-[2.5px]" />
           <span className="text-[9px] font-black mt-1 tracking-tighter leading-tight text-center w-full whitespace-nowrap">
@@ -3772,7 +3772,7 @@ export default function App() {
                 <button
                   aria-label={selectedLanguage === 'ES' ? 'Cerrar categorías' : 'Close categories'}
                   onClick={() => { handleTap(); setShowManageCategories(false); }}
-                  className="p-1.5 hover:bg-slate-100 rounded-full text-slate-400 transition"
+                  className="p-1.5 hover:bg-slate-100 rounded-full text-slate-500 transition"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3780,7 +3780,7 @@ export default function App() {
 
               {/* LIST OF CURRENT CATEGORIES */}
               <div className="space-y-2 mb-6">
-                <h4 className="text-[10px] font-black uppercase tracking-wider text-slate-400 text-left">
+                <h4 className="text-[10px] font-black uppercase tracking-wider text-slate-500 text-left">
                   {selectedLanguage === 'ES' ? 'Categorías Activas' : 'Active Categories'}
                 </h4>
                 <div className="grid grid-cols-1 gap-2 max-h-[220px] overflow-y-auto pr-1">
@@ -4046,7 +4046,7 @@ export default function App() {
                         <Sparkles className="w-6 h-6 text-indigo-400" />
                       </div>
                       <span className="text-xs font-extrabold text-slate-800">{selectedLanguage === 'ES' ? 'Escribir Manual' : 'Type Manually'}</span>
-                      <span className="text-[9px] text-gray-400 mt-1 block h-8 leading-relaxed">
+                      <span className="text-[9px] text-gray-500 mt-1 block h-8 leading-relaxed">
                         {selectedLanguage === 'ES' ? 'Ingresa montos y detalles con el teclado' : 'Enter amounts and details with the keyboard'}
                       </span>
                     </button>
@@ -4068,7 +4068,7 @@ export default function App() {
                         <Mic className="w-6 h-6" />
                       </div>
                       <span className="text-xs font-extrabold text-slate-800">{selectedLanguage === 'ES' ? 'Dictar por Voz' : 'Dictate by Voice'}</span>
-                      <span className="text-[9px] text-gray-400 mt-1 block h-8 leading-relaxed">
+                      <span className="text-[9px] text-gray-500 mt-1 block h-8 leading-relaxed">
                         {selectedLanguage === 'ES' ? 'Habla y captura automáticamente el monto y categoría' : 'Speak and capture the amount and category automatically'}
                       </span>
                     </button>
@@ -4126,7 +4126,7 @@ export default function App() {
                         <span className="text-xs font-extrabold text-slate-800">
                           {selectedLanguage === 'ES' ? 'Cargar Documento o Video (PDF, Excel, Foto, Video)' : 'Upload Document or Video (PDF, Excel, Photo, Video)'}
                         </span>
-                        <span className="text-[9px] text-gray-400 mt-1 leading-relaxed">
+                        <span className="text-[9px] text-gray-500 mt-1 leading-relaxed">
                           {selectedLanguage === 'ES' 
                             ? 'La IA extraerá transacciones y detalles de cualquier archivo o video automáticamente.' 
                             : 'The AI will extract transactions and details from any document or video automatically.'}
@@ -4150,7 +4150,7 @@ export default function App() {
                       </div>
                       <div className="flex flex-col text-left">
                         <span className="text-xs font-extrabold text-slate-800">{selectedLanguage === 'ES' ? 'Conectar Google Sheets' : 'Connect Google Sheets'}</span>
-                        <span className="text-[9px] text-gray-400 mt-1 leading-relaxed">
+                        <span className="text-[9px] text-gray-500 mt-1 leading-relaxed">
                           {selectedLanguage === 'ES' ? 'La IA extraerá y analizará el movimiento desde tu hoja de cálculo.' : 'AI will extract and analyze the transaction from your spreadsheet.'}
                         </span>
                       </div>
@@ -4386,7 +4386,7 @@ export default function App() {
                   <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Monto total ($)' : 'Total amount ($)'}</label>
                   <div className="relative flex items-center col">
                     <div className="absolute left-4 top-0 bottom-0 flex items-center justify-center pointer-events-none">
-                      <span className="font-black text-lg text-slate-400">$</span>
+                      <span className="font-black text-lg text-slate-500">$</span>
                     </div>
                     <input
                       type="number"
@@ -4408,7 +4408,7 @@ export default function App() {
                     placeholder={selectedLanguage === 'ES' ? `Ej: Compra rápida en ${translateCategory(quickAddCategory)}` : `E.g. Quick purchase: ${translateCategory(quickAddCategory)}`}
                     value={quickAddDescripcion}
                     onChange={(e) => setQuickAddDescripcion(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white"
+                    className="w-full bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#00897B]/30 focus:bg-white"
                   />
                 </div>
 
@@ -4903,7 +4903,7 @@ export default function App() {
                   </div>
                   <button
                     onClick={() => setShowAuthGuide(false)}
-                    className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-400 hover:text-white transition-colors cursor-pointer text-xs font-bold"
+                    className="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-500 hover:text-white transition-colors cursor-pointer text-xs font-bold"
                   >
                     ✕
                   </button>
@@ -4920,7 +4920,7 @@ export default function App() {
                     <span className="text-base mt-0.5">↗️</span>
                     <div>
                       <strong className="text-white block text-[11px] mb-0.5">{selectedLanguage === 'ES' ? '1. Abre la App en Pestaña Nueva' : '1. Open the app in a new tab'}</strong>
-                      <p className="text-[10px] text-slate-400">
+                      <p className="text-[10px] text-slate-500">
                         {selectedLanguage === 'ES' ? <>Los iframes de AI Studio bloquean pantallas de login. Utiliza el botón de <strong>"Abrir en pestaña nueva ↗️"</strong> del panel superior derecho en AI Studio.</> : <>AI Studio iframes block sign-in screens. Use the <strong>"Open in new tab ↗️"</strong> button at the top right of AI Studio.</>}
                       </p>
                     </div>
@@ -4931,7 +4931,7 @@ export default function App() {
                     <span className="text-base mt-0.5">🕵️</span>
                     <div>
                       <strong className="text-white block text-[11px] mb-0.5">{selectedLanguage === 'ES' ? '2. Desactiva Navegación Privada' : '2. Turn off private browsing'}</strong>
-                      <p className="text-[10px] text-slate-400">
+                      <p className="text-[10px] text-slate-500">
                         {selectedLanguage === 'ES' ? 'El modo privado de Safari/Chrome bloquea las cookies de sesión temporal de Google. Usa una pestaña normal.' : 'Safari/Chrome private mode blocks Google\'s temporary session cookies. Use a normal tab.'}
                       </p>
                     </div>
@@ -4966,7 +4966,7 @@ export default function App() {
 
                 {/* Try redirect fallback */}
                 <div className="mt-4 pt-3 border-t border-slate-900 flex flex-col gap-2">
-                  <p className="text-[10px] text-slate-400 text-center leading-normal">
+                  <p className="text-[10px] text-slate-500 text-center leading-normal">
                     ¿Problemas con el modo privado y la pantalla de carga?
                   </p>
 
@@ -4979,7 +4979,7 @@ export default function App() {
                         alert("Error al intentar redirección: " + String(e));
                       }
                     }}
-                    className="w-full py-1.5 bg-slate-800 hover:bg-slate-800 text-slate-400 hover:text-white rounded-lg text-[10px] font-semibold transition-colors cursor-pointer"
+                    className="w-full py-1.5 bg-slate-800 hover:bg-slate-800 text-slate-500 hover:text-white rounded-lg text-[10px] font-semibold transition-colors cursor-pointer"
                   >
                     {selectedLanguage === 'ES' ? 'Intentar redirección de Google' : 'Try Google redirect'}
                   </button>
@@ -5058,7 +5058,7 @@ export default function App() {
                 >
                   {selectedLanguage === 'ES' ? 'Continuar →' : 'Continue →'}
                 </button>
-                <button onClick={completeOnboarding} className="mt-3 text-xs text-slate-400 font-semibold">
+                <button onClick={completeOnboarding} className="mt-3 text-xs text-slate-500 font-semibold">
                   {selectedLanguage === 'ES' ? 'Saltar tutorial' : 'Skip tutorial'}
                 </button>
               </div>
@@ -5085,7 +5085,7 @@ export default function App() {
                 >
                   {selectedLanguage === 'ES' ? 'Continuar →' : 'Continue →'}
                 </button>
-                <button onClick={completeOnboarding} className="mt-3 text-xs text-slate-400 font-semibold">
+                <button onClick={completeOnboarding} className="mt-3 text-xs text-slate-500 font-semibold">
                   {selectedLanguage === 'ES' ? 'Saltar tutorial' : 'Skip tutorial'}
                 </button>
               </div>
@@ -5124,7 +5124,7 @@ export default function App() {
             <h3 className="text-sm font-black text-slate-800 uppercase tracking-widest">
               🔒 PDF Protegido
             </h3>
-            <p className="text-xs font-semibold text-slate-400">
+            <p className="text-xs font-semibold text-slate-500">
               {selectedLanguage === 'ES' ? 'Escribe la contraseña para desbloquear el archivo y poder leerlo.' : 'Enter the password to unlock the file so it can be read.'}
             </p>
             <input
@@ -5203,7 +5203,7 @@ export default function App() {
               </h3>
               <button 
                 onClick={() => { setShowMixedImportModal(false); setMixedImportState(null); }} 
-                className="text-slate-400 hover:text-slate-600 transition p-1 rounded-lg hover:bg-slate-50"
+                className="text-slate-500 hover:text-slate-600 transition p-1 rounded-lg hover:bg-slate-50"
               >
                 <span className="text-lg font-bold">✕</span>
               </button>
@@ -5260,7 +5260,7 @@ export default function App() {
               </h3>
               <button 
                 onClick={handleDiscardDuplicates}
-                className="text-slate-400 hover:text-slate-600 transition p-1 rounded-lg hover:bg-slate-50"
+                className="text-slate-500 hover:text-slate-600 transition p-1 rounded-lg hover:bg-slate-50"
               >
                 <span className="text-lg font-bold">✕</span>
               </button>
@@ -5286,7 +5286,7 @@ export default function App() {
                         : (selectedLanguage === 'ES' ? 'Seleccionar todos' : 'Select all')}
                     </span>
                   </button>
-                  <span className="text-[10px] text-slate-400 font-bold">
+                  <span className="text-[10px] text-slate-500 font-bold">
                     {selectedLanguage === 'ES' 
                       ? `${selectedDuplicateIds.length} seleccionados`
                       : `${selectedDuplicateIds.length} selected`}
@@ -5318,7 +5318,7 @@ export default function App() {
                           <p className="text-[11.5px] font-bold text-slate-800 truncate">
                             {dup.descripcion}
                           </p>
-                          <div className="flex items-center gap-1.5 text-[9.5px] text-slate-400 font-semibold uppercase mt-0.5">
+                          <div className="flex items-center gap-1.5 text-[9.5px] text-slate-500 font-semibold uppercase mt-0.5">
                             <span>{translateCategory(dup.categoria)}</span>
                             <span>•</span>
                             <span>{dup.fecha}</span>

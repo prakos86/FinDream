@@ -54,7 +54,7 @@ export const Gmf4x1000: React.FC<Gmf4x1000Props> = ({ transaccionesPeriodo, peri
         </span>
         <span className="flex items-center gap-2">
           <span className="text-[11px] font-black text-amber-700">{mostrar(cop(cuentaExenta ? gmfPeriodoExenta : gmf))}</span>
-          <ChevronDown className={`w-4 h-4 text-slate-400 transition-transform ${abierto ? 'rotate-180' : ''}`} />
+          <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${abierto ? 'rotate-180' : ''}`} />
         </span>
       </button>
 
@@ -88,7 +88,7 @@ export const Gmf4x1000: React.FC<Gmf4x1000Props> = ({ transaccionesPeriodo, peri
               {es ? 'Calculadora: monto del retiro o transferencia' : 'Calculator: withdrawal or transfer amount'}
             </label>
             <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-black text-sm">$</span>
+              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-black text-sm">$</span>
               <input
                 type="text"
                 inputMode="decimal"
@@ -105,11 +105,11 @@ export const Gmf4x1000: React.FC<Gmf4x1000Props> = ({ transaccionesPeriodo, peri
             </div>
             <div className="grid grid-cols-2 gap-2 text-center">
               <div className="bg-slate-50 rounded-xl p-2.5">
-                <p className="text-[9px] font-black uppercase text-slate-400">{es ? 'Impuesto 4x1000' : '4x1000 tax'}</p>
+                <p className="text-[9px] font-black uppercase text-slate-500">{es ? 'Impuesto 4x1000' : '4x1000 tax'}</p>
                 <p className="text-sm font-black text-amber-700">{cop(gmfCalculadora)}</p>
               </div>
               <div className="bg-slate-50 rounded-xl p-2.5">
-                <p className="text-[9px] font-black uppercase text-slate-400">{es ? 'Total que se debita' : 'Total debited'}</p>
+                <p className="text-[9px] font-black uppercase text-slate-500">{es ? 'Total que se debita' : 'Total debited'}</p>
                 <p className="text-sm font-black text-slate-900">{cop(monto + gmfCalculadora)}</p>
               </div>
             </div>
@@ -117,7 +117,7 @@ export const Gmf4x1000: React.FC<Gmf4x1000Props> = ({ transaccionesPeriodo, peri
 
           {/* Nota de exención */}
           <div className="flex gap-2 text-[10px] text-slate-500 leading-snug">
-            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-400" />
+            <Info className="w-3.5 h-3.5 shrink-0 mt-0.5 text-slate-500" />
             <p>
               {es
                 ? <>Una cuenta de ahorros marcada como exenta no paga 4x1000 hasta {GMF_TOPE_EXENTO_UVT} UVT al mes (≈ {cop(topeExento)} con la UVT {UVT_ANIO} de {cop(UVT_COP)}). Aplica a una sola cuenta por titular y debes pedirle al banco que la marque. Valor de la UVT según la DIAN (Resolución 000238 de 2025).</>
