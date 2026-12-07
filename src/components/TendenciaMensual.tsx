@@ -107,7 +107,7 @@ export const TendenciaMensual: React.FC<TendenciaMensualProps> = ({ transaccione
           </ResponsiveContainer>
         </div>
       ) : (
-        <p className="text-[11px] text-slate-400 text-center py-8 font-medium">
+        <p className="text-[11px] text-slate-500 text-center py-8 font-medium">
           {es ? `Aún no hay movimientos en los últimos ${meses} meses.` : `No transactions in the last ${meses} months yet.`}
         </p>
       )}

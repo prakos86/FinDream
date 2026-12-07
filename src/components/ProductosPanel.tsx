@@ -151,11 +151,11 @@ export default function ProductosPanel({
                       </div>
                       <div className="flex justify-between items-center text-xs">
                         <div className="flex flex-col text-left">
-                          <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{selectedLanguage === 'ES' ? 'Consumido / Deuda' : 'Used / Debt'}</span>
+                          <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">{selectedLanguage === 'ES' ? 'Consumido / Deuda' : 'Used / Debt'}</span>
                           <span className="font-extrabold text-[#F1F5F9]">${totalConsumido.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
                         </div>
                         <div className="flex flex-col text-right">
-                          <span className="text-[9px] text-slate-400 font-bold uppercase tracking-wider">{selectedLanguage === 'ES' ? 'Cupo / Límite Total' : 'Total limit'}</span>
+                          <span className="text-[9px] text-slate-500 font-bold uppercase tracking-wider">{selectedLanguage === 'ES' ? 'Cupo / Límite Total' : 'Total limit'}</span>
                           <span className="font-extrabold text-[#F1F5F9]">${totalCupo.toLocaleString('es-CO', { maximumFractionDigits: 0 })}</span>
                         </div>
                       </div>
@@ -170,7 +170,7 @@ export default function ProductosPanel({
                       </div>
                       <div className="text-left">
                         <h4 className="text-xs font-black text-slate-800 uppercase tracking-widest">{t('productos_vigentes')}</h4>
-                        <p className="text-[10px] text-slate-400 font-semibold leading-tight">{t('vincular_pagos')}</p>
+                        <p className="text-[10px] text-slate-500 font-semibold leading-tight">{t('vincular_pagos')}</p>
                       </div>
                     </div>
                     <button
@@ -346,7 +346,7 @@ export default function ProductosPanel({
                           id="prod-tab-alias-input"
                           defaultValue={editingProducto?.alias || ''}
                           placeholder={selectedLanguage === 'ES' ? 'Ej: Cuenta de Nómina, Tarjeta Principal' : 'i.e. Salary Account, Main Card'}
-                          className="w-full bg-white border border-slate-400 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition"
+                          className="w-full bg-white border border-slate-400 rounded-lg py-1.5 px-2 text-[11px] font-black text-slate-950 placeholder:text-slate-500 focus:outline-none focus:border-teal-600 focus:ring-1 focus:ring-teal-600 transition"
                         />
                       </div>
 
@@ -370,7 +370,7 @@ export default function ProductosPanel({
                       </span>
                       
                       {(!userProfile.productos || userProfile.productos.length === 0) ? (
-                        <div className="p-4 text-center bg-slate-50 rounded-2xl text-[11px] text-slate-400 font-medium border border-slate-200">
+                        <div className="p-4 text-center bg-slate-50 rounded-2xl text-[11px] text-slate-500 font-medium border border-slate-200">
                           {t('sin_productos')}
                         </div>
                       ) : filteredList.length === 0 ? (
@@ -444,7 +444,7 @@ export default function ProductosPanel({
                                       <strong className="text-slate-900 font-extrabold">
                                         ${getProductUtilizado(prod).toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                                       </strong>
-                                      <span className="mx-1 text-slate-400">/</span>
+                                      <span className="mx-1 text-slate-500">/</span>
                                       <strong className="text-[#00897B] font-extrabold">
                                         ${prod.montoTotal.toLocaleString('es-CO', { maximumFractionDigits: 0 })}
                                       </strong>
@@ -525,7 +525,7 @@ export default function ProductosPanel({
 
                     {/* Search tags for 1-click execution */}
                     <div className="space-y-1.5">
-                      <span className="text-[9px] font-black text-slate-400 uppercase tracking-wider block">
+                      <span className="text-[9px] font-black text-slate-500 uppercase tracking-wider block">
                         {selectedLanguage === 'ES' ? 'Sugerencias de búsqueda rápidas:' : 'Quick search ideas:'}
                       </span>
                       <div className="flex flex-wrap gap-1.5">
@@ -622,7 +622,7 @@ export default function ProductosPanel({
                   {!isSearchingCustomProducts && customProductRecommendations && (
                     <div className="space-y-4">
                       <div className="flex justify-between items-center px-1">
-                        <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">
+                        <span className="text-[10px] font-black uppercase text-slate-500 tracking-wider">
                           {selectedLanguage === 'ES' ? 'Opciones sugeridas por la IA' : 'AI generated matches'}
                         </span>
                         <button
@@ -677,7 +677,7 @@ export default function ProductosPanel({
 
                                   {/* Benefits list */}
                                   <div className="space-y-1.5">
-                                    <span className="text-[9.5px] font-black uppercase text-slate-400 tracking-widest block">{t('beneficios')}</span>
+                                    <span className="text-[9.5px] font-black uppercase text-slate-500 tracking-widest block">{t('beneficios')}</span>
                                     <ul className="space-y-1 text-[11px] text-slate-800">
                                       {rec.beneficios.map((ben, bIdx) => (
                                         <li key={bIdx} className="flex items-start gap-1.5">
@@ -730,7 +730,7 @@ export default function ProductosPanel({
                     </div>
                     <div>
                       <h4 className="text-xs font-black text-slate-800 uppercase tracking-widest text-left">{t('recomendaciones_ai')}</h4>
-                      <p className="text-[10px] text-slate-400 font-semibold leading-tight text-left">{t('sincronizado_ai')}</p>
+                      <p className="text-[10px] text-slate-500 font-semibold leading-tight text-left">{t('sincronizado_ai')}</p>
                     </div>
                   </div>
 
@@ -775,7 +775,7 @@ export default function ProductosPanel({
 
                             {/* Bullet Benefits list */}
                             <div className="space-y-1.5">
-                              <span className="text-[9.5px] font-black uppercase text-slate-400 tracking-widest block">{t('beneficios')}</span>
+                              <span className="text-[9.5px] font-black uppercase text-slate-500 tracking-widest block">{t('beneficios')}</span>
                               <ul className="space-y-1 text-[11px] text-slate-800">
                                 {rec.beneficios.map((ben, bIdx) => (
                                   <li key={bIdx} className="flex items-start gap-1.5">
@@ -819,7 +819,7 @@ export default function ProductosPanel({
         </div>
 
         {/* Minimal info brand footer */}
-        <div className="text-center pt-2 text-[10px] text-gray-400 space-y-0.5 pb-10 mt-4">
+        <div className="text-center pt-2 text-[10px] text-gray-500 space-y-0.5 pb-10 mt-4">
           <p>© FinDream</p>
           <p className="flex items-center justify-center gap-1">
             {selectedLanguage === 'ES' ? 'Recomendaciones con IA de' : 'AI recommendations by'} <span className="font-semibold text-[#00897B]">Google Gemini</span>

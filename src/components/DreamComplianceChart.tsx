@@ -816,7 +816,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   {selectedLanguage === 'ES' ? 'Para sueños:' : 'For dreams:'}{' '}
                   ${ahorroPotencialEfectivo.toLocaleString('es-CO')}
                 </span>
-                <span className="text-[11px] text-slate-400 font-bold">
+                <span className="text-[11px] text-slate-500 font-bold">
                   {selectedLanguage === 'ES' ? 'Libre:' : 'Free:'}{' '}
                   ${ahorroLibre.toLocaleString('es-CO')}
                 </span>
@@ -913,7 +913,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                       className={`p-1.5 rounded-lg transition-all cursor-pointer ${
                         isSelected 
                           ? 'text-indigo-200 hover:text-white hover:bg-indigo-500/30' 
-                          : 'text-slate-400 hover:text-slate-600 hover:bg-slate-200'
+                          : 'text-slate-500 hover:text-slate-600 hover:bg-slate-200'
                       }`}
                       title={selectedLanguage === 'ES' ? 'Editar sueño' : 'Edit dream'}
                     >
@@ -961,7 +961,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                       onKeyDown={(e) => {
                         if (e.key === 'Enter') handleAgregarAporte(s, e);
                       }}
-                      className={`w-20 bg-transparent border-b ${isSelected ? 'border-teal-400 text-white placeholder:text-teal-200/50 focus:border-white' : 'border-slate-400 text-teal-800 placeholder:text-slate-400 focus:border-teal-600'} font-bold focus:outline-none px-1 text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-colors max-w-[80px] text-[11px]`} 
+                      className={`w-20 bg-transparent border-b ${isSelected ? 'border-teal-400 text-white placeholder:text-teal-200/50 focus:border-white' : 'border-slate-400 text-teal-800 placeholder:text-slate-500 focus:border-teal-600'} font-bold focus:outline-none px-1 text-right [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-colors max-w-[80px] text-[11px]`} 
                     />
                     <button
                       aria-label={selectedLanguage === 'ES' ? 'Agregar aporte' : 'Add contribution'}
@@ -1139,7 +1139,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
           </div>
           <div
             className={`p-2 rounded-full transition-all flex items-center justify-center ${
-              showAddForm ? 'bg-rose-100 text-rose-500 hover:bg-rose-200' : 'bg-slate-100 text-slate-400 group-hover:bg-teal-50 group-hover:text-teal-600'
+              showAddForm ? 'bg-rose-100 text-rose-500 hover:bg-rose-200' : 'bg-slate-100 text-slate-500 group-hover:bg-teal-50 group-hover:text-teal-600'
             }`}
           >
             {showAddForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
@@ -1164,7 +1164,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   placeholder={esp ? 'Ej: Deudas, Viaje a París, Pagar Inversión...' : 'e.g. Debts, Trip to Paris, Pay off an investment...'}
                   value={newDreamName}
                   onChange={(e) => setNewDreamName(e.target.value)}
-                  className="w-full bg-slate-50 rounded-xl border-2 border-slate-200 p-3 text-sm font-bold text-slate-950 focus:outline-none focus:border-[#008B81] focus:ring-2 focus:ring-[#008B81]/20 placeholder:text-slate-400 font-sans shadow-inner transition-all"
+                  className="w-full bg-slate-50 rounded-xl border-2 border-slate-200 p-3 text-sm font-bold text-slate-950 focus:outline-none focus:border-[#008B81] focus:ring-2 focus:ring-[#008B81]/20 placeholder:text-slate-500 font-sans shadow-inner transition-all"
                 />
                 <p className="text-[9.5px] text-slate-500 font-medium px-1">{esp ? 'Indica qué objetivo deseas financiar (p. ej. "Deudas" es muy recomendado como primera meta).' : 'Tell us what you want to fund (e.g. "Debts" is a great first goal).'}</p>
               </div>

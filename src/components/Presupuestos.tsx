@@ -64,10 +64,10 @@ export const PanelNotificaciones: React.FC<PanelNotificacionesProps & { idioma: 
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[11px] font-black text-slate-700 flex items-center gap-1.5">
-            {activa ? <Bell className="w-3.5 h-3.5 text-emerald-600" /> : <BellOff className="w-3.5 h-3.5 text-slate-400" />}
+            {activa ? <Bell className="w-3.5 h-3.5 text-emerald-600" /> : <BellOff className="w-3.5 h-3.5 text-slate-500" />}
             {tx('notifTitulo')}
           </p>
-          <p className="text-[10px] text-slate-400 font-medium mt-0.5 pl-5">
+          <p className="text-[10px] text-slate-500 font-medium mt-0.5 pl-5">
             {activa ? tx('notifActivas') : tx('notifDescripcion')}
           </p>
         </div>
@@ -103,7 +103,7 @@ export const PanelNotificaciones: React.FC<PanelNotificacionesProps & { idioma: 
         </p>
       )}
       {activa && (
-        <p data-testid="notif-nota" data-push={push ?? 'inactivo'} className="text-[9px] text-slate-400 font-medium pl-5">
+        <p data-testid="notif-nota" data-push={push ?? 'inactivo'} className="text-[9px] text-slate-500 font-medium pl-5">
           {push === 'activo' ? tx('notifPushActivo') : tx('notifNota')}
         </p>
       )}
@@ -191,7 +191,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
           <h3 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
             <PiggyBank className="w-4 h-4 text-indigo-600 shrink-0" /> {tx('titulo')}
           </h3>
-          <p data-testid="presupuestos-dias" className="text-[10px] font-bold text-slate-400 mt-0.5 pl-[22px]">
+          <p data-testid="presupuestos-dias" className="text-[10px] font-bold text-slate-500 mt-0.5 pl-[22px]">
             {diasRestantes === 1 ? tx('unDiaRestante') : tx('diasRestantes', { n: diasRestantes })}
           </p>
         </div>
@@ -209,7 +209,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
 
       {editando !== null && (
         <form onSubmit={guardar} className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2" aria-label={tx('nuevo')}>
-          <label className="block text-[9px] font-black uppercase text-slate-400">
+          <label className="block text-[9px] font-black uppercase text-slate-500">
             {tx('categoria')}
             {editando === 'nuevo' && opcionesCategoria.length === 0 ? (
               <span className="block text-[11px] font-medium normal-case text-slate-500 mt-1">{tx('todosCreados')}</span>
@@ -227,7 +227,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
               </select>
             )}
           </label>
-          <label className="block text-[9px] font-black uppercase text-slate-400">
+          <label className="block text-[9px] font-black uppercase text-slate-500">
             {tx('limite')} ({moneda})
             <input
               type="text"
@@ -269,7 +269,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
 
       {estados.length === 0 && editando === null && (
         <div className="text-center py-4 space-y-2">
-          <p className="text-[11px] text-slate-400 font-medium">{tx('vacio')}</p>
+          <p className="text-[11px] text-slate-500 font-medium">{tx('vacio')}</p>
           <button
             type="button"
             onClick={abrirNuevo}
@@ -289,16 +289,16 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">
                   <p className="text-xs font-black text-slate-800 truncate">{nombre}</p>
-                  {e.presupuesto.categoria === null && <p className="text-[9px] text-slate-400 font-medium">{tx('globalDesc')}</p>}
+                  {e.presupuesto.categoria === null && <p className="text-[9px] text-slate-500 font-medium">{tx('globalDesc')}</p>}
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
                   <span className={`px-1.5 py-0.5 rounded-md text-[10px] font-black ${color.fondo} ${color.texto}`}>
                     {e.porcentaje}% · {e.nivel === 'ok' ? tx('estadoOk') : e.nivel === 'riesgo' ? tx('estadoRiesgo') : tx('estadoExcedido')}
                   </span>
-                  <button type="button" aria-label={`${tx('editar')} ${nombre}`} onClick={() => abrirEditar(e)} className="p-1 text-slate-400 hover:text-indigo-600 cursor-pointer">
+                  <button type="button" aria-label={`${tx('editar')} ${nombre}`} onClick={() => abrirEditar(e)} className="p-1 text-slate-500 hover:text-indigo-600 cursor-pointer">
                     <Pencil className="w-3.5 h-3.5" />
                   </button>
-                  <button type="button" aria-label={`${tx('eliminar')} ${nombre}`} onClick={() => onEliminar(e.presupuesto)} className="p-1 text-slate-400 hover:text-red-600 cursor-pointer">
+                  <button type="button" aria-label={`${tx('eliminar')} ${nombre}`} onClick={() => onEliminar(e.presupuesto)} className="p-1 text-slate-500 hover:text-red-600 cursor-pointer">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -311,7 +311,7 @@ export const Presupuestos: React.FC<PresupuestosProps> = ({
                 </span>
               </div>
               {e.restante > 0 && e.disponiblePorDia > 0 && (
-                <p className="text-[9px] text-slate-400 font-medium">{tx('porDia', { monto: f(e.disponiblePorDia) })}</p>
+                <p className="text-[9px] text-slate-500 font-medium">{tx('porDia', { monto: f(e.disponiblePorDia) })}</p>
               )}
             </li>
           );

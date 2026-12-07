@@ -70,7 +70,7 @@ export default function PortafolioPanel({
                 <motion.div key={p.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between">
                   <div>
                     <h4 className="text-sm font-black text-slate-900">{p.nombre}</h4>
-                    <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1 mt-0.5"><Database className="w-3 h-3" /> {p.plataforma}</p>
+                    <p className="text-[10px] uppercase font-bold text-slate-500 tracking-wider flex items-center gap-1 mt-0.5"><Database className="w-3 h-3" /> {p.plataforma}</p>
                   </div>
                   <div className="text-right flex items-center gap-3">
                     <span className="text-sm font-black text-indigo-700">{formatCurrency(p.valor)}</span>

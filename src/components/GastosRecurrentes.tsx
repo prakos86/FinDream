@@ -226,13 +226,13 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
         </div>
         <div className="flex justify-between items-start">
           <div>
-            <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1">
+            <h3 className="text-[10px] font-black uppercase tracking-widest text-slate-500 mb-1">
               {isES ? 'COMPROMISO MENSUAL ESTIMADO' : 'ESTIMATED MONTHLY COMMITMENT'}
             </h3>
             <p className="text-3xl font-black tracking-tight">
               {formatValue(totalComprometidoMensual)}
             </p>
-            <p className="text-[10px] text-slate-400 font-semibold mt-1">
+            <p className="text-[10px] text-slate-500 font-semibold mt-1">
               {isES 
                 ? `Normalizado en base a frecuencias fijas (${registradosEnPais().filter(g=>g.activo && tipoRecurrente(g) === 'Gasto').length} activos)` 
                 : `Normalized from fixed schedules (${registradosEnPais().filter(g=>g.activo && tipoRecurrente(g) === 'Gasto').length} active)`}
@@ -277,7 +277,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
         </div>
 
         {recordatorios.length === 0 ? (
-          <div className="text-center py-6 text-slate-400 space-y-1">
+          <div className="text-center py-6 text-slate-500 space-y-1">
             <p className="text-xs font-bold">{isES ? 'No hay pagos recurrentes activos.' : 'No active recurring payments.'}</p>
             <p className="text-[10px]">{isES ? 'Crea un gasto o ingreso recurrente para seguirlo diariamente.' : 'Create a recurring expense or income to track it daily.'}</p>
           </div>
@@ -333,7 +333,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
             <p className="text-xs font-bold text-slate-500">
               {isES ? 'Aún no registras gastos ni ingresos recurrentes.' : 'No recurring expenses or income registered yet.'}
             </p>
-            <p className="text-[10px] text-slate-400 max-w-xs mx-auto leading-relaxed">
+            <p className="text-[10px] text-slate-500 max-w-xs mx-auto leading-relaxed">
               {isES 
                 ? 'Agrega gastos fijos (arriendo, gimnasio) o ingresos (sueldo mensual o quincenal) para que se registren automáticamente.' 
                 : 'Add fixed bills (rent, gym) or income (monthly or biweekly salary) to keep them recorded automatically.'}
@@ -388,7 +388,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                         {tipoRecurrente(g) === 'Ingreso' ? '+' : ''}{formatValue(g.monto)}
                       </span>
                       <span className={`text-[9px] font-bold mt-1 inline-block uppercase p-1 rounded ${
-                        isToday && g.activo ? 'bg-emerald-100 text-emerald-800' : 'text-slate-400'
+                        isToday && g.activo ? 'bg-emerald-100 text-emerald-800' : 'text-slate-500'
                       }`}>
                         {tipoRecurrente(g) === 'Ingreso' ? (isES ? 'Cobro:' : 'Due:') : (isES ? 'Próximo:' : 'Next:')} {nextPayment.toLocaleDateString(isES ? 'es-ES' : 'en-US', { day: '2-digit', month: 'short' })}
                       </span>
@@ -399,12 +399,12 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                   <div className="mt-4 pt-3 border-t border-slate-100/80 flex flex-wrap gap-2 items-center justify-between">
                     <div className="flex items-center gap-3">
                       {/* Auto-registro */}
-                      <span className={`text-[9.5px] font-bold flex items-center gap-1 ${g.autoRegistrar ? 'text-teal-700' : 'text-slate-400'}`}>
+                      <span className={`text-[9.5px] font-bold flex items-center gap-1 ${g.autoRegistrar ? 'text-teal-700' : 'text-slate-500'}`}>
                         <div className={`w-2 h-2 rounded-full ${g.autoRegistrar ? 'bg-teal-500' : 'bg-slate-300'}`} />
                         {isES ? 'Auto-registro' : 'Auto-register'}
                       </span>
                       {/* Notificar */}
-                      <span className={`text-[9.2px] font-bold flex items-center gap-1 ${g.notificacionActiva ? 'text-indigo-700' : 'text-slate-400'}`}>
+                      <span className={`text-[9.2px] font-bold flex items-center gap-1 ${g.notificacionActiva ? 'text-indigo-700' : 'text-slate-500'}`}>
                         <Bell className={`w-3.5 h-3.5 ${g.notificacionActiva ? 'text-indigo-500' : 'text-slate-300'}`} />
                         {isES ? 'Recordatorio' : 'Reminder'}
                       </span>
@@ -474,7 +474,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 </h3>
                 <button 
                   onClick={() => setShowForm(false)}
-                  className="p-1.5 hover:bg-slate-100 rounded-full transition cursor-pointer text-slate-400 hover:text-slate-700"
+                  className="p-1.5 hover:bg-slate-100 rounded-full transition cursor-pointer text-slate-500 hover:text-slate-700"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -511,7 +511,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
 
                 {/* Nombre */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
+                  <label className="block text-[10px] font-black uppercase text-slate-500 mb-2">
                     {form.tipo === 'Ingreso' ? (isES ? 'Nombre del Ingreso' : 'Income Name') : (isES ? 'Nombre del Gasto' : 'Bill Name')}
                   </label>
                   <input
@@ -529,11 +529,11 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 {/* Monto y Moneda País */}
                 <div id="form-pricing" className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
+                    <label className="block text-[10px] font-black uppercase text-slate-500 mb-2">
                       {isES ? 'Monto' : 'Amount'}
                     </label>
                     <div className="relative">
-                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-black text-sm">
+                      <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-black text-sm">
                         {currencySymbol}
                       </span>
                       <input
@@ -551,12 +551,12 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                   </div>
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
+                    <label className="block text-[10px] font-black uppercase text-slate-500 mb-2">
                       {isES ? 'País de Registro' : 'Country Context'}
                     </label>
                     <div className="px-4 py-3 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl text-xs font-black text-slate-800 flex items-center justify-between cursor-not-allowed">
                       <span>{effectiveCountry === 'CL' ? '🇨🇱 Chile (CLP)' : '🇨🇴 Colombia (COP)'}</span>
-                      <Info className="w-4 h-4 text-slate-400" />
+                      <Info className="w-4 h-4 text-slate-500" />
                     </div>
                   </div>
                 </div>
@@ -565,7 +565,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 <div className={`grid gap-4 ${form.tipo === 'Ingreso' ? 'grid-cols-1' : 'grid-cols-2'}`}>
                   {form.tipo !== 'Ingreso' && (
                   <div>
-                    <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
+                    <label className="block text-[10px] font-black uppercase text-slate-500 mb-2">
                       {isES ? 'Categoría' : 'Category'}
                     </label>
                     <select
@@ -583,7 +583,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                   )}
 
                   <div>
-                    <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
+                    <label className="block text-[10px] font-black uppercase text-slate-500 mb-2">
                       {form.tipo === 'Ingreso' ? (isES ? 'Forma de Cobro' : 'Received Via') : (isES ? 'Método de Pago' : 'Payment Method')}
                     </label>
                     <select
@@ -600,7 +600,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
 
                 {/* Chips de Frecuencia */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
+                  <label className="block text-[10px] font-black uppercase text-slate-500 mb-2">
                     {isES ? 'Frecuencia de Pago' : 'Billing Frequency'}
                   </label>
                   <div className="grid grid-cols-4 gap-2">
@@ -637,7 +637,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
 
                 {/* Grid de días de pago */}
                 <div>
-                  <label className="block text-[10px] font-black uppercase text-slate-400 mb-2">
+                  <label className="block text-[10px] font-black uppercase text-slate-500 mb-2">
                     {isES ? 'Días del Mes para Cobro / Pago' : 'Days of Month for Billing'}
                   </label>
                   <p className="text-[9px] text-indigo-700 font-extrabold mb-2 uppercase leading-snug">
