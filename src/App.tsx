@@ -4045,10 +4045,10 @@ export default function App() {
                               handleTap();
                               setEditingTransaction(primera);
                             }}
-                            className="p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer mt-0.5 shrink-0"
+                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer mt-0.5 shrink-0"
                             title={selectedLanguage === 'ES' ? 'Editar movimiento' : 'Edit transaction'}
                           >
-                            <MoreHorizontal className="w-4 h-4 text-slate-400" />
+                            <MoreHorizontal className="w-5 h-5 text-slate-400" />
                           </button>
                           <button
                             type="button"
@@ -4064,10 +4064,10 @@ export default function App() {
                               const targetTx = txEsteMes || primera;
                               handleBorrarTransaccion(targetTx.id, targetTx.monto, targetTx.tipo);
                             }}
-                            className="p-1 rounded-lg hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer mt-0.5 shrink-0 text-slate-400"
+                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1 rounded-lg hover:bg-rose-50 hover:text-rose-600 transition-colors cursor-pointer mt-0.5 shrink-0 text-slate-400"
                             title={selectedLanguage === 'ES' ? 'Eliminar movimiento' : 'Delete transaction'}
                           >
-                            <Trash className="w-4 h-4" />
+                            <Trash className="w-5 h-5" />
                           </button>
                         </div>
                       </div>
@@ -4285,9 +4285,9 @@ export default function App() {
               <button
                 aria-label={selectedLanguage === 'ES' ? 'Borrar búsqueda' : 'Clear search'}
                 onClick={() => setBusquedaGasto('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
               >
-                <X className="w-4 h-4" />
+                <X className="w-5 h-5" />
               </button>
             )}
           </div>
@@ -4413,10 +4413,10 @@ export default function App() {
                             aria-label={selectedLanguage === 'ES' ? 'Editar movimiento' : 'Edit transaction'}
                             id={`btn-editar-${t.id}`}
                             onClick={() => { handleTap(); setEditingTransaction(t); }}
-                            className="p-1 px-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer border border-transparent hover:border-indigo-100"
+                            className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1 px-1.5 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all cursor-pointer border border-transparent hover:border-indigo-100"
                             title={selectedLanguage === 'ES' ? 'Editar movimiento' : 'Edit transaction'}
                           >
-                            <MoreHorizontal className="w-4 h-4 text-slate-700 font-extrabold" />
+                            <MoreHorizontal className="w-5 h-5 text-slate-700 font-extrabold" />
                           </button>
 
                           {/* Delete Trigger */}
@@ -4426,7 +4426,7 @@ export default function App() {
                             className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1 px-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded-lg transition-all cursor-pointer"
                             title={selectedLanguage === 'ES' ? 'Eliminar movimiento' : 'Delete transaction'}
                           >
-                            <Trash className="w-4 h-4" />
+                            <Trash className="w-5 h-5" />
                           </button>
                         </div>
                       </div>
@@ -4952,10 +4952,10 @@ export default function App() {
                                         aria-label={selectedLanguage === 'ES' ? 'Editar producto' : 'Edit product'}
                                         type="button"
                                         onClick={() => { handleTap(); startEditingProducto(prod); }}
-                                        className="p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer border-r border-slate-200"
+                                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 text-slate-500 hover:text-indigo-600 hover:bg-slate-100 transition cursor-pointer border-r border-slate-200"
                                         title={selectedLanguage === "ES" ? "Editar Producto" : "Edit Product"}
                                       >
-                                        <MoreHorizontal className="w-4 h-4" />
+                                        <MoreHorizontal className="w-5 h-5" />
                                       </button>
                                       <button
                                         type="button"
@@ -4969,10 +4969,10 @@ export default function App() {
                                             true
                                           );
                                         }}
-                                        className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
+                                        className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition cursor-pointer"
                                         title={selectedLanguage === "ES" ? "Eliminar Producto" : "Delete Product"}
                                       >
-                                        <Trash2 className="w-4 h-4" />
+                                        <Trash2 className="w-5 h-5" />
                                       </button>
                                     </div>
                                   </div>
@@ -6092,9 +6092,9 @@ export default function App() {
                       {c.nombre !== 'Otros' && (
                         <button
                           onClick={() => { handleTap(); handleDeleteCategory(c.nombre); }}
-                          className="p-1.5 text-rose-500 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
+                          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 text-rose-500 hover:bg-rose-50 hover:text-rose-700 rounded-lg transition-colors cursor-pointer"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Trash2 className="w-5 h-5" />
                         </button>
                       )}
                     </div>
@@ -6306,9 +6306,9 @@ export default function App() {
                   aria-label={selectedLanguage === 'ES' ? 'Cerrar nuevo movimiento' : 'Close new transaction'}
                   id="btn-sheet-close"
                   onClick={() => setIsAddingOpen(false)}
-                  className="p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
@@ -6551,9 +6551,9 @@ export default function App() {
                   aria-label={selectedLanguage === 'ES' ? 'Cerrar edición' : 'Close editing'}
                   id="btn-edit-sheet-close"
                   onClick={() => setEditingTransaction(null)}
-                  className="p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
@@ -6632,9 +6632,9 @@ export default function App() {
                     handleTap();
                     setQuickAddOpen(false);
                   }}
-                  className="p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1.5 bg-gray-100 text-gray-500 rounded-full hover:bg-gray-200 cursor-pointer"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
@@ -6769,9 +6769,9 @@ export default function App() {
                   aria-label={selectedLanguage === 'ES' ? 'Cerrar edición del activo' : 'Close asset editing'}
                   type="button"
                   onClick={() => setEditingPortafolio(null)}
-                  className="p-2 bg-slate-100 rounded-full text-slate-500 hover:text-slate-800 transition"
+                  className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-2 bg-slate-100 rounded-full text-slate-500 hover:text-slate-800 transition"
                 >
-                  <X className="w-4 h-4" />
+                  <X className="w-5 h-5" />
                 </button>
               </div>
 
