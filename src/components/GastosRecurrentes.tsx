@@ -338,6 +338,22 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 ? 'Agrega gastos fijos (arriendo, gimnasio) o ingresos (sueldo mensual o quincenal) para que se registren automáticamente.' 
                 : 'Add fixed bills (rent, gym) or income (monthly or biweekly salary) to keep them recorded automatically.'}
             </p>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => handleOpenCreate('Gasto')}
+                className="min-h-[44px] inline-flex items-center gap-1 px-4 py-2 text-xs font-black rounded-xl bg-[#312E81] text-white cursor-pointer"
+              >
+                {isES ? '+ Gasto fijo' : '+ Fixed expense'}
+              </button>
+              <button
+                type="button"
+                onClick={() => handleOpenCreate('Ingreso')}
+                className="min-h-[44px] inline-flex items-center gap-1 px-4 py-2 text-xs font-black rounded-xl bg-[#00897B] text-white cursor-pointer"
+              >
+                {isES ? '+ Ingreso fijo' : '+ Fixed income'}
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-4">
