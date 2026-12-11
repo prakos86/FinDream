@@ -36,6 +36,9 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
   onAddOpened
 }) => {
   const isEn = selectedLanguage !== 'ES';
+  // El formulario se pinta dentro del marco y por encima de la barra inferior y del «+» (ronda UX 1, #27: tapaban Cancelar/Guardar)
+  const marcoApp = typeof document !== 'undefined' ? document.getElementById('ios-app-container') : null;
+  const enMarco = (nodo: React.ReactNode) => (marcoApp ? createPortal(nodo, marcoApp) : nodo);
   const { rates, loading: exchangeLoading, convertir } = useExchangeRate();
   const monedaPais = selectedCountry === 'CL' ? 'CLP' : 'COP';
   const currencySymbol = '$';
@@ -321,8 +324,8 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
 
 
       {/* Modal Overlay / Drawer styled standard form */}
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex items-end justify-center sm:items-center p-0 sm:p-4 z-50 animate-fade-in">
+      {showModal && enMarco(
+        <div className={`${marcoApp ? 'absolute' : 'fixed'} inset-0 bg-slate-900/50 backdrop-blur-sm flex items-end justify-center sm:items-center p-0 sm:p-4 z-[60] animate-fade-in`}>
           <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl shadow-2xl overflow-hidden max-h-[85vh] sm:max-h-[90vh] flex flex-col animate-slide-up">
             
             {/* Modal Header */}
