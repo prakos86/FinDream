@@ -3,7 +3,7 @@ import React from 'react';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { ejemploMonto, debeMostrarPrimerUso, esCuentaNueva, movimientoPrimerUso, clavePrimerUso, TEXTOS_PRIMER_USO } from '../../src/primerUso';
+import { ejemploMonto, accionBotonSueno, debeMostrarPrimerUso, esCuentaNueva, movimientoPrimerUso, clavePrimerUso, TEXTOS_PRIMER_USO } from '../../src/primerUso';
 import { PrimerUso } from '../../src/components/PrimerUso';
 
 // Revisión UX 1, A3: primer uso guiado solo para cuentas nuevas, una vez por usuario.
@@ -78,5 +78,31 @@ describe('primer uso guiado', () => {
     expect(app).not.toContain('Controla tus cuotas sin estrés');
     expect(app).not.toContain('Toma una foto de tu extracto bancario');
     expect(app).toContain('<PrimerUso');
+  });
+
+  it('el paso 1 dice dónde se cambia el país: Mi Cuenta › Preferencias (QA dic 11)', () => {
+    expect(TEXTOS_PRIMER_USO.ES.paisTexto).toContain('Mi Cuenta › Preferencias');
+    expect(TEXTOS_PRIMER_USO.EN.paisTexto).toContain('My Account › Preferences');
+    expect(TEXTOS_PRIMER_USO.ES.paisTexto).not.toContain('encabezado');
+    expect(TEXTOS_PRIMER_USO.EN.paisTexto).not.toContain('header');
+    const html = renderToStaticMarkup(React.createElement(PrimerUso, {
+      idioma: 'ES', pais: 'CO', datosCargados: true, categorias: [],
+      onElegirPais: () => {}, onCrearSueno: () => {}, onCrearMovimiento: () => {}, onTerminar: () => {},
+    }));
+    expect(html).toContain('Mi Cuenta › Preferencias');
+  });
+
+  it('«Volver» del paso 3 no permite crear un sueño duplicado (QA dic 11)', () => {
+    expect(accionBotonSueno(false)).toBe('crear');
+    expect(accionBotonSueno(true)).toBe('continuar');
+    const src = readFileSync(join(__dirname, '..', '..', 'src', 'components', 'PrimerUso.tsx'), 'utf8');
+    // El sueño se marca como guardado al crearlo, y el botón solo crea si todavía no lo está
+    expect(src).toContain('onCrearSueno(nombre.trim(), meta, mensual);\n    setSuenoGuardado(true);');
+    const guardar = src.slice(src.indexOf('const guardarSueno = () => {'), src.indexOf('onCrearSueno('));
+    expect(guardar).toContain("if (accionBotonSueno(suenoGuardado) === 'continuar') { setPaso('movimiento'); return; }");
+    // Con el sueño guardado, los campos quedan bloqueados y el botón dice «Continuar»
+    expect(src).toContain('disabled={suenoGuardado} value={nombre}');
+    expect(src).toContain('{suenoGuardado ? tx.continuar :');
+    expect(src).toContain('tx.suenoGuardado');
   });
 });
