@@ -68,7 +68,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
   const t = {
     totalEst: isEn ? "Estimated monthly total" : "Total mensual estimado",
     activeSubs: isEn ? "active subscriptions" : "suscripciones activas",
-    noSubs: isEn ? "No subscriptions yet. Click the + button to add one!" : "Aún no tienes suscripciones. ¡Haz clic en el botón + para agregar una!",
+    noSubs: isEn ? "No subscriptions yet. Tap Add at the top to create your first one." : "Aún no tienes suscripciones. Toca Agregar arriba para crear tu primera.",
     addTitle: isEn ? "New Subscription" : "Nueva Suscripción",
     editTitle: isEn ? "Edit Subscription" : "Editar Suscripción",
     name: isEn ? "Name (E.g. Netflix, Spotify)" : "Nombre (Ej. Netflix, Spotify)",
@@ -180,7 +180,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
         
         <div className="flex items-center justify-between relative z-10 w-full">
           <div className="space-y-1">
-            <p className="text-[10px] uppercase tracking-widest opacity-90 font-black">
+            <p className="text-[11px] uppercase tracking-widest opacity-90 font-black">
               {t.totalEst}
             </p>
             <p className="text-2xl font-black tracking-tight flex items-baseline gap-1">
@@ -193,7 +193,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
             </p>
           </div>
 
-          <button
+          <button aria-label="Agregar"
             onClick={handleOpenAdd}
             className="flex items-center gap-1.5 bg-white hover:bg-slate-50 text-indigo-700 font-extrabold px-4.5 py-3 rounded-2xl text-xs active:scale-95 transition-all shadow-lg cursor-pointer flex-shrink-0 relative z-20 border border-white/20"
           >
@@ -242,7 +242,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                     <div className="flex items-center gap-2">
                       <p className="font-bold text-slate-800 truncate">{s.nombre}</p>
                       {s.categoria && (
-                        <span className={`text-[10px] px-2 py-0.5 rounded-full border font-semibold ${badgeStyle}`}>
+                        <span className={`text-[11px] px-2 py-0.5 rounded-full border font-semibold ${badgeStyle}`}>
                           {s.categoria}
                         </span>
                       )}
@@ -250,12 +250,12 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                     
                     <p className="text-xs text-slate-500 mt-1 font-medium flex items-center gap-1 flex-wrap">
                       <span className="text-slate-800 font-bold">{s.moneda} {s.monto.toLocaleString(s.moneda === 'USD' || s.moneda === 'EUR' ? (isEn ? 'en-US' : 'es-CO') : 'es-CO', { maximumFractionDigits: 2 })}</span>
-                      <span className="text-slate-400">/</span>
+                      <span className="text-slate-500">/</span>
                       <span className="capitalize">{s.frecuencia === "Anual" ? t.yearly : t.monthly}</span>
                       {s.fechaInicio && (
                         <>
-                          <span className="text-slate-400">•</span>
-                          <span className="flex items-center gap-0.5 text-slate-400 text-[10px]">
+                          <span className="text-slate-500">•</span>
+                          <span className="flex items-center gap-0.5 text-slate-500 text-[11px]">
                             <Calendar className="w-3 h-3" />
                             {s.fechaInicio}
                           </span>
@@ -267,7 +267,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                       <p className="text-[11px] text-teal-600 font-semibold mt-1 bg-teal-50/50 px-2 py-0.5 rounded-lg inline-flex items-center gap-1">
                         ≈ {currencySymbol} {Math.round(convertir(s.monto, s.moneda, monedaPais)).toLocaleString('es-CO')} {monedaPais}
                         {s.frecuencia === 'Anual' && (
-                          <span className="text-slate-400 font-normal">({currencySymbol} {Math.round(convertir(s.monto, s.moneda, monedaPais) / 12).toLocaleString('es-CO')} / {isEn ? "mo" : "mes"})</span>
+                          <span className="text-slate-500 font-normal">({currencySymbol} {Math.round(convertir(s.monto, s.moneda, monedaPais) / 12).toLocaleString('es-CO')} / {isEn ? "mo" : "mes"})</span>
                         )}
                       </p>
                     )}
@@ -276,14 +276,14 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                   <div className="flex items-center gap-1 ml-4">
                     <button 
                       onClick={() => startEditingSuscripcion(s)}
-                      className="p-2 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                      className="p-2 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
                       title={t.edit}
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
                     <button 
                       onClick={() => handleDeleteSuscripcion(s.id)}
-                      className="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                      className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                       title={t.delete}
                     >
                       <Trash2 className="w-4 h-4" />
@@ -292,7 +292,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
                 </div>
               );
             })}
-            <button
+            <button aria-label="Agregar"
               onClick={handleOpenAdd}
               className='w-full mt-3 py-3 rounded-2xl border-2 border-dashed border-teal-300 text-teal-600 font-semibold text-sm flex items-center justify-center gap-2 hover:bg-teal-50 active:scale-95 transition-all'
             >
@@ -308,7 +308,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
       {(() => {
         const fab = (
           <div className="absolute bottom-24 right-5 z-40">
-            <button
+            <button aria-label="Agregar"
               onClick={handleOpenAdd}
               className="flex items-center gap-1.5 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold px-4.5 py-3.5 rounded-full shadow-[0_8px_30px_rgba(79,70,229,0.4)] hover:shadow-[0_8px_30px_rgba(79,70,229,0.65)] active:scale-95 transition-all cursor-pointer border border-white/10"
             >
@@ -336,7 +336,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
               </h3>
               <button 
                 onClick={() => setShowModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                className="p-1 text-slate-500 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -402,7 +402,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
               </div>
 
               {moneda === 'USD' && (
-                <p className="text-[10px] text-slate-400 italic bg-blue-50/50 p-2 rounded-lg flex items-center gap-1">
+                <p className="text-[11px] text-slate-500 italic bg-blue-50/50 p-2 rounded-lg flex items-center gap-1">
                   <Globe className="w-3 h-3 text-indigo-500 flex-shrink-0" />
                   {t.usdWarn}
                 </p>

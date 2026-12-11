@@ -85,9 +85,13 @@ describe('un solo Prako (UX 1 M4)', () => {
   });
 
   it('Prako se abre desde el sueño y desde el Balance con una pregunta sugerida', () => {
+    // Tras dividir App.tsx en paneles (#35–#40): App arma los atajos y los paneles los muestran
     expect(app).toContain('abrirPrako(tn.preguntaSuenoTexto(');
     expect(app).toContain('abrirPrako(tn.preguntaBalanceTexto)');
-    expect(app).toContain('preguntaInicial={preguntaPrako}');
+    expect(app).toContain('preguntaPrako={preguntaPrako}');
+    expect(leer('components', 'SuenosPanel.tsx')).toContain('preguntarPrako.onClick(activo.nombre)');
+    expect(leer('components', 'ResumenPanel.tsx')).toContain('onClick={preguntarPrako.onClick}');
+    expect(leer('components', 'InsightsPanel.tsx')).toContain('preguntaInicial={preguntaPrako}');
   });
 
   it('el chat no muestra el nombre del modelo', () => {

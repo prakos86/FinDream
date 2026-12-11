@@ -264,7 +264,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       <form onSubmit={handleGuardarMovimiento} noValidate className="flex-1 flex flex-col overflow-hidden min-h-0 text-left">
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 no-scrollbar pb-3">
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Tipo de movimiento' : 'Transaction type'}</label>
+          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Tipo de movimiento' : 'Transaction type'}</label>
           <div className="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl" role="group" aria-label={selectedLanguage === 'ES' ? 'Tipo de movimiento' : 'Transaction type'}>
             <button
               id="btn-popup-gasto"
@@ -296,7 +296,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </div>
 
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Monto total ($)' : 'Total amount ($)'}</label>
+          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Monto total ($)' : 'Total amount ($)'}</label>
           <div className="relative flex items-center">
             <div className="absolute left-3.5 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none z-10">
               <DollarSign className="w-5 h-5 text-indigo-600/70 stroke-[2.5]" />
@@ -328,7 +328,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              className="text-[10px] text-indigo-600 mt-2 font-semibold flex flex-col gap-1.5 p-3 rounded-lg bg-indigo-50/50 border border-indigo-100"
+              className="text-[11px] text-indigo-600 mt-2 font-semibold flex flex-col gap-1.5 p-3 rounded-lg bg-indigo-50/50 border border-indigo-100"
             >
               <span className="flex items-center gap-1.5">
                 <span className="w-2 h-2 bg-indigo-600 rounded-full animate-ping" />
@@ -361,14 +361,14 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             <p id="error-monto" role="alert" className="text-[11px] text-rose-600 mt-1 font-bold">{errorMonto}</p>
           )}
           {recognitionError && (
-            <p className="text-[10px] text-rose-500 mt-1 font-semibold">{recognitionError}</p>
+            <p className="text-[11px] text-rose-500 mt-1 font-semibold">{recognitionError}</p>
           )}
         </div>
 
         {popupTipo === 'Gasto' && (
           <div>
             <div className="flex justify-between items-baseline mb-1">
-              <label className="text-[10px] font-extrabold uppercase tracking-wider text-black block">
+              <label className="text-[11px] font-extrabold uppercase tracking-wider text-black block">
                 {initialTransaction
                   ? (selectedLanguage === 'ES' ? 'Modificar categoría' : 'Change category')
                   : (selectedLanguage === 'ES' ? 'Categoría' : 'Category')}
@@ -397,7 +397,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         )}
 
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
+          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
             {etiquetaNombreMovimiento(popupTipo, selectedLanguage)}
           </label>
           <input
@@ -415,7 +415,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         </div>
 
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
+          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
           <input
             id="input-fecha-movimiento"
             type="date"
@@ -441,7 +441,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           {masOpciones && (
             <div id="panel-mas-opciones" className="space-y-4 pt-2">
         <div>
-          <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
+          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
             {popupTipo === 'Ingreso' ? (selectedLanguage === 'ES' ? 'Tipo de Producto (Destino)' : 'Product type (destination)') : (selectedLanguage === 'ES' ? 'Forma de Pago Vinculada' : 'Linked payment method')}
           </label>
           <select
@@ -469,7 +469,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
         {popupTipo === 'Gasto' && (
           <div className="space-y-3.5">
             <div>
-              <label className="text-[10px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
+              <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
                 {selectedLanguage === 'ES' ? 'Cuotas totales (Opcional)' : 'Total Installments (Optional)'}
               </label>
               <select
