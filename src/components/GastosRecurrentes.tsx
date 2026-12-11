@@ -1,4 +1,8 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+
+/** El formulario se pinta dentro del marco de la app (QA ronda 2: el overlay cubría toda la ventana en escritorio). */
+const enMarcoApp = (nodo: React.ReactElement, marco: HTMLElement | null): React.ReactNode => (marco ? createPortal(nodo, marco) : nodo);
 import { formatearDinero } from '../formatoMoneda';
 import { hoyLocal } from '../fechas';
 import { traducirFormaPago, traducirCategoria, traducirFrecuencia } from '../etiquetas';
@@ -8,7 +12,7 @@ import {
   Plus, Edit2, Trash2, Calendar, Bell, Clock, Check, Pause, Play, X, Info, Tag, CreditCard, ChevronRight, AlertCircle
 } from 'lucide-react';
 import { GastoRecurrente, Transaccion, FrecuenciaRecurrente, TipoMovimiento } from '../types';
-import { DIAS_QUINCENA_DEFECTO, alternarDiaPago, factorMensual, proximaFechaPago, tipoRecurrente } from '../recurrentes';
+import { DIAS_INGRESO_DEFECTO, FRECUENCIA_INGRESO_DEFECTO, diasAlCambiarFrecuencia, alternarDiaPago, factorMensual, proximaFechaPago, tipoRecurrente } from '../recurrentes';
 
 interface GastosRecurrentesProps {
   gastosRecurrentes: GastoRecurrente[]; // ya filtrados por pais
@@ -47,6 +51,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   
   // Estado para modal de creación/edición
   const [showForm, setShowForm] = useState(false);
+  const marcoApp = typeof document !== 'undefined' ? document.getElementById('ios-app-container') : null;
   const [editando, setEditando] = useState<GastoRecurrente | null>(null);
   
   // Valores por defecto del formulario
@@ -104,9 +109,9 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
       monto: 0,
       categoria: esIngreso ? 'Ingresos' : 'Servicios',
       metodoPago: esIngreso ? 'Transferencia Bancaria' : 'Tarjeta de Crédito',
-      // Sueldo quincenal por defecto: días 15 y 30 (30 = fin de mes)
-      frecuencia: esIngreso ? 'Quincenal' : 'Mensual',
-      diasPago: esIngreso ? [...DIAS_QUINCENA_DEFECTO] : [5],
+      // Ingreso: Mensual con un solo día, fin de mes (ronda QA #28); gasto: Mensual el día 5
+      frecuencia: esIngreso ? FRECUENCIA_INGRESO_DEFECTO : 'Mensual',
+      diasPago: esIngreso ? [...DIAS_INGRESO_DEFECTO] : [5],
       activo: true,
       autoRegistrar: true,
       notificacionActiva: false,
@@ -466,15 +471,18 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
       </div>
 
       {/* Slide-Up modal form */}
-      <AnimatePresence>
+      {/* El portal va por fuera de AnimatePresence: AnimatePresence descarta los hijos que no son elementos
+          (un portal no lo es), así que «Crear Gasto» / «Crear Ingreso» no abrían nada (ronda UX 1, #28, alta) */}
+      {enMarcoApp(
+        <AnimatePresence>
         {showForm && (
-          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center z-50">
+          <div key="form-recurrente" className={`${marcoApp ? 'absolute' : 'fixed'} inset-0 bg-slate-900/60 backdrop-blur-xs flex items-end justify-center z-[60]`}>
             <motion.div 
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-              className="bg-white rounded-t-[36px] w-full max-w-md p-6 shadow-2xl relative max-h-[92vh] overflow-y-auto no-scrollbar"
+              className="bg-white rounded-t-[36px] w-full max-w-md p-6 shadow-2xl relative max-h-[92%] overflow-y-auto no-scrollbar"
             >
               <div className="w-12 h-1 bg-slate-200 rounded-full mx-auto mb-4" />
               
@@ -509,7 +517,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                           if (editando || sel) return;
                           setForm(
                             t === 'Ingreso'
-                              ? { ...form, tipo: t, categoria: 'Ingresos', metodoPago: 'Transferencia Bancaria', frecuencia: 'Quincenal', diasPago: [...DIAS_QUINCENA_DEFECTO] }
+                              ? { ...form, tipo: t, categoria: 'Ingresos', metodoPago: 'Transferencia Bancaria', frecuencia: FRECUENCIA_INGRESO_DEFECTO, diasPago: [...DIAS_INGRESO_DEFECTO] }
                               : { ...form, tipo: t, categoria: 'Servicios', metodoPago: 'Tarjeta de Crédito', frecuencia: 'Mensual', diasPago: [5] }
                           );
                         }}
@@ -629,10 +637,8 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                           onClick={() => setForm({
                             ...form,
                             frecuencia: freq,
-                            // Quincenal: sugerir días 15 y 30 (fin de mes) si aún no hay dos días elegidos
-                            diasPago: freq === 'Quincenal' && (form.diasPago || []).length < 2
-                              ? [...DIAS_QUINCENA_DEFECTO]
-                              : form.diasPago
+                            // Mensual deja solo el primer día; Quincenal sugiere 15 y 30 (ver diasAlCambiarFrecuencia)
+                            diasPago: diasAlCambiarFrecuencia(freq, form.diasPago)
                           })}
                           className={`py-2 px-1 text-[10.5px] font-black uppercase tracking-tight rounded-xl border transition cursor-pointer ${
                             isSelected 
@@ -783,7 +789,9 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+        </AnimatePresence>,
+        marcoApp
+      )}
     </div>
   );
 }, (prevProps, nextProps) => {

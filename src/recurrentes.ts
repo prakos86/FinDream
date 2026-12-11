@@ -3,6 +3,23 @@ import type { GastoRecurrente, Transaccion } from './types';
 /** Días de pago típicos de una quincena. 30 equivale a "fin de mes" (en febrero cae el 28/29). */
 export const DIAS_QUINCENA_DEFECTO: number[] = [15, 30];
 
+/** Ingreso recurrente nuevo: Mensual con un solo día, el 30 (fin de mes) (ronda QA #28). */
+export const FRECUENCIA_INGRESO_DEFECTO = 'Mensual' as const;
+export const DIAS_INGRESO_DEFECTO: number[] = [30];
+
+/**
+ * Días de pago al cambiar de frecuencia en el formulario (ronda QA #28):
+ * - Mensual conserva solo el primer día (antes quedaban 15 y 30 y decía «2 veces al mes»).
+ * - Quincenal sugiere 15 y 30 si aún no hay dos días.
+ * - Semanal y Bimestral conservan los días.
+ */
+export const diasAlCambiarFrecuencia = (frecuencia: GastoRecurrente['frecuencia'], diasPago?: number[]): number[] => {
+  const dias = diasPago || [];
+  if (frecuencia === 'Mensual') return dias.length > 0 ? [dias[0]] : [...DIAS_INGRESO_DEFECTO];
+  if (frecuencia === 'Quincenal' && dias.length < 2) return [...DIAS_QUINCENA_DEFECTO];
+  return dias;
+};
+
 /** Tipo efectivo de un recurrente. Los registros anteriores a esta función no tienen el campo: son gastos. */
 export const tipoRecurrente = (g: Pick<GastoRecurrente, 'tipo'>): 'Gasto' | 'Ingreso' =>
   g.tipo === 'Ingreso' ? 'Ingreso' : 'Gasto';

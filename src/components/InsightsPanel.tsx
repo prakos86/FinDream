@@ -98,7 +98,7 @@ export default function InsightsPanel({
                 : 'text-slate-500 hover:text-slate-700'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" /> Prako IA
+            <Sparkles className="w-3.5 h-3.5" /> Prako
           </button>
           <button
             onClick={() => { handleTap(); setActiveInsightSubTab('insights'); }}
@@ -108,7 +108,7 @@ export default function InsightsPanel({
                 : 'text-slate-500 hover:text-slate-700'
             }`}
           >
-            {selectedLanguage === 'ES' ? '💡 Consejos IA' : '💡 AI Tips'}
+            {selectedLanguage === 'ES' ? '💡 Consejos' : '💡 Tips'}
           </button>
         </div>
 

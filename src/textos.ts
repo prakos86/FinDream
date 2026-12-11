@@ -10,3 +10,14 @@ export const textoLimpiarMovimientos = (n: number, pais: string, idioma: 'ES' | 
 
 /** Opción de la lista de formas de pago: el efectivo lleva 💵 (como en el chip del movimiento). */
 export const opcionFormaPago = (pm: string): string => (/^efectivo$/i.test(pm) ? `💵 ${pm}` : pm);
+
+/** Aviso al cambiar de país (UX 1, M3): que el usuario no crea que perdió sus datos. */
+export const textoCambioPais = (pais: 'CO' | 'CL', idioma: 'ES' | 'EN'): { titulo: string; texto: string } => {
+  const es = idioma === 'ES';
+  const nuevo = pais === 'CL' ? (es ? 'Chile 🇨🇱' : 'Chile 🇨🇱') : (es ? 'Colombia 🇨🇴' : 'Colombia 🇨🇴');
+  const otro = pais === 'CL' ? 'Colombia' : 'Chile';
+  const moneda = pais === 'CL' ? 'CLP' : 'COP';
+  return es
+    ? { titulo: `Ahora ves ${nuevo}`, texto: `Montos en ${moneda}. Tus movimientos y sueños de ${otro} siguen guardados.` }
+    : { titulo: `Now viewing ${nuevo}`, texto: `Amounts in ${moneda}. Your ${otro} transactions and dreams are still saved.` };
+};

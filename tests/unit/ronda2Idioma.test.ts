@@ -57,12 +57,12 @@ describe('inglés (QA ronda 2)', () => {
   it('pantallas sin texto en español fijo', () => {
     const app = src('App.tsx');
     for (const frag of [
-      "'Percentage breakdown by category'", "'Used / Debt'", "'💡 AI Tips'", "'New Transaction'",
+      "'Percentage breakdown by category'", "'Used / Debt'", "'💡 Tips'", "'New Transaction'",
       "'Type Manually'", "'Dictate by Voice'", "'Connect Google Sheets'", "'Close'", "'Confirm'",
     ]) expect(app).toContain(frag);
     expect(src('components', 'TransactionForm.tsx')).toContain("'Save Transaction'");
     expect(src('components', 'GastosRecurrentes.tsx')).toContain("isES ? 'Días' : 'Days'");
-    expect(src('components', 'DreamComplianceChart.tsx')).toContain("esp ? 'Meta' : 'Goal'");
+    expect(src('components', 'DreamComplianceChart.tsx')).toContain("esp ? 'Cuesta' : 'Costs'");
   });
   it('los gráficos de categorías usan la categoría traducida', () => {
     expect(src('App.tsx')).toContain('${translateCategory(payload.nombre)}');

@@ -22,3 +22,16 @@ export const fechaCorta = (f: string | Date, idioma: string): string =>
 /** «4 dic 2026» / «Dec 4, 2026». Para textos de confirmación (en lugar de 2026-12-04). */
 export const fechaLegible = (f: string | Date, idioma: string): string =>
   leerFechaLocal(f).toLocaleDateString(localeFechas(idioma), { day: 'numeric', month: 'short', year: 'numeric' });
+
+/**
+ * Fecha visible de los campos de fecha (UX 1, M2): el input nativo mostraba 12/04/2026 (MM/DD) para el 4 dic.
+ * «Hoy · 3 dic 2026», «Ayer · 2 dic 2026» o «jue, 26 nov 2026» (ES) / «Today · Dec 3, 2026» (EN).
+ */
+export const fechaCampo = (f: string, idioma: string, hoy: string = hoyLocal()): string => {
+  if (!f) return idioma === 'ES' ? 'Elige una fecha' : 'Pick a date';
+  const legible = fechaLegible(f, idioma);
+  if (f === hoy) return `${idioma === 'ES' ? 'Hoy' : 'Today'} · ${legible}`;
+  const ayer = new Date(leerFechaLocal(hoy).getTime() - 24 * 60 * 60 * 1000);
+  if (f === fechaLocalISO(ayer)) return `${idioma === 'ES' ? 'Ayer' : 'Yesterday'} · ${legible}`;
+  return leerFechaLocal(f).toLocaleDateString(localeFechas(idioma), { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+};

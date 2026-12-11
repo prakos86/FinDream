@@ -87,7 +87,7 @@ export default function SuenosPanel({
         <div className="text-center pt-2 text-[11px] text-gray-500 space-y-0.5 pb-10 mt-4">
           <p>© FinDream</p>
           <p className="flex items-center justify-center gap-1">
-            {selectedLanguage === 'ES' ? 'Proyección de metas y curva de cumplimiento' : 'Goal projection and progress curve'}
+            {selectedLanguage === 'ES' ? 'Proyección de tus sueños y curva de cumplimiento' : 'Dream projection and progress curve'}
           </p>
         </div>
       </div>

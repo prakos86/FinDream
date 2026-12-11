@@ -67,6 +67,7 @@ const TEXTOS = {
     notifDesactivadas: 'Notificaciones desactivadas en este dispositivo.',
     notifNota: 'Solo avisa mientras la app esté abierta o en segundo plano.',
     notifPushActivo: 'También te avisamos con la app cerrada (revisión una vez al día).',
+    notifPushError: 'No pudimos activar los avisos con la app cerrada. Las notificaciones en este dispositivo sí funcionan; vuelve a intentarlo más tarde.',
   },
   EN: {
     titulo: 'Monthly budgets',
@@ -129,6 +130,7 @@ const TEXTOS = {
     notifDesactivadas: 'Notifications turned off on this device.',
     notifNota: 'Only alerts while the app is open or in the background.',
     notifPushActivo: "We'll also alert you with the app closed (checked once a day).",
+    notifPushError: "We couldn't turn on alerts with the app closed. Notifications on this device still work; try again later.",
   },
 } as const;
 
