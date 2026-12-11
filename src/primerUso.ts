@@ -66,6 +66,12 @@ export const movimientoPrimerUso = (
   };
 };
 
+/**
+ * Qué hace el botón principal del paso 2 (sueño). Si el sueño ya se guardó y la persona volvió
+ * desde el paso 3, no se crea otro sueño: solo se continúa (QA dic 11, baja: sueño duplicado).
+ */
+export const accionBotonSueno = (suenoGuardado: boolean): 'crear' | 'continuar' => (suenoGuardado ? 'continuar' : 'crear');
+
 export type Idioma = 'ES' | 'EN';
 
 export const TEXTOS_PRIMER_USO = {
@@ -79,7 +85,7 @@ export const TEXTOS_PRIMER_USO = {
     ej: 'Ej.',
     cargando: 'Cargando tus datos…',
     paisTitulo: '¿Dónde manejas tu plata?',
-    paisTexto: 'Usamos la moneda y las opciones de tu país. Puedes cambiarlo después desde el encabezado.',
+    paisTexto: 'Usamos la moneda y las opciones de tu país. Puedes cambiarlo después en Mi Cuenta › Preferencias.',
     paisCO: 'Colombia (COP)',
     paisCL: 'Chile (CLP)',
     suenoTitulo: 'Cuéntanos tu primer sueño',
@@ -92,6 +98,7 @@ export const TEXTOS_PRIMER_USO = {
     suenoPlan: (monto: string, duracion: string) => `Con ${monto} al mes lo logras en ${duracion}.`,
     suenoFalta: 'Escribe el nombre del sueño, cuánto cuesta y cuánto ahorras al mes.',
     suenoGuardar: 'Guardar mi sueño',
+    suenoGuardado: 'Tu sueño ya está guardado.',
     movTitulo: 'Registra tu primer movimiento',
     movTexto: 'Un gasto de hoy o tu ingreso del mes. Así empiezas a ver tu plata.',
     gasto: 'Gasto',
@@ -117,7 +124,7 @@ export const TEXTOS_PRIMER_USO = {
     ej: 'e.g.',
     cargando: 'Loading your data…',
     paisTitulo: 'Where do you manage your money?',
-    paisTexto: "We use your country's currency and options. You can change it later from the header.",
+    paisTexto: "We use your country's currency and options. You can change it later in My Account › Preferences.",
     paisCO: 'Colombia (COP)',
     paisCL: 'Chile (CLP)',
     suenoTitulo: 'Tell us your first dream',
@@ -130,6 +137,7 @@ export const TEXTOS_PRIMER_USO = {
     suenoPlan: (monto: string, duracion: string) => `Saving ${monto} a month, you get there in ${duracion}.`,
     suenoFalta: "Enter the dream's name, what it costs and what you save each month.",
     suenoGuardar: 'Save my dream',
+    suenoGuardado: 'Your dream is already saved.',
     movTitulo: 'Log your first expense or income',
     movTexto: "An expense from today or this month's income. That's how you start seeing your money.",
     gasto: 'Expense',
