@@ -106,3 +106,12 @@ describe('primer uso guiado', () => {
     expect(src).toContain('tx.suenoGuardado');
   });
 });
+
+describe('Mi Cuenta › Preferencias (UX dic 11)', () => {
+  it('País e Idioma van en una columna por debajo de 420 px para que «Colombia (COP)» no se corte', () => {
+    const perfil = readFileSync(join(__dirname, '..', '..', 'src', 'components', 'ProfileModal.tsx'), 'utf8');
+    expect(perfil).toContain('grid grid-cols-1 min-[420px]:grid-cols-2 gap-3');
+    expect(perfil).not.toContain('grid grid-cols-2 gap-3');
+    expect(perfil).toContain('🇨🇴 Colombia (COP)');
+  });
+});
