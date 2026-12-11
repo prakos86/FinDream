@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
 import {
   CHAT_SERVER_TIMEOUT_MS,
   MENSAJE_TIMEOUT_PRAKO,
@@ -438,6 +439,9 @@ pidiendo al usuario que sea mas especifico.`;
     console.error("Gemini AI Insights Error:", error);
     if (esErrorTimeout(error)) {
       return res.status(504).json({ error: MENSAJE_TIMEOUT_PRAKO, code: 'timeout' });
+    }
+    if (esCupoIAAgotado(error)) {
+      return res.status(429).json({ error: MENSAJE_CUPO_IA, code: 'cupo_agotado' });
     }
     return res.status(500).json({ error: error.message || "Failed to process chat response from Gemini" });
   }

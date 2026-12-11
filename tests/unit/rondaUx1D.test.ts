@@ -16,9 +16,11 @@ describe('ronda UX 1 sobre #28', () => {
     expect(rec).toContain('max-h-[92%]');
   });
   it('el selector de país e idioma tiene texto de al menos 14 px', () => {
+    // Desde #34 (main) país e idioma viven en Mi Cuenta > Preferencias (ProfileModal), con selects visibles de 14 px
     const app = leer('src', 'App.tsx');
-    expect(app).not.toContain('cursor-pointer text-[10px] selector-claro');
-    expect(app).toContain("<span className=\"text-sm font-black text-slate-700\">");
+    expect(app).not.toContain('cursor-pointer text-[10px]');
+    const perfil = leer('src', 'components', 'ProfileModal.tsx');
+    expect(perfil.match(/text-sm font-bold text-slate-800 selector-claro/g)?.length).toBe(2);
     expect(leer('src', 'index.css')).toMatch(/\.selector-claro option \{[^}]*font-size: 16px/);
   });
   it('sin correos ni datos del usuario en la consola', () => {
@@ -38,7 +40,7 @@ describe('ronda UX 1 sobre #28', () => {
   it('«Prako» sin «de FinDream AI» y Recharts sin ancho -1 inicial', () => {
     const app = leer('src', 'App.tsx');
     expect(app).not.toContain('FinDream AI');
-    expect(app).toContain('initialDimension={{ width: 300, height: 220 }}');
+    expect(leer('src', 'components', 'ResumenPanel.tsx')).toContain('initialDimension={{ width: 300, height: 220 }}');
     expect(leer('src', 'components', 'TendenciaMensual.tsx')).toContain('initialDimension');
   });
 });

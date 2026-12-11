@@ -1142,7 +1142,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
               aria-label={ttsEnabled ? (selectedLanguage === 'ES' ? 'Silenciar respuestas' : 'Mute replies') : (selectedLanguage === 'ES' ? 'Habilitar voz' : 'Enable voice')}
               title={ttsEnabled ? (selectedLanguage === 'ES' ? 'Silenciar respuestas' : 'Mute replies') : (selectedLanguage === 'ES' ? 'Habilitar voz' : 'Enable voice')}
             >
-              {ttsEnabled ? <Volume2 className="w-3.5 h-3.5 text-teal-600" /> : <VolumeX className="w-3.5 h-3.5 text-slate-400" />}
+              {ttsEnabled ? <Volume2 className="w-3.5 h-3.5 text-teal-600" /> : <VolumeX className="w-3.5 h-3.5 text-slate-500" />}
             </button>
           </div>
         </div>
@@ -1164,19 +1164,19 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
                   </div>
                 </div>
                 <div className="flex items-center gap-2 mt-1 px-1">
-                  <span className="text-[8px] text-slate-400 font-bold">
+                  <span className="text-[11px] text-slate-500 font-bold">
                     {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
                   {!isUser && (
                     <button
                       onClick={() => copiarMensaje(msg.id, msg.text)}
-                      className="text-slate-400 hover:text-teal-600 transition-colors cursor-pointer flex items-center justify-center p-0.5"
+                      className="text-slate-500 hover:text-teal-600 transition-colors cursor-pointer flex items-center justify-center p-0.5"
                       title={selectedLanguage === 'ES' ? 'Copiar mensaje' : 'Copy message'}
                     >
                       {copiedId === msg.id ? (
                         <Check className="w-3 h-3 text-teal-600 animate-bounce" />
                       ) : (
-                        <Copy className="w-3 h-3 text-slate-400 hover:text-teal-600" />
+                        <Copy className="w-3 h-3 text-slate-500 hover:text-teal-600" />
                       )}
                     </button>
                   )}
@@ -1209,7 +1209,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             <button
               key={idx}
               onClick={() => handleSendChatMessage(sugg.query)}
-              className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[10px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98 text-left leading-snug min-h-[40px] whitespace-normal break-words"
+              className="bg-white hover:bg-slate-50 text-slate-800 border border-slate-200 rounded-xl px-3 py-1.5 text-[11px] font-black tracking-tight shadow-3xs cursor-pointer transition active:scale-98 text-left leading-snug min-h-[40px] whitespace-normal break-words"
             >
               💡 {sugg.label}
             </button>
@@ -1275,7 +1275,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
                 {isProcessingFile ? (
                   <Loader2 className="w-4 h-4 animate-spin text-teal-600" />
                 ) : (
-                  <Paperclip className="w-4 h-4 text-slate-400" />
+                  <Paperclip className="w-4 h-4 text-slate-500" />
                 )}
               </button>
 
@@ -1354,7 +1354,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
 
                 return (
                   <li key={i} className="flex flex-col gap-0.5 border-l-2 border-rose-500 pl-2">
-                    <span className="font-bold text-[9px] text-slate-400 uppercase tracking-wider">
+                    <span className="font-bold text-[9px] text-slate-500 uppercase tracking-wider">
                       {a.type === "deleteTransaction" && (selectedLanguage === 'ES' ? 'Eliminar Gasto' : 'Delete Expense')}
                       {a.type === "editTransaction" && (selectedLanguage === 'ES' ? 'Editar Gasto' : 'Edit Expense')}
                       {a.type === "deleteProduct" && (selectedLanguage === 'ES' ? 'Eliminar Tarjeta/Cuenta' : 'Delete Card/Account')}

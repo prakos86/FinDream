@@ -49,7 +49,7 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 mb-3.5">
         {/* Tarjeta de Superavit */}
         <div className="bg-white rounded-xl p-3 border-l-4 border-teal-500 shadow-xs">
-          <p className="text-[10px] font-bold text-slate-600 mb-0.5">
+          <p className="text-[11px] font-bold text-slate-600 mb-0.5">
             {selectedLanguage === 'ES' ? 'Tu plan' : 'Your plan'}
           </p>
           <p className="text-lg font-black text-teal-600">
@@ -64,7 +64,7 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
 
         {/* Proyeccion */}
         <div className="bg-white rounded-xl p-3 border-l-4 border-indigo-500 shadow-xs">
-          <p className="text-[10px] font-bold text-slate-600 mb-0.5">
+          <p className="text-[11px] font-bold text-slate-600 mb-0.5">
             {selectedLanguage === 'ES' ? 'Fecha proyectada' : 'Projected date'}
           </p>
           <p className="text-sm font-black text-indigo-600">
@@ -93,7 +93,7 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
             ? (selectedLanguage === 'ES' ? '✅ Vas en buen camino' : '✅ On track')
             : (selectedLanguage === 'ES' ? '⚠️ Ajusta tu plan' : '⚠️ Needs adjustment')}
         </p>
-        <p className="text-[10px] font-bold leading-relaxed opacity-95">
+        <p className="text-[11px] font-bold leading-relaxed opacity-95">
           {estaEnBuenCamino
             ? (selectedLanguage === 'ES'
                 ? `Con tu plan llegas a tu sueño en ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`

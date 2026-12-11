@@ -32,10 +32,12 @@ describe('cambio de país (UX 1 M3)', () => {
     expect(textoCambioPais('CO', 'EN').texto).toMatch(/COP.*Chile/);
   });
   it('el selector del encabezado usa el aviso y las opciones se ven (no blanco sobre blanco)', () => {
+    // Desde #34 (main) el selector está en Mi Cuenta > Preferencias: App le pasa el cambio con aviso
     const app = leer('App.tsx');
-    expect(app).toContain('cambiarPaisConAviso(e.target.value');
-    expect(app).toContain("aria-label={selectedLanguage === 'ES' ? 'País y moneda' : 'Country and currency'}");
-    expect(app.match(/selector-claro/g)?.length).toBeGreaterThanOrEqual(2);
+    expect(app).toContain('setSelectedCountry={cambiarPaisConAviso}');
+    const perfil = leer('components', 'ProfileModal.tsx');
+    expect(perfil).toContain("{selectedLanguage === 'ES' ? 'País' : 'Country'}");
+    expect(perfil.match(/selector-claro/g)?.length).toBeGreaterThanOrEqual(2);
     expect(leer('index.css')).toMatch(/\.selector-claro option \{ color: #0f172a; background-color: #ffffff;/);
   });
 });

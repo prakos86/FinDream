@@ -22,10 +22,13 @@ describe('revisión UX de los PRs #25–#28 (ronda 1)', () => {
     expect(leer('components', 'ChatPanel.tsx')).toContain('whitespace-normal break-words');
   });
   it('«sueño» en vez de «meta» en Mi Ruta y en el saludo de Prako', () => {
-    expect(app).toContain('Define sueños concretos');
+    // Mi Ruta y Asesor salieron de App.tsx a RutaFinanciera e InsightsPanel (#35–#40)
+    const ruta = leer('components', 'RutaFinanciera.tsx');
+    expect(ruta).toContain('Define sueños concretos');
     expect(app).toContain('Puedo analizar tus gastos, tus ingresos y tus sueños.');
     expect(app).not.toContain('tu meta de ahorro');
     expect(app).not.toContain('Prako IA');
-    expect(app).toContain("'✦ Prako dice' : '✦ Prako says'");
+    expect(leer('components', 'InsightsPanel.tsx')).not.toContain('Prako IA');
+    expect(ruta).toContain("'✦ Prako dice' : '✦ Prako says'");
   });
 });
