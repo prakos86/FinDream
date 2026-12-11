@@ -64,7 +64,7 @@ export const MetaEnUF: React.FC<MetaEnUFProps> = ({ valorUF, metaUF, metaCLPActu
               className={`w-full rounded-lg px-2.5 py-2 text-xs font-bold focus:outline-none shadow-inner ${inputCls}`}
             />
           </div>
-          <p className={`text-[10px] font-semibold ${texto}`}>
+          <p className={`text-[11px] font-semibold ${texto}`}>
             {valorUF
               ? `≈ $${ufACLP(metaUF || 0, valorUF.valor).toLocaleString('es-CL')} CLP · 1 UF = $${valorUF.valor.toLocaleString('es-CL', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}${valorUF.fecha ? ` (${valorUF.fecha})` : ''}`
               : (es ? 'Cargando el valor de la UF...' : 'Loading the UF value...')}

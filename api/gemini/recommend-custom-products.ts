@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
 
 const sanitizeInputVal = (str: any): string => {
   if (typeof str !== "string") return "";
@@ -114,6 +115,7 @@ ${perfilStr}`;
     return res.json(data);
   } catch (error: any) {
     console.error("Gemini AI Custom Product Recommendation Error:", error);
+    if (esCupoIAAgotado(error)) return res.status(429).json({ error: MENSAJE_CUPO_IA, code: 'cupo_agotado' });
     return res.status(500).json({ error: error.message || "Failed to generate custom product recommendations" });
   }
 }

@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // CORS con lista blanca + ID token de Firebase obligatorio + limite por uid
@@ -104,6 +105,7 @@ ${textContent ? textContent.substring(0, 50000) : ""}`;
     return res.json(data);
   } catch (error: any) {
     console.error("Gemini AI Document Extraction Error:", error);
+    if (esCupoIAAgotado(error)) return res.status(429).json({ error: MENSAJE_CUPO_IA, code: 'cupo_agotado' });
     return res.status(500).json({ error: error.message || "Failed to extract document data" });
   }
 }
