@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { InputMiles } from './InputMiles';
-import { textosPrimerUso, movimientoPrimerUso, ejemploMonto, type PasoPrimerUso } from '../primerUso';
+import { textosPrimerUso, movimientoPrimerUso, ejemploMonto, accionBotonSueno, type PasoPrimerUso } from '../primerUso';
 import { mesesParaMeta, textoDuracion } from '../suenos';
 import { formatearDinero } from '../formatoMoneda';
 import { traducirCategoria } from '../etiquetas';
@@ -35,6 +35,8 @@ export const PrimerUso: React.FC<Props> = ({ idioma, pais, datosCargados, catego
   const [categoria, setCategoria] = useState('Alimentación');
   const [descripcion, setDescripcion] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // El sueño del paso 2 ya se guardó: al volver desde el paso 3 se muestra como guardado y no se duplica
+  const [suenoGuardado, setSuenoGuardado] = useState(false);
   const tituloRef = useRef<HTMLHeadingElement | null>(null);
 
   // Esc salta el tutorial; en «¡Listo!» lo termina (ronda UX 1, F4)
@@ -57,8 +59,10 @@ export const PrimerUso: React.FC<Props> = ({ idioma, pais, datosCargados, catego
   const meses = mesesParaMeta(meta, mensual);
 
   const guardarSueno = () => {
+    if (accionBotonSueno(suenoGuardado) === 'continuar') { setPaso('movimiento'); return; }
     if (!nombre.trim() || !(meta > 0) || !(mensual > 0)) { setError(tx.suenoFalta); return; }
     onCrearSueno(nombre.trim(), meta, mensual);
+    setSuenoGuardado(true);
     setPaso('movimiento');
   };
   const guardarMovimiento = () => {
@@ -119,25 +123,32 @@ export const PrimerUso: React.FC<Props> = ({ idioma, pais, datosCargados, catego
             <div className="space-y-3">
               <div>
                 <label htmlFor="pu-sueno-nombre" className={etiqueta}>{tx.suenoNombre}</label>
-                <input id="pu-sueno-nombre" className={campo} value={nombre} maxLength={60} placeholder={pais === 'CL' ? tx.suenoNombreEjCL : tx.suenoNombreEj} onChange={e => setNombre(e.target.value)} />
+                <input id="pu-sueno-nombre" className={campo} disabled={suenoGuardado} value={nombre} maxLength={60} placeholder={pais === 'CL' ? tx.suenoNombreEjCL : tx.suenoNombreEj} onChange={e => setNombre(e.target.value)} />
               </div>
               <div>
                 <label htmlFor="pu-sueno-meta" className={etiqueta}>{tx.suenoMeta}</label>
-                <InputMiles id="pu-sueno-meta" className={campo} valor={meta || null} onValor={setMeta} placeholder={ejemploMonto(pais === 'CL' ? 2000000 : 3000000, idioma)} />
+                <InputMiles id="pu-sueno-meta" className={campo} disabled={suenoGuardado} valor={meta || null} onValor={setMeta} placeholder={ejemploMonto(pais === 'CL' ? 2000000 : 3000000, idioma)} />
               </div>
               <div>
                 <label htmlFor="pu-sueno-mensual" className={etiqueta}>{tx.suenoMensual}</label>
-                <InputMiles id="pu-sueno-mensual" className={campo} valor={mensual || null} onValor={setMensual} placeholder={ejemploMonto(pais === 'CL' ? 150000 : 300000, idioma)} />
+                <InputMiles id="pu-sueno-mensual" className={campo} disabled={suenoGuardado} valor={mensual || null} onValor={setMensual} placeholder={ejemploMonto(pais === 'CL' ? 150000 : 300000, idioma)} />
               </div>
               {meta > 0 && mensual > 0 && meses !== null && (
                 <p className="text-sm font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3" aria-live="polite">
                   ✅ {tx.suenoPlan(formatearDinero(mensual), textoDuracion(meses, idioma))}
                 </p>
               )}
+              {suenoGuardado && (
+                <p className="text-sm font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3" role="status">
+                  ✅ {tx.suenoGuardado}
+                </p>
+              )}
               {error && <p role="alert" className="text-sm font-bold text-rose-700">{error}</p>}
             </div>
             <div className="mt-5 flex flex-col gap-1">
-              <button type="button" className={btnPrincipal} disabled={!datosCargados} onClick={guardarSueno}>{datosCargados ? tx.suenoGuardar : tx.cargando}</button>
+              <button type="button" className={btnPrincipal} disabled={!datosCargados && !suenoGuardado} onClick={guardarSueno}>
+                {suenoGuardado ? tx.continuar : (datosCargados ? tx.suenoGuardar : tx.cargando)}
+              </button>
               <div className="grid grid-cols-2 gap-2">
                 <button type="button" className={btnSecundario} onClick={() => setPaso('pais')}>← {tx.volver}</button>
                 <button type="button" className={btnSecundario} onClick={() => setPaso('movimiento')}>{tx.saltarPaso}</button>
