@@ -208,7 +208,8 @@ export const inferirFormaPago = (datos: DatosMedioPago, metodos: string[]): stri
     if (m) return m;
   }
 
-  const porDefecto: MedioPagoInferido = datos.origen === 'extracto' ? (datos.esCuenta ? 'debito' : 'credito') : 'efectivo';
+  // Sin pista del medio ya no se asume tarjeta de crédito (ronda UX 1, #27): extracto → cuenta (débito); recibo → efectivo
+  const porDefecto: MedioPagoInferido = datos.origen === 'extracto' ? 'debito' : 'efectivo';
   return buscarMedio(porDefecto) || metodos[0];
 };
 

@@ -1,0 +1,74 @@
+/**
+ * Navegación (revisión UX 1, A5/M1/M4): 4 pestañas y el «+» central, con Mi Ruta como inicio.
+ * Las pantallas menos usadas (Suscripciones, Tarjetas y cuentas, Activos) quedan dentro de
+ * «Movimientos» como secciones, sin perder ninguna función.
+ */
+export type Pestana = 'finance' | 'cloud' | 'productos' | 'portafolios' | 'insights' | 'suscripciones' | 'recurrentes' | 'ruta';
+export type Idioma = 'ES' | 'EN';
+
+export interface PestanaPrincipal {
+  id: 'ruta' | 'finance' | 'cloud' | 'insights';
+  etiqueta: Record<Idioma, string>;
+  icono: 'Navigation' | 'Wallet' | 'Cloud' | 'Sparkles';
+  /** Pantallas que cuentan como «dentro» de esta pestaña (para marcarla activa). */
+  incluye: Pestana[];
+}
+
+/** Pantalla de inicio al abrir la app. */
+export const PESTANA_INICIO: Pestana = 'ruta';
+
+export const PESTANAS_PRINCIPALES: PestanaPrincipal[] = [
+  { id: 'ruta', etiqueta: { ES: 'Inicio', EN: 'Home' }, icono: 'Navigation', incluye: ['ruta'] },
+  { id: 'finance', etiqueta: { ES: 'Movimientos', EN: 'Activity' }, icono: 'Wallet', incluye: ['finance', 'recurrentes', 'suscripciones', 'productos', 'portafolios'] },
+  { id: 'cloud', etiqueta: { ES: 'Sueños', EN: 'Dreams' }, icono: 'Cloud', incluye: ['cloud'] },
+  { id: 'insights', etiqueta: { ES: 'Prako', EN: 'Prako' }, icono: 'Sparkles', incluye: ['insights'] },
+];
+
+/** Secciones dentro de «Movimientos». */
+export const SECCIONES_MOVIMIENTOS: { tab: Pestana; etiqueta: Record<Idioma, string>; emoji: string }[] = [
+  { tab: 'finance', etiqueta: { ES: 'Balance', EN: 'Balance' }, emoji: '📊' },
+  { tab: 'suscripciones', etiqueta: { ES: 'Suscripciones', EN: 'Subscriptions' }, emoji: '🔁' },
+  { tab: 'productos', etiqueta: { ES: 'Tarjetas', EN: 'Cards' }, emoji: '💳' },
+  { tab: 'portafolios', etiqueta: { ES: 'Activos', EN: 'Assets' }, emoji: '📈' },
+];
+
+export const pestanaActivaPrincipal = (tab: Pestana): PestanaPrincipal['id'] =>
+  PESTANAS_PRINCIPALES.find(p => p.incluye.includes(tab))?.id ?? 'ruta';
+
+export const esSeccionDeMovimientos = (tab: Pestana): boolean =>
+  SECCIONES_MOVIMIENTOS.some(s => s.tab === tab);
+
+export const TEXTOS_NAV = {
+  ES: {
+    navPrincipal: 'Navegación principal',
+    navMovimientos: 'Secciones de Movimientos',
+    preguntaSueno: 'Pregúntale a Prako cómo llegar antes',
+    preguntaSuenoTexto: (nombre: string) => `¿Cómo puedo lograr mi sueño «${nombre}» antes?`,
+    preguntaBalance: 'Pregúntale a Prako por tus gastos',
+    preguntaBalanceTexto: '¿En qué estoy gastando más este mes y dónde puedo ahorrar?',
+    soporteTitulo: '¿Dudas sobre la app?',
+    soporteTexto: 'Prako también te ayuda con la app: cómo registrar, importar tu extracto, tus sueños o tu cuenta.',
+    soporteBoton: 'Hablar con Prako',
+    soporteTextoPregunta: 'Tengo una duda sobre cómo usar FinDream: ',
+    masFormas: 'Más formas de registrar',
+    masFormasDetalle: 'Importar extracto, voz, Google Sheets o suscripción',
+    volverFormulario: 'Volver al formulario',
+  },
+  EN: {
+    navPrincipal: 'Main navigation',
+    navMovimientos: 'Activity sections',
+    preguntaSueno: 'Ask Prako how to get there sooner',
+    preguntaSuenoTexto: (nombre: string) => `How can I reach my dream "${nombre}" sooner?`,
+    preguntaBalance: 'Ask Prako about your spending',
+    preguntaBalanceTexto: 'What am I spending the most on this month, and where can I save?',
+    soporteTitulo: 'Questions about the app?',
+    soporteTexto: 'Prako also helps with the app: logging, importing your statement, your dreams or your account.',
+    soporteBoton: 'Talk to Prako',
+    soporteTextoPregunta: 'I have a question about using FinDream: ',
+    masFormas: 'More ways to log',
+    masFormasDetalle: 'Import statement, voice, Google Sheets or subscription',
+    volverFormulario: 'Back to the form',
+  },
+} as const;
+
+export const textosNav = (idioma: Idioma) => TEXTOS_NAV[idioma] ?? TEXTOS_NAV.ES;

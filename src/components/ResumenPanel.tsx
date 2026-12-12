@@ -1,6 +1,6 @@
 import React from 'react';
 import { hoyLocal, fechaCorta } from '../fechas';
-import { TrendingUp, TrendingDown, Plus, X, MoreHorizontal, Trash, PieChart, Eye, EyeOff, Search, Repeat } from 'lucide-react';
+import { TrendingUp, TrendingDown, Plus, X, MoreHorizontal, Trash, PieChart, Eye, EyeOff, Search, Repeat, Sparkles, ChevronRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { FiltroTiempo } from '../types';
 import { Gmf4x1000 } from './Gmf4x1000';
@@ -77,6 +77,8 @@ interface ResumenPanelProps {
   CATEGORIAS_PREDEFINIDAS: Omit<Categoria, 'monto'>[];
   playTone: (type: 'tap' | 'success' | 'delete' | 'voice', isMuted: boolean) => void;
   renderCategoriaIcon: (iconName: string, color: string, className?: string) => React.ReactNode;
+  /** Atajo «Pregúntale a Prako» sobre el Balance (UX 1, M4) */
+  preguntarPrako?: { etiqueta: string; onClick: () => void };
 }
 
 export default function ResumenPanel({
@@ -143,9 +145,21 @@ export default function ResumenPanel({
   CATEGORIAS_PREDEFINIDAS,
   playTone,
   renderCategoriaIcon,
+  preguntarPrako,
 }: ResumenPanelProps) {
   return (
       <div className="p-5 space-y-5">
+        {preguntarPrako && (
+          <button
+            type="button"
+            onClick={preguntarPrako.onClick}
+            className="w-full min-h-[44px] flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-teal-50 border border-teal-200 text-[#00695C] text-xs font-black text-left hover:bg-teal-100 transition"
+          >
+            <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="flex-1">{preguntarPrako.etiqueta}</span>
+            <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+          </button>
+        )}
         {/* --- FILTRO DE TIEMPO (Pill Slide iOS - NOW AT THE TOP CONSTRAINING EVERYTHING BELOW) --- */}
         <div id="filtro-tiempo" className="overflow-x-auto no-scrollbar pt-1">
           <div className="flex bg-gray-100 p-1 rounded-xl relative">
@@ -1165,7 +1179,7 @@ export default function ResumenPanel({
               {selectedLanguage === 'ES' ? '📸 Importar extracto' : '📸 Import statement'}
             </button>
             <button
-              onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('choice'); setIsAddingOpen(true); }}
+              onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('form'); setIsAddingOpen(true); }}
               className="w-full border border-[#008B81] text-[#008B81] py-2.5 rounded-xl font-black text-xs cursor-pointer"
             >
               {selectedLanguage === 'ES' ? '+ Agregar manual' : '+ Add manually'}

@@ -8,6 +8,7 @@ import { motion } from 'motion/react';
 import { Mic, MicOff, DollarSign } from 'lucide-react';
 import { TipoMovimiento, Categoria, Transaccion } from '../types';
 import { apiFetch } from '../apiClient';
+import { CATEGORIAS_POR_DEFECTO } from '../categorias';
 import { CATEGORIA_POR_DEFECTO, descripcionPorDefecto, etiquetaNombreMovimiento } from '../formularioMovimiento';
 
 interface TransactionFormProps {
@@ -64,6 +65,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   });
   
   const [popupCuotasTotal, setPopupCuotasTotal] = useState<number | undefined>(initialTransaction?.cuotasTotal);
+  // Abierto de entrada solo si se edita un movimiento con cuotas o con una forma de pago distinta de efectivo
+  const [masOpciones, setMasOpciones] = useState<boolean>(() => Boolean(initialTransaction && ((initialTransaction.cuotasTotal ?? 0) > 1 || (initialTransaction.formaPago && !/^efectivo$/i.test(initialTransaction.formaPago)))));
   
   const [isListening, setIsListening] = useState(false);
   const [recognitionError, setRecognitionError] = useState<string | null>(null);
@@ -261,52 +264,35 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
       <form onSubmit={handleGuardarMovimiento} noValidate className="flex-1 flex flex-col overflow-hidden min-h-0 text-left">
       <div className="flex-1 overflow-y-auto pr-1 space-y-4 no-scrollbar pb-3">
         <div>
-          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Tipo de Flujo' : 'Transaction type'}</label>
-          <div className="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl">
+          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Tipo de movimiento' : 'Transaction type'}</label>
+          <div className="grid grid-cols-2 gap-1.5 bg-gray-100 p-1 rounded-xl" role="group" aria-label={selectedLanguage === 'ES' ? 'Tipo de movimiento' : 'Transaction type'}>
             <button
               id="btn-popup-gasto"
+              aria-pressed={popupTipo === 'Gasto'}
               type="button"
               onClick={() => { 
                 handleTap(); 
                 setPopupTipo('Gasto'); 
                 setPopupFormaPago(getMergedPaymentMethods()[0]); 
               }}
-              className={`py-2 text-[11px] font-bold rounded-lg cursor-pointer transition-all ${popupTipo === 'Gasto' ? 'bg-[#312E81] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
+              className={`min-h-[40px] py-2 text-sm font-black rounded-lg cursor-pointer transition-all ${popupTipo === 'Gasto' ? 'bg-[#312E81] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
             >
-              {selectedLanguage === 'ES' ? 'Gasto (Pasivo)' : 'Expense (Liability)'}
+              {selectedLanguage === 'ES' ? 'Gasto' : 'Expense'}
             </button>
             <button
               id="btn-popup-ingreso"
+              aria-pressed={popupTipo === 'Ingreso'}
               type="button"
               onClick={() => { 
                 handleTap(); 
                 setPopupTipo('Ingreso'); 
                 setPopupFormaPago('Efectivo');
               }}
-              className={`py-2 text-[11px] font-bold rounded-lg cursor-pointer transition-all ${popupTipo === 'Ingreso' ? 'bg-[#10B981] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
+              className={`min-h-[40px] py-2 text-sm font-black rounded-lg cursor-pointer transition-all ${popupTipo === 'Ingreso' ? 'bg-[#10B981] text-white shadow-sm' : 'text-gray-500 hover:bg-gray-50'}`}
             >
-              {selectedLanguage === 'ES' ? 'Ingreso (Activo)' : 'Income (Asset)'}
+              {selectedLanguage === 'ES' ? 'Ingreso' : 'Income'}
             </button>
           </div>
-        </div>
-
-        <div>
-          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
-            {etiquetaNombreMovimiento(popupTipo, selectedLanguage)}
-          </label>
-          <input
-            id="input-descripcion"
-            type="text"
-            maxLength={40}
-            placeholder={popupTipo === 'Gasto'
-              ? (selectedLanguage === 'ES' ? 'Ej: Netflix, Arriendo, Mercado...' : 'e.g. Netflix, Rent, Groceries...')
-              : (selectedLanguage === 'ES' ? 'Ej: Pago de servicios, Nómina...' : 'e.g. Services payment, Payroll...')
-            }
-            value={popupDescripcion}
-            autoFocus
-            onChange={(e) => setPopupDescripcion(e.target.value)}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
-          />
         </div>
 
         <div>
@@ -317,6 +303,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             </div>
             <InputMiles
               id="input-monto"
+              autoFocus
               placeholder="0"
               valor={Number(popupMonto) || 0}
               aria-label={selectedLanguage === 'ES' ? 'Monto' : 'Amount'}
@@ -388,19 +375,20 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
               </label>
               <span className="text-[9px] text-teal-700 font-bold bg-teal-50 px-1 rounded animate-pulse">{selectedLanguage === 'ES' ? '✨ Deja vacío/Otros para usar IA' : '✨ Leave empty/Other to use AI'}</span>
             </div>
-            <div className="grid grid-cols-3 gap-1.5 max-h-44 overflow-y-auto p-1.5 bg-slate-100 rounded-xl border border-slate-300">
-              {categorias.map((c) => {
+            <div className="flex flex-wrap gap-2" role="group" aria-label={selectedLanguage === 'ES' ? 'Categoría' : 'Category'}>
+              {(categorias.length > 0 ? categorias : CATEGORIAS_POR_DEFECTO).map((c) => {
                 const isSel = popupCategoria === c.nombre;
                 return (
                   <button
                     id={`btn-popup-cat-${c.nombre}`}
                     key={c.nombre}
                     type="button"
-                    onClick={() => { handleTap(); categoriaManualRef.current = true; setPopupCategoria(c.nombre); }}
-                    className={`p-2.5 rounded-xl border-2 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${isSel ? 'border-[#312E81] bg-indigo-200/90 shadow-md ring-1 ring-[#312E81] font-black text-[#2e2a77] scale-102' : 'border-slate-300 bg-white hover:bg-slate-200 text-slate-900 font-black hover:border-slate-400'}`}
+                    aria-pressed={isSel}
+                    onClick={() => { handleTap(); categoriaManualRef.current = true; setPopupCategoria(isSel ? '' : c.nombre); }}
+                    className={`min-h-[36px] pl-2 pr-3 rounded-full border flex items-center gap-1.5 text-xs font-bold cursor-pointer transition ${isSel ? 'bg-[#312E81] text-white border-[#312E81]' : 'bg-white text-slate-800 border-slate-300 hover:border-indigo-400'}`}
                   >
-                    {renderCategoriaIcon(c.icon, c.color, "w-5.5 h-5.5 mb-1")}
-                    <span className="text-[9.5px] font-black block truncate max-w-full text-slate-950">{traducirCategoria(c.nombre, selectedLanguage)}</span>
+                    {renderCategoriaIcon(c.icon, isSel ? '#ffffff' : c.color, "w-4 h-4")}
+                    <span>{traducirCategoria(c.nombre, selectedLanguage)}</span>
                   </button>
                 );
               })}
@@ -408,6 +396,50 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           </div>
         )}
 
+        <div>
+          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
+            {etiquetaNombreMovimiento(popupTipo, selectedLanguage)}
+          </label>
+          <input
+            id="input-descripcion"
+            type="text"
+            maxLength={40}
+            placeholder={popupTipo === 'Gasto'
+              ? (selectedLanguage === 'ES' ? 'Ej: Netflix, Arriendo, Mercado...' : 'e.g. Netflix, Rent, Groceries...')
+              : (selectedLanguage === 'ES' ? 'Ej: Pago de servicios, Nómina...' : 'e.g. Services payment, Payroll...')
+            }
+            value={popupDescripcion}
+            onChange={(e) => setPopupDescripcion(e.target.value)}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+          />
+        </div>
+
+        <div>
+          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
+          <input
+            id="input-fecha-movimiento"
+            type="date"
+            value={popupFecha}
+            onChange={(e) => { handleTap(); setPopupFecha(e.target.value); }}
+            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
+          />
+        </div>
+
+        {/* Más opciones (revisión UX de PRs, M1): forma de pago y cuotas plegadas, como en el primer uso */}
+        <div className="border-t border-dashed border-slate-300 pt-2">
+          <button
+            id="btn-mas-opciones"
+            type="button"
+            aria-expanded={masOpciones}
+            aria-controls="panel-mas-opciones"
+            onClick={() => { handleTap(); setMasOpciones(v => !v); }}
+            className="w-full min-h-[44px] flex items-center justify-between text-xs font-black text-slate-700"
+          >
+            <span>{selectedLanguage === 'ES' ? 'Más opciones' : 'More options'}<span className="ml-1 font-semibold text-slate-500">· {popupTipo === 'Ingreso' ? (selectedLanguage === 'ES' ? 'destino' : 'destination') : (selectedLanguage === 'ES' ? 'forma de pago y cuotas' : 'payment method and installments')}</span></span>
+            <span aria-hidden="true">{masOpciones ? '▲' : '▼'}</span>
+          </button>
+          {masOpciones && (
+            <div id="panel-mas-opciones" className="space-y-4 pt-2">
         <div>
           <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
             {popupTipo === 'Ingreso' ? (selectedLanguage === 'ES' ? 'Tipo de Producto (Destino)' : 'Product type (destination)') : (selectedLanguage === 'ES' ? 'Forma de Pago Vinculada' : 'Linked payment method')}
@@ -434,19 +466,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           </select>
         </div>
 
-        <div>
-          <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">{selectedLanguage === 'ES' ? 'Fecha del Movimiento' : 'Transaction date'}</label>
-          <input
-            id="input-fecha-movimiento"
-            type="date"
-            value={popupFecha}
-            onChange={(e) => { handleTap(); setPopupFecha(e.target.value); }}
-            className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2.5 px-4 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white"
-          />
-        </div>
-
         {popupTipo === 'Gasto' && (
-          <div className="space-y-3.5 pt-1.5 border-t border-dashed border-slate-300">
+          <div className="space-y-3.5">
             <div>
               <label className="text-[11px] font-black uppercase tracking-wider text-slate-800 mb-1 block">
                 {selectedLanguage === 'ES' ? 'Cuotas totales (Opcional)' : 'Total Installments (Optional)'}
@@ -485,6 +506,9 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
             </div>
           </div>
         )}
+            </div>
+          )}
+        </div>
       </div>
 
       <div className="flex gap-2.5 pt-3 border-t border-slate-100 bg-white shadow-[0_-4px_10px_rgba(0,0,0,0.02)] mt-auto flex-shrink-0">

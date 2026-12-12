@@ -79,10 +79,10 @@ describe('otros detalles de la ronda 2', () => {
     expect(src('App.tsx')).not.toContain('placeholder="Ej: 10000000"');
     expect(src('components', 'ProfileModal.tsx')).not.toContain('"Ej: 5000000"');
   });
-  it('«Agregar manual» abre siempre el menú, como en Colombia', () => {
+  it('«Agregar manual» abre directo el formulario (UX 1, M1; antes abría el menú)', () => {
     const app = src('App.tsx');
     const bloque = app.slice(app.indexOf("'+ Agregar manual'") - 400, app.indexOf("'+ Agregar manual'"));
-    expect(bloque).toContain("setPopupInitialChoice('choice')");
+    expect(bloque).toContain("setPopupInitialChoice('form')");
   });
   it('la confirmación de importación muestra fechas legibles', () => {
     expect(src('App.tsx')).toContain('fechaLegible(t.fecha, selectedLanguage)');

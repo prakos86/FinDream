@@ -194,9 +194,9 @@ describe('inferirFormaPago', () => {
     expect(inferirFormaPago({ medioPago: 'transferencia', origen: 'extracto' }, base)).toBe('Transferencia Bancaria');
     expect(inferirFormaPago({ medioPago: 'efectivo', origen: 'extracto' }, base)).toBe('Efectivo');
   });
-  it('un extracto sin medio inferido se asume de tarjeta de crédito', () => {
-    expect(inferirFormaPago({ origen: 'extracto' }, base)).toBe('Tarjeta de Crédito');
-    expect(inferirFormaPago({ medioPago: null, banco: null, origen: 'extracto' }, base)).toBe('Tarjeta de Crédito');
+  it('un extracto sin medio inferido ya no se asume de tarjeta de crédito: queda en la cuenta (débito)', () => {
+    expect(inferirFormaPago({ origen: 'extracto' }, base)).toBe('Tarjeta de Débito');
+    expect(inferirFormaPago({ medioPago: null, banco: null, origen: 'extracto' }, base)).toBe('Tarjeta de Débito');
   });
   it('una foto o video de recibo sin medio inferido queda en Efectivo', () => {
     expect(inferirFormaPago({ origen: 'recibo' }, base)).toBe('Efectivo');

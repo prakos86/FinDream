@@ -1,4 +1,5 @@
 import React from 'react';
+import { Sparkles, ChevronRight } from 'lucide-react';
 import { DreamComplianceChart } from './DreamComplianceChart';
 import type { Sueno, Transaccion, UserProfile } from '../types';
 
@@ -22,6 +23,8 @@ interface SuenosPanelProps {
   transacciones: Transaccion[];
   userProfile: UserProfile;
   valorUF: DCCProps['valorUF'];
+  /** Atajo «Pregúntale a Prako» sobre el sueño activo (UX 1, M4) */
+  preguntarPrako?: { etiqueta: string; onClick: (nombreSueno: string) => void };
 }
 
 export default function SuenosPanel({
@@ -42,6 +45,7 @@ export default function SuenosPanel({
   transacciones,
   userProfile,
   valorUF,
+  preguntarPrako,
 }: SuenosPanelProps) {
   return (
       <div id="dream-tab-content" className="p-5 space-y-5 text-left flex-1 flex flex-col justify-between">
@@ -63,6 +67,20 @@ export default function SuenosPanel({
             saveUserProfileData={saveUserProfileData}
             valorUF={effectiveCountry === 'CL' ? valorUF : null}
           />
+          {preguntarPrako && suenosPais.length > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const activo = suenosPais.find(s => s.id === activeSuenoId) ?? suenosPais[0];
+                preguntarPrako.onClick(activo.nombre);
+              }}
+              className="w-full min-h-[44px] flex items-center gap-2 px-4 py-3 rounded-2xl bg-teal-50 border border-teal-200 text-[#00695C] text-sm font-black text-left hover:bg-teal-100 transition"
+            >
+              <Sparkles className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span className="flex-1">{preguntarPrako.etiqueta}</span>
+              <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+            </button>
+          )}
         </div>
 
         {/* Minimal info brand footer */}

@@ -40,6 +40,9 @@ interface InsightsPanelProps {
   askPdfPassword: (file: File) => Promise<string>;
   getMergedPaymentMethods: () => string[];
   triggerDuplicatesModal: (dups: Transaccion[]) => void;
+  /** Pregunta sugerida al llegar desde el sueño, el Balance o Mi Cuenta (UX 1, M4) */
+  preguntaPrako?: string | null;
+  onPreguntaUsada?: () => void;
 }
 
 export default function InsightsPanel({
@@ -78,6 +81,8 @@ export default function InsightsPanel({
   askPdfPassword,
   getMergedPaymentMethods,
   triggerDuplicatesModal,
+  preguntaPrako,
+  onPreguntaUsada,
 }: InsightsPanelProps) {
   return (
       /* --- INSIGHTS AI CHATBOT TAB VIEW --- */
@@ -137,6 +142,8 @@ export default function InsightsPanel({
             onNavigate={(tab) => setActiveTab(tab as any)}
             saveCategorias={saveCategorias}
             filtroSeleccionado={filtroSeleccionado}
+            preguntaInicial={preguntaPrako}
+            onPreguntaUsada={onPreguntaUsada}
           />
         ) : (
           /* --- B) INSIGHTS VIEW (Moved from Sueño tab) --- */

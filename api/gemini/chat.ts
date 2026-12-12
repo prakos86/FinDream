@@ -73,6 +73,7 @@ A continuación se detallan los datos del perfil actual del usuario para que per
 - Pasivos Totales (Egresos/Deudas): ${context?.financials?.totalPasivos || 0}
 - Saldo de Balance de Operaciones: ${(context?.financials?.totalActivos || 0) - (context?.financials?.totalPasivos || 0)}
 - Sueños y Metas de ahorro configuradas: ${JSON.stringify(context?.suenos || [])}
+  (En cada sueño: meta = lo que cuesta; ahorroAcumulado = lo que ya lleva ahorrado; planAhorroMensual = lo que PLANEA ahorrar cada mes, NO es dinero ya ahorrado ni «asignado». Llámalo «plan de ahorro mensual» o «ahorro mensual planeado».)
 - Transacciones recientes (hasta 60, con sus IDs reales para edicion/eliminacion): ${JSON.stringify((context?.transacciones || []))}
 - Productos financieros del usuario (con sus IDs reales para edicion/eliminacion): ${JSON.stringify((context?.productos || []))}
 - Suenos/metas de ahorro del usuario (con sus IDs reales para edicion/eliminacion): ${JSON.stringify((context?.suenos || []))}

@@ -95,7 +95,7 @@ describe('importación: ingresos (QA A3)', () => {
 
   it('extracto con ingresos = cuenta: forma de pago por defecto débito, no crédito (QA M7)', () => {
     const metodos = ['Efectivo', 'Tarjeta de Débito', 'Tarjeta de Crédito', 'Transferencia Bancaria'];
-    expect(inferirFormaPago({ origen: 'extracto' }, metodos)).toBe('Tarjeta de Crédito');
+    expect(inferirFormaPago({ origen: 'extracto' }, metodos)).toBe('Tarjeta de Débito') // ronda UX 1 (#27): sin pista ya no se asume crédito;
     expect(inferirFormaPago({ origen: 'extracto', esCuenta: true }, metodos)).toBe('Tarjeta de Débito');
   });
 });
