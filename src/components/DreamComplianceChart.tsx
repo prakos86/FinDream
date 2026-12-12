@@ -70,7 +70,7 @@ const FilaTituloSueno: React.FC<{ deps: unknown; children: React.ReactNode }> = 
     return () => { ro?.disconnect(); window.removeEventListener('resize', medir); };
   }, [deps]);
   return (
-    <div ref={ref} data-apilado={apilar ? 'si' : 'no'} className={`flex ${apilar ? 'flex-wrap' : 'flex-nowrap'} justify-between items-center gap-x-2 gap-y-1 w-full`}>
+    <div ref={ref} data-apilado={apilar ? 'si' : 'no'} className={`flex ${apilar ? 'flex-wrap' : 'flex-nowrap'} justify-between items-center gap-x-2 gap-y-1 w-full${apilar ? ' [&>*:first-child]:basis-full' : ''}`}>
       {children}
     </div>
   );
