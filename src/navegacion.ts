@@ -1,5 +1,5 @@
 /**
- * Navegación (revisión UX 1, A5/M1/M4): 4 pestañas y el «+» central, con Mi Ruta como inicio.
+ * Navegación (revisión UX 1, A5/M1/M4): 4 pestañas y el «+» central. Al entrar se abre Mi Ruta solo la primera vez; después, Movimientos (src/pestanaEntrada.ts).
  * Las pantallas menos usadas (Suscripciones, Tarjetas y cuentas, Activos) quedan dentro de
  * «Movimientos» como secciones, sin perder ninguna función.
  */

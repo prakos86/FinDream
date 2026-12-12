@@ -120,6 +120,7 @@ import { SplashIntro } from './components/SplashIntro';
 import { PrimerUso } from './components/PrimerUso';
 import { PESTANA_INICIO, PESTANAS_PRINCIPALES, SECCIONES_MOVIMIENTOS, pestanaActivaPrincipal, esSeccionDeMovimientos, mostrarTableroConPortada, textosNav, type Pestana } from './navegacion';
 import { clavePrimerUso, debeMostrarPrimerUso } from './primerUso';
+import { CAMPO_MI_RUTA_VISTA, claveMiRutaVista, decidirPestanaEntrada, documentoTieneDatos, type PestanaEntrada } from './pestanaEntrada';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
@@ -896,6 +897,65 @@ export default function App() {
       } catch (e) { console.warn('[primer uso] no se pudo guardar la marca', e); }
     })();
   };
+
+  // Pestaña de entrada según la visita: la primera entrada abre Mi Ruta; desde la siguiente, Movimientos.
+  // La marca users/{uid}.miRutaVista se guarda en la cuenta (vale en otros dispositivos) y en localStorage.
+  const entradaDecididaRef = useRef<string | null>(null);
+  const entradaTocadaRef = useRef(false);
+  const marcarMiRutaVista = (uid: string) => {
+    try { localStorage.setItem(claveMiRutaVista(uid), 'true'); } catch {}
+    (async () => {
+      try {
+        const { doc, setDoc } = await import('firebase/firestore');
+        const { db } = await import('./firebase');
+        await setDoc(doc(db, 'users', uid), { [CAMPO_MI_RUTA_VISTA]: true }, { merge: true });
+      } catch (e) { console.warn('[entrada] no se pudo guardar la marca', e); }
+    })();
+  };
+  useEffect(() => {
+    const uid = user && !user.isAnonymous ? user.uid : null;
+    if (!uid) { entradaDecididaRef.current = null; return; }
+    if (entradaDecididaRef.current === uid) return;
+    entradaDecididaRef.current = uid;
+    entradaTocadaRef.current = false;
+    let vistaLocal = false;
+    try { vistaLocal = localStorage.getItem(claveMiRutaVista(uid)) === 'true'; } catch {}
+    const enlaceBalance = pideAbrirBalance(window.location.search);
+    const aplicar = (destino: PestanaEntrada) => {
+      // Si la persona ya tocó una pestaña, o llegó por el enlace de presupuestos, se respeta.
+      if (entradaTocadaRef.current || enlaceBalance) return;
+      setActiveTab(destino);
+    };
+    if (vistaLocal) { aplicar('finance'); return; }
+    let cancelado = false;
+    (async () => {
+      try {
+        const { doc, getDoc } = await import('firebase/firestore');
+        const { db } = await import('./firebase');
+        const [u, co, cl] = await Promise.all([
+          getDoc(doc(db, 'users', uid)),
+          getDoc(doc(db, 'users', uid, 'paises', 'CO')),
+          getDoc(doc(db, 'users', uid, 'paises', 'CL')),
+        ]);
+        if (cancelado) return;
+        const perfil = u.exists() ? u.data() : null;
+        const destino = decidirPestanaEntrada({
+          yaVista: Boolean(perfil?.[CAMPO_MI_RUTA_VISTA]),
+          tieneDatos: [perfil, co.exists() ? co.data() : null, cl.exists() ? cl.data() : null].some(documentoTieneDatos),
+        });
+        aplicar(destino);
+        marcarMiRutaVista(uid);
+      } catch {
+        // Sin nube no se puede saber: se deja Movimientos y no se marca, para decidir en la próxima entrada.
+      }
+    })();
+    return () => {
+      cancelado = true;
+      // Si se canceló antes de decidir (p. ej. el doble montaje de StrictMode), la próxima ejecución vuelve a decidir.
+      if (entradaDecididaRef.current === uid) entradaDecididaRef.current = null;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user?.uid]);
 
   const [showPluHint, setShowPlusHint] = useState<boolean>(() => {
     try {
@@ -3602,6 +3662,7 @@ export default function App() {
               aria-current={isActive ? 'page' : undefined}
               onClick={() => {
                 handleTap();
+                entradaTocadaRef.current = true;
                 setActiveTab(tab.id);
                 document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
               }}

@@ -160,6 +160,35 @@ export default function ResumenPanel({
             <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
           </button>
         )}
+        {/* Sin movimientos: la guía para registrar el primero, arriba y sin desplazarse (UX PR #49) */}
+        {activeBalanceSubTab === 'movimientos' && transaccionesPais.length === 0 && (
+          <div id="primer-movimiento-vacio" className="bg-white border border-dashed border-teal-300 rounded-2xl p-4 text-center">
+            <p className="text-sm font-black text-slate-800 mb-1">
+              {selectedLanguage === 'ES' ? '📸 Importa tus gastos' : '📸 Import your expenses'}
+            </p>
+            <p className="text-[10.5px] text-slate-500 leading-relaxed mb-3">
+              {selectedLanguage === 'ES'
+                ? 'Todavía no hay movimientos. Importa tu extracto o agrega un gasto a mano.'
+                : 'No transactions yet. Import your statement or add an expense manually.'}
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('choice'); setIsAddingOpen(true); }}
+                className="bg-[#008B81] text-white py-2.5 rounded-xl font-black text-xs cursor-pointer"
+              >
+                {selectedLanguage === 'ES' ? '📸 Importar extracto' : '📸 Import statement'}
+              </button>
+              <button
+                type="button"
+                onClick={() => { handleTap(); setInitialTransactionForModal(null); setPopupInitialChoice('form'); setIsAddingOpen(true); }}
+                className="border border-[#008B81] text-[#008B81] py-2.5 rounded-xl font-black text-xs cursor-pointer"
+              >
+                {selectedLanguage === 'ES' ? '+ Agregar manual' : '+ Add manually'}
+              </button>
+            </div>
+          </div>
+        )}
         {/* --- FILTRO DE TIEMPO (Pill Slide iOS - NOW AT THE TOP CONSTRAINING EVERYTHING BELOW) --- */}
         <div id="filtro-tiempo" className="overflow-x-auto no-scrollbar pt-1">
           <div className="flex bg-gray-100 p-1 rounded-xl relative">
