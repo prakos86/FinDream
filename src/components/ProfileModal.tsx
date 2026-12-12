@@ -16,6 +16,7 @@ import {
 import { FinDreamLogo } from './FinDreamLogo';
 import { ZonaCuenta } from './ZonaCuenta';
 import { textosNav } from '../navegacion';
+import { cerrarSesionOrdenado } from '../cerrarSesion';
 import { UserProfile, ProductoFinanciero } from '../types';
 
 // Financial Lists
@@ -792,24 +793,25 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 type="button"
                 onClick={async () => {
                   setConfirmandoSalida(false);
-                  // Sign out from firebase
-                  try {
-                    const { auth } = await import('../firebase');
-                    await auth.signOut();
-                  } catch (e) {
-                    console.error(e);
-                  }
-
-                  // Clear user profile values and return to splash intro
-                  localStorage.removeItem('finanza_user_profile_v2');
-                  localStorage.removeItem('finanza_user_profile_v6_temp');
-                  setIsCuentaOpen(false);
-                  setShowSplash(true);
-                  triggerDynamicIsland(
-                    selectedLanguage === 'ES' ? "Sesión Cerrada" : "Session Closed", 
-                    selectedLanguage === 'ES' ? "Vuelve pronto a Findream" : "Come back soon to Findream", 
-                    false
-                  );
+                  // Portada primero y luego Firebase: así el tablero (con el sueño) no se ve mientras se cierra la sesión
+                  await cerrarSesionOrdenado({
+                    cerrarCuenta: () => setIsCuentaOpen(false),
+                    mostrarPortada: () => setShowSplash(true),
+                    cerrarSesionFirebase: async () => {
+                      const { auth } = await import('../firebase');
+                      await auth.signOut();
+                    },
+                    // Se borra el perfil local y se vuelve a la portada
+                    borrarPerfilLocal: () => {
+                      localStorage.removeItem('finanza_user_profile_v2');
+                      localStorage.removeItem('finanza_user_profile_v6_temp');
+                    },
+                    avisar: () => triggerDynamicIsland(
+                      selectedLanguage === 'ES' ? "Sesión Cerrada" : "Session Closed",
+                      selectedLanguage === 'ES' ? "Vuelve pronto a Findream" : "Come back soon to Findream",
+                      false
+                    ),
+                  });
                 }}
                 className="flex-1 py-2 bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-black uppercase tracking-wider rounded-lg cursor-pointer"
               >

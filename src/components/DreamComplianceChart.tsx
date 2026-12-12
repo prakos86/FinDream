@@ -8,6 +8,7 @@ import { Sueno, Transaccion, HistoricoAvance, UserProfile } from '../types';
 import { DreamSavingsInsights } from './DreamSavingsInsights';
 import { apiFetch } from '../apiClient';
 import { MetaEnUF } from './MetaEnUF';
+import { EsqueletoSueno } from './EsqueletoSueno';
 import { ValorUF, formatearUF } from '../uf';
 import { ahorroDelPlan, mesesParaMeta, movimientosDeMoneda, restanteSueno, textoDuracion } from '../suenos';
 
@@ -28,6 +29,8 @@ interface DreamComplianceChartProps {
   saveUserProfileData?: (updated: UserProfile) => void;
   /** Valor oficial de la UF (solo se usa en Chile). */
   valorUF?: ValorUF | null;
+  /** Los datos aún no llegaron de la nube: se muestra un esqueleto en vez de «Registrar tu Primer Sueño». */
+  cargando?: boolean;
 }
 
 export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.memo(({
@@ -46,6 +49,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   userProfile,
   saveUserProfileData,
   valorUF = null,
+  cargando = false,
 }) => {
   const esp = selectedLanguage === 'ES'; // textos ES/EN (QA M13)
   // Los sueños llegan ya filtrados por el país activo (App: suenosPais; QA M8)
@@ -388,6 +392,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
 
   // Find the selected dream or default to the first one
   const activeSueno = suenos.find(s => s.id === activeSuenoId) || suenos[0];
+
+  if (!activeSueno && cargando) return <EsqueletoSueno idioma={selectedLanguage} />;
 
   if (!activeSueno) {
     return (

@@ -25,6 +25,8 @@ interface SuenosPanelProps {
   valorUF: DCCProps['valorUF'];
   /** Atajo «Pregúntale a Prako» sobre el sueño activo (UX 1, M4) */
   preguntarPrako?: { etiqueta: string; onClick: (nombreSueno: string) => void };
+  /** Los datos de la nube aún no llegaron: se muestra un esqueleto en vez del estado vacío */
+  cargando?: boolean;
 }
 
 export default function SuenosPanel({
@@ -46,6 +48,7 @@ export default function SuenosPanel({
   userProfile,
   valorUF,
   preguntarPrako,
+  cargando = false,
 }: SuenosPanelProps) {
   return (
       <div id="dream-tab-content" className="p-5 space-y-5 text-left flex-1 flex flex-col justify-between">
@@ -66,6 +69,7 @@ export default function SuenosPanel({
             userProfile={userProfile}
             saveUserProfileData={saveUserProfileData}
             valorUF={effectiveCountry === 'CL' ? valorUF : null}
+            cargando={cargando}
           />
           {preguntarPrako && suenosPais.length > 0 && (
             <button

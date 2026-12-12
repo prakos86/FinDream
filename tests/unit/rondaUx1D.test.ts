@@ -54,11 +54,11 @@ describe('ingreso recurrente: Mensual con un día (ronda QA #28, baja)', () => {
     expect(factorMensual(FRECUENCIA_INGRESO_DEFECTO, DIAS_INGRESO_DEFECTO)).toBe(1);
     const comp = readFileSync(join(__dirname, '../../src/components/GastosRecurrentes.tsx'), 'utf8');
     expect(comp).toContain('frecuencia: esIngreso ? FRECUENCIA_INGRESO_DEFECTO');
-    expect(comp).toContain('diasAlCambiarFrecuencia(freq, form.diasPago)');
+    expect(comp).toContain('diasAlCambiarFrecuencia(freq, form.diasPago');
     expect(comp).not.toContain("frecuencia: 'Quincenal', diasPago");
   });
-  it('al pasar a Mensual se queda solo el primer día (Quincenal 15 y 30 → 15)', () => {
-    expect(diasAlCambiarFrecuencia('Mensual', [15, 30])).toEqual([15]);
+  it('al pasar a Mensual se queda un solo día y conserva el elegido (Quincenal 15 y 30 → 30; ver uiPulidoDic12)', () => {
+    expect(diasAlCambiarFrecuencia('Mensual', [15, 30])).toEqual([30]);
     expect(factorMensual('Mensual', diasAlCambiarFrecuencia('Mensual', [15, 30]))).toBe(1);
     expect(diasAlCambiarFrecuencia('Mensual', [])).toEqual(DIAS_INGRESO_DEFECTO);
   });

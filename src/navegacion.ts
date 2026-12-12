@@ -72,3 +72,9 @@ export const TEXTOS_NAV = {
 } as const;
 
 export const textosNav = (idioma: Idioma) => TEXTOS_NAV[idioma] ?? TEXTOS_NAV.ES;
+
+/**
+ * ¿Se pinta el tablero? Con la portada (splash/login) encima no: así el lector de pantalla no llega a él
+ * y, al cerrar sesión, no se alcanza a ver el sueño del usuario que salió.
+ */
+export const mostrarTableroConPortada = (portadaVisible: boolean): boolean => !portadaVisible;

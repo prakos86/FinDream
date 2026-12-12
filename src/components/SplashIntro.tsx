@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Upload, Play, Volume2, VolumeX, RefreshCw, Sparkles, Compass, SkipForward, Mail, User, Phone, CheckCircle, Shield, Key, Fingerprint, ScanFace } from 'lucide-react';
 import { auth } from '../firebase';
 import type { User as FirebaseUser } from 'firebase/auth';
-import { correoValido } from '../validacionesAuth';
+import { correoValido, camposAuthVacios } from '../validacionesAuth';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, sendEmailVerification, updateProfile } from 'firebase/auth';
 import { loadOrCreateUserProfile } from '../userDoc';
 import { FinDreamLogo } from './FinDreamLogo';
@@ -298,6 +298,15 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
   // Recuperacion de contraseña via Firebase (correo de restablecimiento)
   // El mensaje va justo debajo del enlace (antes iba arriba y desplazaba el formulario; QA B1).
   const [resetMsg, setResetMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  // Registro e inicio de sesión comparten los campos: al cambiar de modo se vacían, para que el correo con el
+  // que se intentó entrar no aparezca ya escrito en «Crear cuenta» (y al revés). Ver camposAuthVacios.
+  useEffect(() => {
+    const v = camposAuthVacios();
+    setRegName(v.nombre); setRegEmail(v.correo); setRegPhone(v.celular); setRegPassword(v.contrasena);
+    setVerContrasena(false); setVerContrasenaLogin(false);
+    setStatusMsg({ type: '', text: '' }); setResetMsg(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authMode]);
   const handlePasswordReset = async () => {
     const emailToUse = (regEmail || '').trim();
     // Se valida el correo ANTES de llamar a Firebase (QA B1)
@@ -792,11 +801,15 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       </div>
 
       {/* Portada con propuesta de valor (UX 1, A1): qué es, para quién y cuánto cuesta */}
-      <main className="flex-1 w-full max-w-md flex flex-col items-center justify-center relative px-2 animate-fade-in overflow-y-auto no-scrollbar" aria-labelledby="portada-titular">
+      <main className="flex-1 w-full max-w-md flex flex-col items-center relative px-2 animate-fade-in overflow-y-auto no-scrollbar" aria-labelledby="portada-titular">
+        {/* my-auto centra cuando sobra espacio y deja desplazar desde arriba cuando no cabe (justify-center cortaba el contenido) */}
+        <div className="my-auto w-full flex flex-col items-center">
         <FinDreamLogo size="md" variant="full" animated={animarLogo} idioma={selectedLanguage} />
         <h1 id="portada-titular" className="mt-3 text-[22px] leading-tight font-black text-slate-900 text-center tracking-tight">{tp.titular}</h1>
         <p className="mt-2 text-[13px] font-semibold text-slate-600 text-center">{tp.subtitulo}</p>
-        <ul className="mt-5 w-full space-y-2.5" aria-label={selectedLanguage === 'ES' ? 'Qué puedes hacer con FinDream' : 'What you can do with FinDream'}>
+        {/* El sello va arriba de los beneficios: debajo de ellos quedaba fuera de la primera vista en pantallas bajas (revisión UX) */}
+        <p id="portada-sello" className="mt-2.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[11px] font-black uppercase tracking-wider text-[#00796B] text-center max-w-full">{tp.sello}</p>
+        <ul className="mt-4 w-full space-y-2" aria-label={selectedLanguage === 'ES' ? 'Qué puedes hacer con FinDream' : 'What you can do with FinDream'}>
           {tp.beneficios.map((b) => (
             <li key={b.titulo} className="flex items-start gap-3 bg-white/80 border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-sm">
               <span className="text-xl leading-none mt-0.5" aria-hidden="true">{b.icono}</span>
@@ -807,7 +820,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
             </li>
           ))}
         </ul>
-        <p className="mt-4 text-[11px] font-black uppercase tracking-wider text-[#00796B]">{tp.sello}</p>
+        </div>
       </main>
 
       {/* Acciones: crear cuenta (principal) y entrar (secundaria), UX 1 A2 */}
@@ -1122,7 +1135,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               disabled={isVerifying}
                               aria-label={selectedLanguage === 'ES' ? 'Celular o teléfono (opcional)' : 'Phone (optional)'}
                               autoComplete="tel"
-                              placeholder={selectedLanguage === 'ES' ? 'Ej: +57 310 123 4567 o +56 9 1234 5678' : 'e.g. +57 310 123 4567 or +56 9 1234 5678'}
+                              placeholder={selectedLanguage === 'ES' ? 'Ej: +57 310 123 4567' : 'e.g. +57 310 123 4567'}
                               value={regPhone}
                               onChange={(e) => setRegPhone(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
@@ -1141,10 +1154,10 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               autoComplete="new-password"
                               disabled={isVerifying}
                               aria-label={selectedLanguage === 'ES' ? 'Contraseña nueva' : 'New password'}
-                              placeholder={selectedLanguage === 'ES' ? 'Crea una contraseña (mín. 6 caracteres)' : 'Create a password (min. 6 characters)'}
+                              placeholder={selectedLanguage === 'ES' ? 'Mínimo 6 caracteres' : 'At least 6 characters'}
                               value={regPassword}
                               onChange={(e) => setRegPassword(e.target.value)}
-                              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                              className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-9 pr-12 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                             />
                             <button
                               type="button"
@@ -1256,7 +1269,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                                   placeholder={selectedLanguage === 'ES' ? 'Ingresa tu contraseña' : 'Enter your password'}
                                   value={regPassword}
                                   onChange={(e) => setRegPassword(e.target.value)}
-                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                                  className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-9 pr-12 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                                 />
                                 <button
                                   type="button"
