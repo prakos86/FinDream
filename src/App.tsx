@@ -1038,6 +1038,15 @@ export default function App() {
   const [nuevoPortafolio, setNuevoPortafolio] = useState({ nombre: '', valor: '', plataforma: '' });
   const [activeProductSubTab, setActiveProductSubTab] = useState<'actuales' | 'recomendaciones'>('actuales');
   const [activeInsightSubTab, setActiveInsightSubTab] = useState<'asesor' | 'insights'>('asesor');
+  // El «+» flotante se oculta mientras el formulario de crear o editar un sueño está abierto (QA qc48-09/18)
+  const [formularioSuenoAbierto, setFormularioSuenoAbierto] = useState(false);
+  useEffect(() => {
+    const revisar = () => setFormularioSuenoAbierto(!!document.querySelector('[data-form-sueno]'));
+    revisar();
+    const mo = new MutationObserver(revisar);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
   const [activeBalanceSubTab, setActiveBalanceSubTab] = useState<'movimientos' | 'recurrentes' | 'cuotas'>('movimientos');
   const [cuotaDetailTx, setCuotaDetailTx] = useState<string | null>(null); // idCuotaPrincipal del modal abierto
   const [expandedMovCuota, setExpandedMovCuota] = useState<string | null>(null); // id de tx expandida en Movimientos
@@ -3546,7 +3555,7 @@ export default function App() {
       )}
 
       {/* Floating Action Button (Moved to bottom right to avoid overlap with 5 tabs) */}
-      {activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') && (
+      {activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') && !(activeTab === 'cloud' && formularioSuenoAbierto) && (
         <div className="absolute left-1/2 -translate-x-1/2 z-40"
           style={{
             bottom: 'calc(4rem - 11px + env(safe-area-inset-bottom, 0px))'

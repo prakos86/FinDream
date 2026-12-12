@@ -242,7 +242,9 @@ describe('QA PR #48: detalles de Sueños, Recurrentes y Balance', () => {
     const dc = leer('src', 'components', 'DreamComplianceChart.tsx');
     // nombres cortos en una línea; los largos se ajustan hasta dos líneas sin empujar el costo fuera de la tarjeta
     expect(dc).toContain('font-extrabold text-sm min-w-0 line-clamp-2 break-words');
-    expect(dc).toContain('flex flex-wrap justify-between items-center gap-y-1 w-full');
+    expect(dc).toContain('min-w-[min-content] [flex:1_1_min-content] max-w-full');
+    expect(dc).toContain('data-apilado=');
+    expect(dc).toContain("aria-label={selectedLanguage === 'ES' ? 'Eliminar sueño' : 'Delete dream'}");
     expect(dc).toContain('flex items-center gap-1.5 text-xs font-black shrink-0');
   });
   it('«ANALYSIS OF:» va en mayúsculas como «ANÁLISIS DE:»', () => {
