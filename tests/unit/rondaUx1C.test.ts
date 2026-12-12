@@ -23,7 +23,7 @@ describe('ronda UX 1 sobre #27', () => {
     expect(sus).toContain('{showModal && enMarco(');
     expect(sus).toContain('z-[60]');
   });
-  it('Prako recibe el plan mensual con un nombre que no se confunde con ahorro asignado', () => {
+  it('Finn recibe el plan mensual con un nombre que no se confunde con ahorro asignado', () => {
     expect(leer('src', 'components', 'ChatPanel.tsx')).toContain('planAhorroMensual: s.ahorroManual || 0');
     expect(leer('api', 'gemini', 'chat.ts')).toContain('planAhorroMensual = lo que PLANEA ahorrar cada mes');
   });

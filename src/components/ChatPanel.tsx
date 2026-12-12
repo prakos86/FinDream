@@ -136,7 +136,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
     }
   }, [selectedLanguage, userProfile.nombre, t]);
 
-  // Borrar la conversación con Prako (QA #19): vuelve al saludo inicial. El historial solo vive en memoria.
+  // Borrar la conversación con Finn (QA #19): vuelve al saludo inicial. El historial solo vive en memoria.
   const borrarConversacion = () => {
     const nombre = userProfile.nombre?.split(' ')[0] || (selectedLanguage === 'ES' ? 'amigo' : 'friend');
     setChatMessages([{
@@ -147,12 +147,12 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
     }]);
     triggerDynamicIsland(
       selectedLanguage === 'ES' ? 'Conversación borrada' : 'Conversation cleared',
-      selectedLanguage === 'ES' ? 'Prako empieza de cero.' : 'Prako starts fresh.',
+      selectedLanguage === 'ES' ? 'Finn empieza de cero.' : 'Finn starts fresh.',
       true
     );
   };
 
-  // Markdown de Prako (títulos, listas, tablas, negritas) sin innerHTML; ver MarkdownSeguro.
+  // Markdown de Finn (títulos, listas, tablas, negritas) sin innerHTML; ver MarkdownSeguro.
   const renderMarkdownMsg = (rawText: string) => <MarkdownSeguro texto={rawText} />;
 
   const processChatFile = async (file: File) => {
@@ -815,8 +815,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         console.warn("[ChatPanel] Acciones destructivas con payload invalido ignoradas:", invalidDangerous);
         triggerDynamicIsland(
           selectedLanguage === "ES"
-            ? "Prako no identificó el elemento"
-            : "Prako could not identify the item",
+            ? "Finn no identificó el elemento"
+            : "Finn could not identify the item",
           selectedLanguage === "ES"
             ? "Intenta pedirlo de forma más específica"
             : "Try a more specific request",
@@ -837,7 +837,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           const p = action.payload;
           const numericMonto = normalizarMonto(p.monto, montoOpts) || 0;
           const targetFecha = p.fecha || hoyLocal();
-          const targetDesc = p.descripcion || 'Acción desde Prako AI';
+          const targetDesc = p.descripcion || 'Acción desde Finn AI';
           const targetCat = p.categoria || (p.tipo === 'Ingreso' ? 'Salario' : 'Otros');
 
           const isDuplicate = currentTxList.some((tx) => {
@@ -1061,7 +1061,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           <div className="w-full relative z-10 flex flex-col items-center pt-10 mt-safe">
             <div className="bg-white/10 p-3 rounded-2xl flex items-center gap-3 backdrop-blur-md border border-white/20 shadow-xl mb-4">
               <Sparkles className="w-5 h-5 text-teal-300" />
-              <span className="text-xs font-black tracking-widest text-teal-100 uppercase">Prako · FinDream</span>
+              <span className="text-xs font-black tracking-widest text-teal-100 uppercase">Finn · FinDream</span>
             </div>
           </div>
 
@@ -1118,7 +1118,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
               <Bot className="w-4 h-4 text-teal-800" />
             </div>
             <div className="flex flex-col">
-              <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-widest leading-none">Prako</h4>
+              <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-widest leading-none">Finn</h4>
               <span className="text-[9px] text-teal-600 font-bold">{selectedLanguage === 'ES' ? 'Tu asesor de FinDream' : 'Your FinDream advisor'}</span>
             </div>
           </div>
@@ -1189,7 +1189,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             <div className="self-start flex items-center gap-2 bg-white/70 backdrop-blur-xs rounded-2xl p-3 border border-slate-200 max-w-[70%]">
               <Loader2 className="w-4 h-4 animate-spin text-[#00897B]" />
               <span className="text-[11px] font-black tracking-wide text-[#00897B] animate-pulse">
-                Prako {selectedLanguage === 'ES' ? 'está pensando...' : 'is typing...'}
+                Finn {selectedLanguage === 'ES' ? 'está pensando...' : 'is typing...'}
               </span>
             </div>
           )}
@@ -1217,13 +1217,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         </div>
 
         <div className="bg-white rounded-[20px] p-3 mx-2 mb-2 shadow-md border border-slate-100 flex flex-col shrink-0">
-          {/* Prako info row above input */}
+          {/* Finn info row above input */}
           <div className="flex items-center gap-1.5 mb-2 px-1">
             <div className="w-6 h-6 rounded-full bg-gradient-to-r from-[#00897B] to-[#312E81] flex items-center justify-center flex-shrink-0 shadow-2xs">
               <Bot className="w-3.5 h-3.5 text-white" />
             </div>
             <span className="text-[9px] font-black text-[#00897B] uppercase tracking-wider leading-none">
-              PRAKO
+              FINN
             </span>
           </div>
 
@@ -1334,8 +1334,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             </div>
             <p className="text-xs font-semibold text-slate-500 mb-4 leading-relaxed">
               {selectedLanguage === 'ES' 
-                ? 'Prako va a realizar cambios en tu portafolio financiero. ¿Confirmas esta operación?'
-                : 'Prako is going to make changes to your financial portfolio. Do you confirm this operation?'}
+                ? 'Finn va a realizar cambios en tu portafolio financiero. ¿Confirmas esta operación?'
+                : 'Finn is going to make changes to your financial portfolio. Do you confirm this operation?'}
             </p>
             <ul className="text-xs text-slate-500 mb-5 max-h-32 overflow-y-auto space-y-2 border-y border-slate-100 py-3 bg-slate-50/50 px-2 rounded-lg no-scrollbar">
               {pendingActions.map((a, i) => {

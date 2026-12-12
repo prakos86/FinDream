@@ -23,7 +23,7 @@ interface SuenosPanelProps {
   transacciones: Transaccion[];
   userProfile: UserProfile;
   valorUF: DCCProps['valorUF'];
-  /** Atajo «Pregúntale a Prako» sobre el sueño activo (UX 1, M4) */
+  /** Atajo «Pregúntale a Finn» sobre el sueño activo (UX 1, M4) */
   preguntarPrako?: { etiqueta: string; onClick: (nombreSueno: string) => void };
   /** Los datos de la nube aún no llegaron: se muestra un esqueleto en vez del estado vacío */
   cargando?: boolean;

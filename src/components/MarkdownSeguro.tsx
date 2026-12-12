@@ -1,7 +1,7 @@
 import React from 'react';
 
 /**
- * Markdown sencillo y SEGURO para las respuestas de Prako (QA M4: se veían "###" y "*" crudos).
+ * Markdown sencillo y SEGURO para las respuestas de Finn (QA M4: se veían "###" y "*" crudos).
  *
  * - Construye elementos de React (nunca innerHTML), así que el texto del modelo no puede inyectar HTML.
  * - Soporta: títulos (#..######), listas con -, *, • o 1., tablas con barras (| a | b |), separadores (---),

@@ -134,7 +134,7 @@ const TRANSLATIONS = {
   ES: {
     tab_resumen: "Balance",
     tab_sueno: "Sueños",
-    tab_insights: "Prako",
+    tab_insights: "Finn",
     ingresar_movimiento: "Ingresar a Finanzas",
     mi_cuenta: "Mi Cuenta",
     ingresos: "Activos / Ingresos",
@@ -145,7 +145,7 @@ const TRANSLATIONS = {
     tipo_filtro: "Filtro",
     no_movimientos: "No hay movimientos registrados",
     presione_mas: "Presiona el botón '+' o 'Demo' para registrar.",
-    optimizar_sueno: "Prako",
+    optimizar_sueno: "Finn",
     consejo_gasto: "Tu mayor gasto registrado es en",
     consejo_ahorro: "Consejo de Ahorro",
     consejo_ahorro_desc: "Al optimizar un 15% en {cat}, sumarás {amount} adicionales al mes directamente a tu sueño, ¡adelantando tu fecha de cumplimiento!",
@@ -188,7 +188,7 @@ const TRANSLATIONS = {
     iniciar_sesion_correo: "Iniciar sesión con Correo",
     demostracion_datos: "Demo (Datos de prueba)",
     // Chatbot Translations:
-    ai_insights_title: "Prako",
+    ai_insights_title: "Finn",
     ai_insights_subtitle: "Asesor financiero inteligente potenciado por Gemini",
     chat_placeholder: "Pregúntame sobre tus sueños, gastos o consejos...",
     chat_send: "Enviar",
@@ -197,7 +197,7 @@ const TRANSLATIONS = {
     chat_suggest_2: "Lograr mi sueño antes",
     chat_suggest_3: "Formas de ahorrar",
     chat_suggest_4: "Bancos de mi país",
-    chat_initial_greeting: "¡Hola! Soy **Prako**, tu asesor financiero personal de FinDream. Puedo analizar tus gastos, tus ingresos y tus sueños. ¿En qué puedo ayudarte hoy?",
+    chat_initial_greeting: "¡Hola! Soy **Finn**, tu asesor financiero personal de FinDream. Puedo analizar tus gastos, tus ingresos y tus sueños. ¿En qué puedo ayudarte hoy?",
     tab_productos: "Tarjetas y cuentas",
     tab_portafolio: "Activos e inversiones",
     tab_suscripciones: "Suscripciones",
@@ -213,7 +213,7 @@ const TRANSLATIONS = {
   EN: {
     tab_resumen: "Balance",
     tab_sueno: "Dreams",
-    tab_insights: "Prako",
+    tab_insights: "Finn",
     ingresar_movimiento: "Enter Finances",
     mi_cuenta: "My Account",
     ingresos: "Assets / Income",
@@ -224,7 +224,7 @@ const TRANSLATIONS = {
     tipo_filtro: "Filter",
     no_movimientos: "No recorded transactions",
     presione_mas: "Press the '+' or 'Demo' button to start.",
-    optimizar_sueno: "Prako",
+    optimizar_sueno: "Finn",
     consejo_gasto: "Your largest recorded expense is in",
     consejo_ahorro: "Save Advice",
     consejo_ahorro_desc: "By optimizing 15% in {cat}, you will add an additional {amount} per month directly to your dream, advancing your target date!",
@@ -267,7 +267,7 @@ const TRANSLATIONS = {
     iniciar_sesion_correo: "Log in with Email",
     demostracion_datos: "Demo (Sample Data)",
     // Chatbot Translations:
-    ai_insights_title: "Prako",
+    ai_insights_title: "Finn",
     ai_insights_subtitle: "Intelligent financial assistant powered by Gemini",
     chat_placeholder: "Ask me about your dreams, expenses or tips...",
     chat_send: "Send",
@@ -276,7 +276,7 @@ const TRANSLATIONS = {
     chat_suggest_2: "Reach my dream sooner",
     chat_suggest_3: "Ways to save",
     chat_suggest_4: "Banks in my country",
-    chat_initial_greeting: "Hello! I am **Prako**, your personal financial assistant from FinDream. I can analyze your expenses, your income and your dreams. How can I assist you today?",
+    chat_initial_greeting: "Hello! I am **Finn**, your personal financial assistant from FinDream. I can analyze your expenses, your income and your dreams. How can I assist you today?",
     tab_productos: "Cards & accounts",
     tab_portafolio: "Assets & investments",
     tab_suscripciones: "Subscriptions",
@@ -1083,7 +1083,7 @@ export default function App() {
   // Navigation tabs state
   // Movimientos es la pantalla de inicio al entrar o recargar (antes Mi Ruta, UX 1 A5)
   const [activeTab, setActiveTab] = useState<Pestana>(PESTANA_INICIO);
-  // Pregunta sugerida para Prako al llegar desde el sueño, el Balance o Mi Cuenta (UX 1, M4)
+  // Pregunta sugerida para Finn al llegar desde el sueño, el Balance o Mi Cuenta (UX 1, M4)
   const [preguntaPrako, setPreguntaPrako] = useState<string | null>(null);
   const abrirPrako = (pregunta?: string) => {
     handleTap();

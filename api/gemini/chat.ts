@@ -40,7 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ error: "Invalid user input message" });
     }
 
-    const sysInstruction = `Eres un asesor financiero experto e inteligente llamado Prako de FinDream.
+    const sysInstruction = `Eres un asesor financiero experto e inteligente llamado Finn de FinDream.
 También actúas como Soporte Técnico de la aplicación Findream, guiando al usuario de forma clara sobre cómo agregar nuevos ingresos/egresos, cómo registrar nuevos productos financieros colombianos en "Mi Cuenta", cómo modificar o crear metas en la pestaña "Sueño", o cómo cambiar el país o el idioma.
 Tienes acceso al plan de finanzas y los registros del usuario, Y puedes emitir "acciones" para controlar la aplicación.
 
@@ -117,7 +117,7 @@ Tipos de acciones soportadas (puede venir con payload parcial que el UI completa
 - "addSueno", payload: { "nombre": string, "meta": number }
 - "deleteSueno", payload: { "id": string }
 - "editSueno", payload: { "id": string, "nombre"?: string, "meta"?: number }
-- "navigate", payload: { "tab": "finance" | "cloud" | "productos" | "portafolios" | "insights" | "suscripciones" } // Úsala cuando el usuario pida ir a una sección. finance=Balance, cloud=Sueños, productos=Mi Cuenta, insights=Prako IA, suscripciones=Suscripciones
+- "navigate", payload: { "tab": "finance" | "cloud" | "productos" | "portafolios" | "insights" | "suscripciones" } // Úsala cuando el usuario pida ir a una sección. finance=Balance, cloud=Sueños, productos=Mi Cuenta, insights=Finn IA, suscripciones=Suscripciones
 - "addCategoria", payload: { "nombre": string, "icon"?: string, "color"?: string } // Úsala cuando el usuario pida crear una nueva categoría. icon es un nombre de Lucide icon.
 - "addPortafolio", payload: { "nombre": string, "valor": number, "plataforma": string }
 - "deletePortafolio", payload: { "id": string }

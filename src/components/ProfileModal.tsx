@@ -104,7 +104,7 @@ interface ProfileModalProps {
   triggerDynamicIsland: (text: string, subtext: string, isPositive: boolean) => void;
   getProductUtilizado: (prod: ProductoFinanciero) => number;
   setActiveTab: (tab: any) => void;
-  /** Abre Prako (el único asistente) con una pregunta sugerida. */
+  /** Abre Finn (el único asistente) con una pregunta sugerida. */
   onAbrirPrako?: (pregunta?: string) => void;
   setShowSplash: (show: boolean) => void;
   selectedCountry: 'CO' | 'CL';
@@ -308,10 +308,13 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     onChange={(e) => { setCelularLocal(e.target.value); if (celularError) setCelularError(null); }}
                     onBlur={() => { celularEnFoco.current = false; guardarCelular(); }}
                     aria-invalid={celularError ? true : undefined}
-                    aria-describedby={celularError ? 'perfil-celular-error' : undefined}
+                    aria-describedby={celularError ? 'perfil-celular-error perfil-celular-ayuda' : 'perfil-celular-ayuda'}
                     className="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                     placeholder={(selectedLanguage === 'ES' ? "Ej: " : "E.g. ") + (selectedCountry === 'CL' ? "+56 9 1234 5678" : "+57 321 456 7890")}
                   />
+                  <p id="perfil-celular-ayuda" className="text-[9px] text-slate-500 mt-1">
+                    {selectedLanguage === 'ES' ? 'Opcional. Solo se guarda en tu perfil.' : 'Optional. Only stored in your profile.'}
+                  </p>
                   {celularError && (
                     <p id="perfil-celular-error" role="alert" className="text-[10px] font-bold text-rose-600 mt-1">{celularError}</p>
                   )}
@@ -488,7 +491,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
             </div>
 
-            {/* --- AYUDA: un solo asistente, Prako (UX 1, M4) --- */}
+            {/* --- AYUDA: un solo asistente, Finn (UX 1, M4) --- */}
             <div id="soporte-ia-card" className="bg-teal-50/60 rounded-2xl p-4 border border-teal-200 space-y-3 text-left">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-white text-[#00695C] rounded-xl border border-teal-100">

@@ -1383,7 +1383,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
           badgeText = isEs ? "Sigue registrando para consejos personalizados" : "Record more for personalized tips";
           badgeStyle = "bg-amber-50 text-amber-800 border-amber-200/50";
           descText = isEs 
-            ? "Aún no posees transacciones suficientes registradas en el mes actual. Registra tus ingresos y gastos para que Prako calcule tu superávit mensual real." 
+            ? "Aún no posees transacciones suficientes registradas en el mes actual. Registra tus ingresos y gastos para que Finn calcule tu superávit mensual real." 
             : "You don't have enough transactions registered yet. Record your income and expenses to unlock real-time monthly surplus calculations.";
         } else if (intel.historicalMonthsCount >= 1 && intel.historicalMonthsCount <= 2) {
           badgeText = isEs ? "⚡ Estimación Preliminar" : "⚡ Preliminary Estimate";

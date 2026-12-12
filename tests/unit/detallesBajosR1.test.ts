@@ -138,7 +138,7 @@ describe('detalles de la ronda 1 (código fuente)', () => {
   it('el gasto no trae «Otros» preseleccionado', () => {
     expect(src('components', 'TransactionForm.tsx')).toContain("useState(initialTransaction?.categoria || '')");
   });
-  it('Prako se puede borrar', () => {
+  it('Finn se puede borrar', () => {
     expect(src('components', 'ChatPanel.tsx')).toContain('id="btn-borrar-chat"');
   });
 });
