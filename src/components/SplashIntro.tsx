@@ -767,7 +767,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
   return (
     <div 
       id="splash-screen-root"
-      className="fixed inset-0 z-[99999] flex flex-col items-center justify-between bg-gradient-to-b from-[#f2f2f5] to-[#eae9ee] text-slate-800 p-8 select-none transition-all duration-300"
+      className="fixed inset-0 z-[99999] flex flex-col items-center justify-between bg-gradient-to-b from-[#f2f2f5] to-[#eae9ee] text-slate-800 px-5 pt-4 pb-3 sm:p-8 select-none transition-all duration-300"
     >
       {avisoInicial && avisoVisible && (
         <div role="status" className="absolute top-4 inset-x-4 mx-auto max-w-md z-10 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 shadow-lg flex items-start gap-3">
@@ -804,11 +804,10 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
       <main className="flex-1 w-full max-w-md flex flex-col items-center relative px-2 animate-fade-in overflow-y-auto no-scrollbar" aria-labelledby="portada-titular">
         {/* my-auto centra cuando sobra espacio y deja desplazar desde arriba cuando no cabe (justify-center cortaba el contenido) */}
         <div className="my-auto w-full flex flex-col items-center">
-        <FinDreamLogo size="md" variant="full" animated={animarLogo} idioma={selectedLanguage} />
+        {/* En pantallas bajas (p. ej. 384×700) el logo se reduce un poco para que quepan los tres beneficios y el sello */}
+        <div className="[@media(max-height:740px)]:[zoom:0.72]"><FinDreamLogo size="md" variant="full" animated={animarLogo} idioma={selectedLanguage} /></div>
         <h1 id="portada-titular" className="mt-3 text-[22px] leading-tight font-black text-slate-900 text-center tracking-tight">{tp.titular}</h1>
         <p className="mt-2 text-[13px] font-semibold text-slate-600 text-center">{tp.subtitulo}</p>
-        {/* El sello va arriba de los beneficios: debajo de ellos quedaba fuera de la primera vista en pantallas bajas (revisión UX) */}
-        <p id="portada-sello" className="mt-2.5 px-3 py-1 rounded-full bg-teal-50 border border-teal-200 text-[11px] font-black uppercase tracking-wider text-[#00796B] text-center max-w-full">{tp.sello}</p>
         <ul className="mt-4 w-full space-y-2" aria-label={selectedLanguage === 'ES' ? 'Qué puedes hacer con FinDream' : 'What you can do with FinDream'}>
           {tp.beneficios.map((b) => (
             <li key={b.titulo} className="flex items-start gap-3 bg-white/80 border border-slate-200 rounded-2xl px-3.5 py-2.5 shadow-sm">
@@ -820,11 +819,14 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
             </li>
           ))}
         </ul>
+        {/* El sello vuelve debajo de los beneficios (arriba de ellos empujaba los beneficios fuera de la vista en el teléfono, revisión UX ronda 2).
+            Con los espacios más compactos de esta pantalla cabe en la primera vista. */}
+        <p id="portada-sello" className="mt-2 text-[11px] font-black uppercase tracking-wider text-[#00796B] text-center max-w-full">{tp.sello}</p>
         </div>
       </main>
 
       {/* Acciones: crear cuenta (principal) y entrar (secundaria), UX 1 A2 */}
-      <div className="w-full max-w-sm pb-8 pt-4 px-2 flex flex-col items-center gap-3 z-40">
+      <div className="w-full max-w-sm pb-2 pt-3 px-2 flex flex-col items-center gap-2.5 z-40">
         <button
           type="button"
           className="w-full min-h-[48px] py-3.5 px-6 rounded-2xl bg-gradient-to-r from-[#00897B] to-[#004D40] hover:from-[#009688] text-white text-sm font-black tracking-wide shadow-xl shadow-teal-100/30 cursor-pointer active:scale-98 transition-all flex items-center justify-center gap-2"
@@ -1135,7 +1137,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               disabled={isVerifying}
                               aria-label={selectedLanguage === 'ES' ? 'Celular o teléfono (opcional)' : 'Phone (optional)'}
                               autoComplete="tel"
-                              placeholder={selectedLanguage === 'ES' ? 'Ej: +57 310 123 4567' : 'e.g. +57 310 123 4567'}
+                              placeholder={selectedLanguage === 'ES' ? 'Ej: +57 310… / +56 9…' : 'e.g. +57 310… / +56 9…'}
                               value={regPhone}
                               onChange={(e) => setRegPhone(e.target.value)}
                               className="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 px-9 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"

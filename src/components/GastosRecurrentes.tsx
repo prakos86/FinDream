@@ -230,7 +230,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 space-y-6">
+    <div className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 pb-28 space-y-6">
       
       {/* Resumen de comprometido */}
       <div className="bg-gradient-to-br from-[#1E293B] to-[#0F172A] p-5 rounded-3xl shadow-lg border border-slate-800 text-white relative overflow-visible shrink-0">
@@ -486,7 +486,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
           style={{ bottom: 'calc(4rem - 11px + env(safe-area-inset-bottom, 0px))' }}
         >
           {menuMas && (
-            <div role="menu" aria-label={isES ? 'Nuevo recurrente' : 'New recurring'} className="flex flex-col gap-2 mb-1">
+            <div role="menu" aria-label={isES ? 'Nuevo recurrente' : 'New recurring'} className="flex flex-row gap-2 mb-[5.75rem] p-1.5 rounded-full bg-white/95 shadow-xl ring-1 ring-slate-200">
               <button type="button" role="menuitem" id="btn-fab-gasto-fijo"
                 onClick={() => { setMenuMas(false); handleOpenCreate('Gasto'); }}
                 className="min-h-[44px] px-4 py-2 rounded-full bg-[#312E81] text-white text-xs font-black shadow-lg cursor-pointer whitespace-nowrap">

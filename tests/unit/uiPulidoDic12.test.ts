@@ -150,12 +150,22 @@ describe('UI pulido: sueño cargando', () => {
 
 describe('UI pulido: portada y registro', () => {
   const splash = leer('src', 'components', 'SplashIntro.tsx');
-  it('el sello «Free · Colombia and Chile» va antes de los beneficios (cabe en la primera vista)', () => {
+  it('el sello «Free · Colombia and Chile» va después de los beneficios y el logo se reduce en pantallas bajas (revisión UX ronda 2)', () => {
     expect(textosPortada('EN').sello).toBe('Free · Colombia and Chile');
     const iSello = splash.indexOf('id="portada-sello"');
     const iLista = splash.indexOf('tp.beneficios.map');
     expect(iSello).toBeGreaterThan(0);
-    expect(iSello).toBeLessThan(iLista);
+    expect(iSello).toBeGreaterThan(iLista);
+    expect(splash).toContain('[@media(max-height:740px)]:[zoom:0.72]');
+  });
+  it('el menú del «+» de Recurrentes va en una fila y la lista tiene margen inferior para el «+»', () => {
+    const g = leer('src', 'components', 'GastosRecurrentes.tsx');
+    expect(g).toContain('flex flex-row gap-2 mb-[5.75rem] p-1.5 rounded-full bg-white/95');
+    expect(g).toContain('bg-slate-50 p-4 pb-28 space-y-6');
+  });
+  it('el ejemplo del teléfono vuelve a mencionar Chile y sigue siendo corto', () => {
+    expect(splash).toContain("'Ej: +57 310… / +56 9…'");
+    expect(splash).toContain("'e.g. +57 310… / +56 9…'");
     // la portada se desplaza desde arriba cuando no cabe (justify-center cortaba el contenido)
     expect(splash).toContain('<div className="my-auto w-full flex flex-col items-center">');
   });
