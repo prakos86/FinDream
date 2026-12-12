@@ -5,6 +5,7 @@ import { migrateLegacyEmailDoc } from '../userDoc';
 import { resolverCategoriasCargadas } from '../categorias';
 import { sanearAlertas, sanearPresupuestos, type Presupuesto } from '../presupuestos';
 import { DURACION_AVISO_LOCAL_MS, type TriggerAviso } from '../components/AvisoGlobal';
+import { debeMostrarAvisoLocal } from '../avisoLocal';
 
 export const useFirestore = (
   showSplash: boolean,
@@ -29,11 +30,24 @@ export const useFirestore = (
   // `setDatosCargados(true)` avisa que ya llegó el primer snapshot (para no alertar por datos antiguos).
   setPresupuestos: React.Dispatch<React.SetStateAction<Presupuesto[]>>,
   setAlertasPresupuesto: React.Dispatch<React.SetStateAction<string[]>>,
-  setDatosCargados: (cargados: boolean) => void
+  setDatosCargados: (cargados: boolean) => void,
+  // Perfil users/{uid} recién leído (o null si no existe): completa la carga del país de la cuenta
+  // si el getDoc inicial falló (ronda QA #28).
+  alLeerPerfil?: (uid: string, perfil: any) => void
 ) => {
+  const alLeerPerfilRef = useRef(alLeerPerfil);
+  alLeerPerfilRef.current = alLeerPerfil;
   const [isSyncing, setIsSyncing] = useState(false);
   const [lastSyncedTime, setLastSyncedTime] = useState<string | null>(null);
   const [isLocalMode, setIsLocalMode] = useState<boolean | null>(null);
+  // Aviso «Modo Local Activo» solo para invitados y con la sesión ya resuelta (ronda QA #26):
+  // al cerrar sesión se programaba con usuario null y salía encima del siguiente inicio de sesión.
+  const avisoLocalTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const showSplashRef = useRef(showSplash);
+  showSplashRef.current = showSplash;
+  const cancelarAvisoLocal = () => {
+    if (avisoLocalTimerRef.current) { clearTimeout(avisoLocalTimerRef.current); avisoLocalTimerRef.current = null; }
+  };
   const [availableCountries, setAvailableCountries] = useState<('CO' | 'CL')[]>([]);
   const syncUnsubscribeRef = useRef<(() => void) | null>(null);
   // true mientras se borran los datos o la cuenta: no se escribe ni se escucha nada (si no, el listener
@@ -182,7 +196,11 @@ export const useFirestore = (
       if (!userRefId) {
         setIsSyncing(false);
         setIsLocalMode(true);
-        setTimeout(() => {
+        cancelarAvisoLocal();
+        avisoLocalTimerRef.current = setTimeout(async () => {
+          avisoLocalTimerRef.current = null;
+          const { auth } = await import('../firebase');
+          if (!debeMostrarAvisoLocal({ usuario: auth.currentUser, splashVisible: showSplashRef.current })) return;
           triggerDynamicIsland(
             selectedLanguage === 'ES' ? 'Modo Local Activo' : 'Local Mode Active',
             selectedLanguage === 'ES' ? 'Tus datos no se respaldan en la nube. Inicia sesión con Google o con tu correo y contraseña para sincronizar.' : 'Your data is only stored locally. Sign in with Google or email and password to sync.',
@@ -194,6 +212,7 @@ export const useFirestore = (
       }
       
       setIsLocalMode(false);
+      cancelarAvisoLocal();
 
       // Migracion unica users/{email} -> users/{uid} (solo con correo verificado)
       try {
@@ -214,6 +233,7 @@ export const useFirestore = (
           getDoc(userDocRef)
         ]);
         prefetchedUserSnap = userSnap;
+        alLeerPerfilRef.current?.(userRefId, userSnap.exists() ? userSnap.data() : null);
         const available: ('CO' | 'CL')[] = [];
         if (coSnap.exists()) available.push('CO');
         if (clSnap.exists()) available.push('CL');
@@ -226,6 +246,7 @@ export const useFirestore = (
         if (syncUnsubscribeRef.current) syncUnsubscribeRef.current();
 
         syncUnsubscribeRef.current = onSnapshot(userDocRef, (docSnap) => {
+          if (!docSnap.metadata.hasPendingWrites) alLeerPerfilRef.current?.(userRefId, docSnap.exists() ? docSnap.data() : null);
           if (docSnap.exists()) {
             const data = docSnap.data();
             if (data.nombre) {
@@ -279,7 +300,7 @@ export const useFirestore = (
               gastosRecurrentes: gastosRecurrentes.map(g => ({ ...g })),
               updatedAt: new Date().toISOString()
             };
-            setDoc(userDocRef, payload).catch(e => console.error(e));
+            setDoc(userDocRef, payload, { merge: true }).catch(e => console.error(e));
             setLastSyncedTime(new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
             setIsSyncing(false);
           }
@@ -446,6 +467,7 @@ export const useFirestore = (
     initAuthSync();
     return () => {
       cancelado = true;
+      cancelarAvisoLocal();
       if (unsubscribe) unsubscribe();
       if (syncUnsubscribeRef.current) syncUnsubscribeRef.current();
     };

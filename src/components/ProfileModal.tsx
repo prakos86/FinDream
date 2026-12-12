@@ -194,7 +194,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               <span className="text-[11px] font-black text-slate-700 tracking-widest uppercase mb-2.5 block">
                 {selectedLanguage === 'ES' ? 'Preferencias' : 'Preferences'}
               </span>
-              <div className="grid grid-cols-2 gap-3">
+              {/* Una columna por debajo de 420 px: «🇨🇴 Colombia (COP)» se cortaba a 360–390 px en dos columnas (UX dic 11) */}
+              <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-3">
                 {multipaisHabilitado && setSelectedCountry && (
                   <label className="flex flex-col gap-1">
                     <span className="text-[11px] font-bold text-slate-500">{selectedLanguage === 'ES' ? 'País' : 'Country'}</span>

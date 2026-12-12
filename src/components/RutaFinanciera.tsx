@@ -24,7 +24,7 @@ export default function RutaFinanciera({
   setActiveBalanceSubTab,
 }: RutaFinancieraProps) {
   return (
-      <div className="flex flex-col gap-4 px-4 pb-24 pt-4 animate-fade-in">
+      <div className="flex flex-col gap-4 px-4 pb-32 pt-4 animate-fade-in">
         {/* Header */}
         <div className="text-center mb-2">
           <h1 className="text-xl font-black text-slate-900">

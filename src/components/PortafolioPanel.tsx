@@ -33,7 +33,7 @@ export default function PortafolioPanel({
 }: PortafolioPanelProps) {
   return (
       /* --- PORTAFOLIO TAB VIEW --- */
-      <div id="portafolios-tab-content" className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 space-y-6">
+      <div id="portafolios-tab-content" className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 pb-32 space-y-6">
         {/* Header Totals */}
         <div className="bg-gradient-to-br from-[#0F172A] to-[#1E293B] p-5 rounded-3xl shadow-lg border border-slate-800 text-white relative overflow-hidden shrink-0">
           <div className="absolute -top-4 -right-4 p-4 opacity-10">
