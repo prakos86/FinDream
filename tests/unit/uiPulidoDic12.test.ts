@@ -226,7 +226,7 @@ describe('UI pulido: service worker', () => {
 
 describe('QA PR #48: detalles de Sueños, Recurrentes y Balance', () => {
   it('Sueños deja espacio inferior para que el «+» no tape el contenido', () => {
-    expect(leer('src', 'components', 'SuenosPanel.tsx')).toContain('p-5 pb-24 space-y-5');
+    expect(leer('src', 'components', 'SuenosPanel.tsx')).toContain('pb-[calc(7rem+env(safe-area-inset-bottom,0px))]');
   });
   it('el medio de pago del recurrente ocupa todo el ancho (no se corta «Tarjeta de Crédito»)', () => {
     const g = leer('src', 'components', 'GastosRecurrentes.tsx');
@@ -239,6 +239,13 @@ describe('QA PR #48: detalles de Sueños, Recurrentes y Balance', () => {
     expect((r.match(/aria-label=\{hideBalances/g) || []).length).toBe(3);
   });
   it('el nombre del sueño no se parte en dos líneas si cabe', () => {
-    expect(leer('src', 'components', 'DreamComplianceChart.tsx')).toContain('font-extrabold text-sm whitespace-nowrap');
+    const dc = leer('src', 'components', 'DreamComplianceChart.tsx');
+    // nombres cortos en una línea; los largos se ajustan hasta dos líneas sin empujar el costo fuera de la tarjeta
+    expect(dc).toContain('font-extrabold text-sm min-w-0 line-clamp-2 break-words');
+    expect(dc).toContain('flex items-center gap-2 min-w-0 flex-1 mr-2');
+    expect(dc).toContain('flex items-center gap-1.5 text-xs font-black shrink-0');
+  });
+  it('«ANALYSIS OF:» va en mayúsculas como «ANÁLISIS DE:»', () => {
+    expect(leer('src', 'components', 'DreamSavingsInsights.tsx')).toContain('ANALYSIS OF:');
   });
 });

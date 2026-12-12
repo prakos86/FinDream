@@ -42,7 +42,7 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
   return (
     <div id={`dream-insights-${dream.id}`} className="bg-gradient-to-br from-teal-50 to-indigo-50 rounded-2xl p-4 border border-teal-100 text-left mt-2">
       <h4 className="text-[11px] font-black uppercase text-slate-800 tracking-wider mb-3">
-        {selectedLanguage === 'ES' ? `Análisis de: ${dream.nombre}` : `Analysis of: ${dream.nombre}`}
+        {selectedLanguage === 'ES' ? `Análisis de: ${dream.nombre}` : `ANALYSIS OF: ${dream.nombre}`}
       </h4>
 
       {/* Tarjetas de Métricas */}
