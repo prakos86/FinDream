@@ -109,37 +109,56 @@ export default function RutaFinanciera({
           );
         })()}
 
-        {/* Etapa 3 — Suena */}
+        {/* Etapa 3 — Sueña y logra (antes «3. Sueña» y «5. Logra», que llevaban al mismo sitio: Sueños) */}
         {(() => {
           const tieneSuenos = suenosPais.length > 0;
-          const progreso = tieneSuenos ? Math.min(100, Math.round((suenosPais.length / 3) * 100)) : 0;
+          const suenosCumplidos = suenosPais.filter(s =>
+            s.ahorroAcumulado !== undefined && s.meta > 0 && s.ahorroAcumulado >= s.meta
+          ).length;
+          // Con algún sueño cumplido la etapa está completa; si no, avanza con los sueños creados (hasta 3).
+          const progreso = suenosCumplidos > 0 ? 100 : Math.min(90, Math.round((suenosPais.length / 3) * 90));
+          const creado = suenosPais.length + ' ' + (selectedLanguage === 'ES'
+            ? (suenosPais.length === 1 ? 'sueño creado' : 'sueños creados')
+            : (suenosPais.length === 1 ? 'dream created' : 'dreams created'));
+          const cumplido = suenosCumplidos > 0
+            ? suenosCumplidos + ' ' + (selectedLanguage === 'ES'
+              ? (suenosCumplidos === 1 ? 'sueño cumplido' : 'sueños cumplidos')
+              : (suenosCumplidos === 1 ? 'dream achieved' : 'dreams achieved'))
+            : (selectedLanguage === 'ES' ? 'ninguno cumplido aún' : 'none achieved yet');
           return (
             <div
-              className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${tieneSuenos ? 'border-amber-400 bg-amber-50 shadow-sm' : 'border-slate-200 bg-white'}`}
+              data-etapa="suena-logra"
+              className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${suenosCumplidos > 0 ? 'border-emerald-400 bg-emerald-50 shadow-sm' : tieneSuenos ? 'border-amber-400 bg-amber-50 shadow-sm' : 'border-slate-200 bg-white'}`}
               onClick={() => { handleTap(); setActiveTab('cloud'); }}
             >
               <div className="flex items-center gap-3 mb-2">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneSuenos ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                  💭
+                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0 ${suenosCumplidos > 0 ? 'bg-emerald-500 text-white' : tieneSuenos ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
+                  {suenosCumplidos > 0 ? '🏆' : '💭'}
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
                     <p className="text-sm font-black text-slate-900">
-                      {selectedLanguage === 'ES' ? '3. Sueña' : '3. Dream'}
+                      {selectedLanguage === 'ES' ? '3. Sueña y logra' : '3. Dream and achieve'}
                     </p>
-                    {tieneSuenos && <span className="text-[9px] font-black text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">OK</span>}
+                    {suenosCumplidos > 0 ? (
+                      <span className="text-[9px] font-black text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full whitespace-nowrap">
+                        {suenosCumplidos} {selectedLanguage === 'ES' ? (suenosCumplidos === 1 ? 'logrado' : 'logrados') : 'achieved'}
+                      </span>
+                    ) : tieneSuenos ? (
+                      <span className="text-[9px] font-black text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">OK</span>
+                    ) : null}
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    {selectedLanguage === 'ES' ? 'Define sueños concretos' : 'Set concrete dreams'}
+                    {selectedLanguage === 'ES' ? 'Define sueños concretos y cúmplelos' : 'Set concrete dreams and achieve them'}
                   </p>
                 </div>
               </div>
               <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
+                <div className={`h-full rounded-full transition-all ${suenosCumplidos > 0 ? 'bg-emerald-500' : 'bg-amber-500'}`} style={{ width: progreso + '%' }} />
               </div>
-              <div className="flex justify-between mt-1">
-                <p className="text-[9px] text-slate-500">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'sueño creado' : 'sueños creados') : (suenosPais.length === 1 ? 'dream created' : 'dreams created')}</p>
-                <p className="text-[9px] font-bold text-amber-600">{progreso}%</p>
+              <div className="flex justify-between gap-2 mt-1">
+                <p className="text-[9px] text-slate-500 min-w-0">{creado} · {cumplido}</p>
+                <p className={`text-[9px] font-bold shrink-0 ${suenosCumplidos > 0 ? 'text-emerald-600' : 'text-amber-600'}`}>{progreso}%</p>
               </div>
             </div>
           );
@@ -180,52 +199,6 @@ export default function RutaFinanciera({
                   {selectedLanguage === 'ES' ? 'Pregúntale algo a Prako' : 'Ask Prako something'}
                 </p>
                 <p className="text-[9px] font-bold text-violet-600">{progreso}%</p>
-              </div>
-            </div>
-          );
-        })()}
-
-        {/* Etapa 5 — Logra */}
-        {(() => {
-          const suenosCumplidos = suenosPais.filter(s =>
-            s.ahorroAcumulado !== undefined && s.meta > 0 && s.ahorroAcumulado >= s.meta
-          ).length;
-          const progreso = suenosCumplidos > 0 ? 100 : (suenosPais.length > 0 ? 30 : 0);
-          return (
-            <div
-              className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${suenosCumplidos > 0 ? 'border-emerald-400 bg-emerald-50 shadow-sm' : 'border-slate-200 bg-white'}`}
-              onClick={() => { handleTap(); setActiveTab('cloud'); }}
-            >
-              <div className="flex items-center gap-3 mb-2">
-                <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${suenosCumplidos > 0 ? 'bg-emerald-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
-                  🏆
-                </div>
-                <div className="flex-1">
-                  <div className="flex items-center justify-between">
-                    <p className="text-sm font-black text-slate-900">
-                      {selectedLanguage === 'ES' ? '5. Logra' : '5. Achieve'}
-                    </p>
-                    {suenosCumplidos > 0 && (
-                      <span className="text-[9px] font-black text-emerald-600 bg-emerald-100 px-2 py-0.5 rounded-full">
-                        {suenosCumplidos} {selectedLanguage === 'ES' ? 'logrado' : 'achieved'}
-                      </span>
-                    )}
-                  </div>
-                  <p className="text-[11px] text-slate-500">
-                    {selectedLanguage === 'ES' ? 'Celebra y define tu próximo reto' : 'Celebrate and set your next challenge'}
-                  </p>
-                </div>
-              </div>
-              <div className="h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                <div className="h-full bg-emerald-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
-              </div>
-              <div className="flex justify-between mt-1">
-                <p className="text-[9px] text-slate-500">
-                  {suenosCumplidos > 0
-                    ? (selectedLanguage === 'ES' ? suenosCumplidos + (suenosCumplidos === 1 ? ' sueño cumplido' : ' sueños cumplidos') : suenosCumplidos + (suenosCumplidos === 1 ? ' dream achieved' : ' dreams achieved'))
-                    : (selectedLanguage === 'ES' ? 'Cumple tu primer sueño para desbloquear' : 'Achieve your first dream to unlock')}
-                </p>
-                <p className="text-[9px] font-bold text-emerald-600">{progreso}%</p>
               </div>
             </div>
           );

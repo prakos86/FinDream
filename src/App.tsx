@@ -1021,7 +1021,7 @@ export default function App() {
   };
 
   // Navigation tabs state
-  // Mi Ruta es la pantalla de inicio (UX 1, A5)
+  // Movimientos es la pantalla de inicio al entrar o recargar (antes Mi Ruta, UX 1 A5)
   const [activeTab, setActiveTab] = useState<Pestana>(PESTANA_INICIO);
   // Pregunta sugerida para Prako al llegar desde el sueño, el Balance o Mi Cuenta (UX 1, M4)
   const [preguntaPrako, setPreguntaPrako] = useState<string | null>(null);

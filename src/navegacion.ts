@@ -14,8 +14,11 @@ export interface PestanaPrincipal {
   incluye: Pestana[];
 }
 
-/** Pantalla de inicio al abrir la app. */
-export const PESTANA_INICIO: Pestana = 'ruta';
+/**
+ * Pantalla de inicio al abrir o recargar la app (con sesión iniciada).
+ * Antes era Mi Ruta ('ruta', UX 1 A5); ahora es Movimientos ('finance'), donde se registran los gastos.
+ */
+export const PESTANA_INICIO: Pestana = 'finance';
 
 export const PESTANAS_PRINCIPALES: PestanaPrincipal[] = [
   { id: 'ruta', etiqueta: { ES: 'Inicio', EN: 'Home' }, icono: 'Navigation', incluye: ['ruta'] },

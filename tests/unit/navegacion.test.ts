@@ -8,9 +8,9 @@ const leer = (...r: string[]) => readFileSync(join(__dirname, '..', '..', 'src',
 const app = leer('App.tsx');
 
 describe('navegación (UX 1 A5)', () => {
-  it('hay 4 pestañas principales y Mi Ruta es el inicio', () => {
+  it('hay 4 pestañas principales y Movimientos es el inicio (antes Mi Ruta, UX 1 A5)', () => {
     expect(PESTANAS_PRINCIPALES.map(p => p.id)).toEqual(['ruta', 'finance', 'cloud', 'insights']);
-    expect(PESTANA_INICIO).toBe('ruta');
+    expect(PESTANA_INICIO).toBe('finance');
     expect(app).toContain('useState<Pestana>(PESTANA_INICIO)');
   });
 
