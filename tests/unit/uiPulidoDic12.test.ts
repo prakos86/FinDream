@@ -169,6 +169,14 @@ describe('UI pulido: portada y registro', () => {
     expect(camposAuthVacios()).toEqual({ nombre: '', correo: '', celular: '', contrasena: '' });
     expect(splash).toMatch(/camposAuthVacios\(\);[\s\S]{0,200}setRegEmail\(v\.correo\)[\s\S]{0,400}\[authMode\]/);
   });
+  it('los ejemplos de los formularios caben a 384 px (sueño y recurrente)', () => {
+    const dc = leer('src', 'components', 'DreamComplianceChart.tsx');
+    expect(dc).toContain("'Ej. Viaje a Cartagena'");
+    expect(dc).toContain("'E.g. Trip to Cartagena'");
+    expect(dc).not.toContain('Ej. Viaje a Cartagena, Mi primer carro, Maestría');
+    expect(dc).toContain('placeholder={ejemploMonto(esChile ? 150000 : 300000');
+    expect(leer('src', 'components', 'GastosRecurrentes.tsx')).toContain('placeholder:text-xs');
+  });
   it('el título del encabezado puede pasar a dos líneas en vez de cortarse con «…»', () => {
     const app = leer('src', 'App.tsx');
     expect(app).toContain('<span className="min-w-0 break-words line-clamp-2">{activeTab ===');

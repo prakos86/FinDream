@@ -9,6 +9,7 @@ import { DreamSavingsInsights } from './DreamSavingsInsights';
 import { apiFetch } from '../apiClient';
 import { MetaEnUF } from './MetaEnUF';
 import { EsqueletoSueno } from './EsqueletoSueno';
+import { ejemploMonto } from '../primerUso';
 import { ValorUF, formatearUF } from '../uf';
 import { ahorroDelPlan, mesesParaMeta, movimientosDeMoneda, restanteSueno, textoDuracion } from '../suenos';
 
@@ -122,8 +123,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   const esChile = selectedCountry === 'CL';
   // Ejemplos de sueño por país e idioma, sin «Deudas» (revisión UX de PRs, M6)
   const ejemploSuenoCorto = esp
-    ? (esChile ? 'Ej. Viaje a Puerto Varas, Mi primer auto, Magíster' : 'Ej. Viaje a Cartagena, Mi primer carro, Maestría')
-    : (esChile ? "E.g. Trip to Puerto Varas, My first car, Master's degree" : "E.g. Trip to Cartagena, My first car, Master's degree");
+    ? (esChile ? 'Ej. Viaje a Puerto Varas' : 'Ej. Viaje a Cartagena')
+    : (esChile ? 'E.g. Trip to Puerto Varas' : 'E.g. Trip to Cartagena');
   const ejemploSuenoLargo = esp
     ? (esChile ? 'Por ejemplo: Viaje a Puerto Varas, mi primer auto o un magíster.' : 'Por ejemplo: Viaje a Cartagena, mi primer carro o una maestría.')
     : (esChile ? "For example: a trip to Puerto Varas, my first car, or a master's degree." : "For example: a trip to Cartagena, my first car, or a master's degree.");
@@ -473,7 +474,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   type="text"
                   inputMode="numeric"
                   required
-                  placeholder={esp ? "Ahorro mensual" : "Monthly savings"}
+                  placeholder={ejemploMonto(esChile ? 150000 : 300000, esp ? 'ES' : 'EN')}
                   aria-label={esp ? 'Ahorro mensual' : 'Monthly savings'}
                   value={formatearMilesEntrada(newDreamRate)}
                   onChange={(e) => setNewDreamRate(leerMontoEntero(e.target.value))}

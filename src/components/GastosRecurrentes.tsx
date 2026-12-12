@@ -610,7 +610,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                         placeholder={ejemploMonto(effectiveCountry === 'CL' ? 8500 : 25000, isES ? 'ES' : 'EN')}
                         valor={leerMontoEntero(formMontoText) || null}
                         onValor={n => setFormMontoText(n > 0 ? String(n) : '')}
-                        className="w-full pl-8 pr-4 py-3 bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl outline-none font-extrabold text-slate-800 text-sm"
+                        className="w-full pl-8 pr-2 py-3 bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl outline-none font-extrabold text-slate-800 text-sm placeholder:text-xs"
                       />
                     </div>
                   </div>
