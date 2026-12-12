@@ -3359,7 +3359,7 @@ export default function App() {
       </div>
 
       {/* Main Screen Scroll Viewport */}
-      <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-[calc(11rem+env(safe-area-inset-bottom,0px))] relative">
+      <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-6 mb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] relative">
         {/* Secciones de «Movimientos»: Balance, Suscripciones, Tarjetas y cuentas, Activos (UX 1, A5) */}
         {esSeccionDeMovimientos(activeTab) && (
           <nav aria-label={tn.navMovimientos} className="px-5 pt-4 -mb-2">
