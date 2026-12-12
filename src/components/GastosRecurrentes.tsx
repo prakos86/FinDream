@@ -595,7 +595,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 </div>
 
                 {/* Monto y Moneda País */}
-                <div id="form-pricing" className="grid grid-cols-2 gap-4">
+                <div id="form-pricing" className="grid grid-cols-[1.2fr_1fr] gap-4">
                   <div>
                     <label className="block text-[11px] font-black uppercase text-slate-500 mb-2">
                       {isES ? 'Monto' : 'Amount'}
