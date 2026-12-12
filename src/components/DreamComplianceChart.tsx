@@ -60,7 +60,9 @@ const FilaTituloSueno: React.FC<{ deps: unknown; children: React.ReactNode }> = 
       const nombre = row.firstElementChild?.querySelector<HTMLElement>('[title]');
       const cortado = !!nombre && nombre.scrollHeight > nombre.clientHeight + 1;
       row.style.flexWrap = antes;
-      setApilar(seSale || cortado);
+      // Que el nombre quede recortado junto a las acciones no justifica bajar el costo:
+      // solo se apila si el lado derecho se sale de la tarjeta (384 px con nombre largo).
+      setApilar(seSale);
     };
     medir();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
