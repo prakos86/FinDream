@@ -130,7 +130,7 @@ export default function RutaFinanciera({
                     {tieneSuenos && <span className="text-[9px] font-black text-amber-600 bg-amber-100 px-2 py-0.5 rounded-full">OK</span>}
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    {selectedLanguage === 'ES' ? 'Define metas financieras concretas' : 'Set concrete financial goals'}
+                    {selectedLanguage === 'ES' ? 'Define sueños concretos' : 'Set concrete dreams'}
                   </p>
                 </div>
               </div>
@@ -138,7 +138,7 @@ export default function RutaFinanciera({
                 <div className="h-full bg-amber-500 rounded-full transition-all" style={{ width: progreso + '%' }} />
               </div>
               <div className="flex justify-between mt-1">
-                <p className="text-[9px] text-slate-500">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'meta creada' : 'metas creadas') : (suenosPais.length === 1 ? 'goal created' : 'goals created')}</p>
+                <p className="text-[9px] text-slate-500">{suenosPais.length} {selectedLanguage === 'ES' ? (suenosPais.length === 1 ? 'sueño creado' : 'sueños creados') : (suenosPais.length === 1 ? 'dream created' : 'dreams created')}</p>
                 <p className="text-[9px] font-bold text-amber-600">{progreso}%</p>
               </div>
             </div>
@@ -177,7 +177,7 @@ export default function RutaFinanciera({
               </div>
               <div className="flex justify-between mt-1">
                 <p className="text-[9px] text-slate-500">
-                  {selectedLanguage === 'ES' ? 'Pregúntale algo a tu asesor IA' : 'Ask your AI advisor something'}
+                  {selectedLanguage === 'ES' ? 'Pregúntale algo a Prako' : 'Ask Prako something'}
                 </p>
                 <p className="text-[9px] font-bold text-violet-600">{progreso}%</p>
               </div>
@@ -222,8 +222,8 @@ export default function RutaFinanciera({
               <div className="flex justify-between mt-1">
                 <p className="text-[9px] text-slate-500">
                   {suenosCumplidos > 0
-                    ? (selectedLanguage === 'ES' ? suenosCumplidos + (suenosCumplidos === 1 ? ' meta cumplida' : ' metas cumplidas') : suenosCumplidos + (suenosCumplidos === 1 ? ' goal achieved' : ' goals achieved'))
-                    : (selectedLanguage === 'ES' ? 'Cumple tu primera meta para desbloquear' : 'Complete your first goal to unlock')}
+                    ? (selectedLanguage === 'ES' ? suenosCumplidos + (suenosCumplidos === 1 ? ' sueño cumplido' : ' sueños cumplidos') : suenosCumplidos + (suenosCumplidos === 1 ? ' dream achieved' : ' dreams achieved'))
+                    : (selectedLanguage === 'ES' ? 'Cumple tu primer sueño para desbloquear' : 'Achieve your first dream to unlock')}
                 </p>
                 <p className="text-[9px] font-bold text-emerald-600">{progreso}%</p>
               </div>
@@ -234,7 +234,7 @@ export default function RutaFinanciera({
         {/* Mensaje motivacional de la IA */}
         <div className="bg-gradient-to-r from-[#008B81] to-[#005f58] rounded-2xl p-4 text-white mt-2 shadow-md">
           <p className="text-[11px] font-black uppercase tracking-wide opacity-70 mb-1">
-            {selectedLanguage === 'ES' ? '✦ Tu asesor IA dice' : '✦ Your AI advisor says'}
+            {selectedLanguage === 'ES' ? '✦ Prako dice' : '✦ Prako says'}
           </p>
           <p className="text-sm font-bold leading-relaxed">
             {transaccionesPais.length === 0
@@ -253,7 +253,7 @@ export default function RutaFinanciera({
             onClick={() => { handleTap(); setActiveTab('insights'); }}
             className="mt-3 bg-white/20 text-white text-[11px] font-black px-3 py-1.5 rounded-xl cursor-pointer hover:bg-white/30 transition-all duration-150"
           >
-            {selectedLanguage === 'ES' ? 'Hablar con mi asesor →' : 'Talk to my advisor →'}
+            {selectedLanguage === 'ES' ? 'Hablar con Prako →' : 'Talk to Prako →'}
           </button>
         </div>
       </div>

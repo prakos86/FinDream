@@ -66,7 +66,12 @@ export const sincronizarPush = async (
       applicationServerKey: base64UrlABytes(deps.clavePublica),
     });
     const r = await deps.api('/api/push/subscribe', { subscription: sub.toJSON(), ...preferencias });
-    if (r.status === 200) return 'activo';
+    if (r.status === 200) {
+      // Solo cuenta como activo si el servidor confirma {ok:true} (QA #24: un 500 o un cuerpo raro pasaba en silencio)
+      let cuerpo: any = null;
+      try { cuerpo = await r.json(); } catch { cuerpo = null; }
+      return cuerpo && cuerpo.ok === true ? 'activo' : 'error';
+    }
     if (r.status === 503) return 'servidor-no-configurado';
     return 'error';
   } catch {

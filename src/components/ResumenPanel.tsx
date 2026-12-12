@@ -195,6 +195,8 @@ export default function ResumenPanel({
               </label>
               <input
                 type="date"
+                lang={selectedLanguage === 'ES' ? 'es-CO' : 'en'}
+                aria-label={selectedLanguage === 'ES' ? 'Desde' : 'From'}
                 value={rangoInicio}
                 max={rangoFin || undefined}
                 onChange={(e) => setRangoInicio(e.target.value)}
@@ -207,6 +209,8 @@ export default function ResumenPanel({
               </label>
               <input
                 type="date"
+                lang={selectedLanguage === 'ES' ? 'es-CO' : 'en'}
+                aria-label={selectedLanguage === 'ES' ? 'Hasta' : 'To'}
                 value={rangoFin}
                 min={rangoInicio || undefined}
                 onChange={(e) => setRangoFin(e.target.value)}
@@ -411,7 +415,7 @@ export default function ResumenPanel({
               {/* Interactive Recharts Donut */}
               <div className="md:col-span-12 lg:col-span-5 flex justify-center relative h-[220px]">
                 <div className="w-full h-full absolute inset-0">
-                  <ResponsiveContainer width="100%" height="100%">
+                  <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 300, height: 220 }}>
                     <RechartsPieChart>
                       <Pie
                         data={slicesData}

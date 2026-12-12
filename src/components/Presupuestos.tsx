@@ -107,6 +107,11 @@ export const PanelNotificaciones: React.FC<PanelNotificacionesProps & { idioma: 
           {push === 'activo' ? tx('notifPushActivo') : tx('notifNota')}
         </p>
       )}
+      {activa && push === 'error' && (
+        <p role="alert" data-testid="notif-push-error" className="text-[10px] font-bold pl-5 text-rose-700">
+          {tx('notifPushError')}
+        </p>
+      )}
     </div>
   );
 };

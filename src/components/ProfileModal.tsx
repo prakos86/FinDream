@@ -207,7 +207,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <select
                       value={selectedCountry}
                       onChange={(e) => { handleTap(); setSelectedCountry(e.target.value as 'CO' | 'CL'); }}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 selector-claro"
                     >
                       <option value="CO">🇨🇴 Colombia (COP)</option>
                       <option value="CL">🇨🇱 Chile (CLP)</option>
@@ -220,7 +220,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     <select
                       value={selectedLanguage}
                       onChange={(e) => { handleTap(); setSelectedLanguage(e.target.value as 'ES' | 'EN'); }}
-                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800"
+                      className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-800 selector-claro"
                     >
                       <option value="ES">Español</option>
                       <option value="EN">English</option>

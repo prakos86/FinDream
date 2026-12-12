@@ -96,6 +96,7 @@ describe('ronda 3 de QA sobre #23: Chile, montos y suscripciones', () => {
     expect(t).not.toContain('"ej. Netflix');
     expect(t).not.toMatch(/className="fixed bottom-24 right-6/);
     expect(t).toContain("getElementById('ios-app-container')");
-    expect(t).toContain('absolute bottom-24 right-5');
+    // ronda UX 1 (#28): el botón flotante se quitó (había tres botones de agregar); el modal va dentro del marco
+    expect(t).not.toContain('absolute bottom-24 right-5');
   });
 });

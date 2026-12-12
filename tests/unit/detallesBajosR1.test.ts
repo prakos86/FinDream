@@ -186,7 +186,8 @@ describe('ronda 2 de QA sobre #23', () => {
   });
   it('plurales de Mi Ruta', () => {
     // tras unir con #22 los plurales usan los sueños del país activo
-    expect(app).toMatch(/'meta creada' : 'metas creadas'/);
-    expect(app).toMatch(/'meta cumplida'|' meta cumplida'/);
+    // revisión UX de PRs: «sueño» en vez de «meta»
+    expect(app).toMatch(/'sueño creado' : 'sueños creados'/);
+    expect(app).toMatch(/' sueño cumplido' : ' sueños cumplidos'/);
   });
 });
