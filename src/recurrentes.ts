@@ -9,13 +9,28 @@ export const DIAS_INGRESO_DEFECTO: number[] = [30];
 
 /**
  * Días de pago al cambiar de frecuencia en el formulario (ronda QA #28):
- * - Mensual conserva solo el primer día (antes quedaban 15 y 30 y decía «2 veces al mes»).
+ * - Mensual deja un solo día (antes quedaban 15 y 30 y decía «2 veces al mes») y conserva el que la persona eligió:
+ *   el que tenía en Mensual antes de pasar a Quincenal; si no hay, el 30 (fin de mes) cuando está; si no, el primero.
  * - Quincenal sugiere 15 y 30 si aún no hay dos días.
  * - Semanal y Bimestral conservan los días.
  */
-export const diasAlCambiarFrecuencia = (frecuencia: GastoRecurrente['frecuencia'], diasPago?: number[]): number[] => {
+export const diasAlCambiarFrecuencia = (
+  frecuencia: GastoRecurrente['frecuencia'],
+  diasPago?: number[],
+  diaMensualPrevio?: number,
+): number[] => {
   const dias = diasPago || [];
-  if (frecuencia === 'Mensual') return dias.length > 0 ? [dias[0]] : [...DIAS_INGRESO_DEFECTO];
+  if (frecuencia === 'Mensual') {
+    if (dias.length === 0) return [...DIAS_INGRESO_DEFECTO];
+    // Conserva el día que la persona ya había elegido (Mensual → Quincenal → Mensual no lo pierde) y, si no hay,
+    // el día de fin de mes (30) cuando está entre los días actuales: pasar de 15 y 30 a Mensual dejaba el 15.
+    const previo = Number.isInteger(diaMensualPrevio) && (diaMensualPrevio as number) >= 1 && (diaMensualPrevio as number) <= 31 ? (diaMensualPrevio as number) : undefined;
+    if (dias.length === 1) return [dias[0]];
+    const sugeridos = dias.length === DIAS_QUINCENA_DEFECTO.length && DIAS_QUINCENA_DEFECTO.every((d, i) => d === dias[i]);
+    if (previo !== undefined && (sugeridos || dias.includes(previo))) return [previo];
+    if (dias.includes(DIAS_INGRESO_DEFECTO[0])) return [DIAS_INGRESO_DEFECTO[0]];
+    return [dias[0]];
+  }
   if (frecuencia === 'Quincenal' && dias.length < 2) return [...DIAS_QUINCENA_DEFECTO];
   return dias;
 };

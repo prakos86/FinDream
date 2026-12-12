@@ -11,7 +11,7 @@ import { TipoMovimiento, Categoria, Transaccion } from '../types';
 import { apiFetch } from '../apiClient';
 import { ejemploMonto } from '../primerUso';
 import { CATEGORIAS_POR_DEFECTO } from '../categorias';
-import { CATEGORIA_POR_DEFECTO, descripcionPorDefecto, etiquetaNombreMovimiento } from '../formularioMovimiento';
+import { CATEGORIA_POR_DEFECTO, descripcionPorDefecto, etiquetaNombreMovimiento, debeIniciarDictado } from '../formularioMovimiento';
 
 interface TransactionFormProps {
   onSave: (t: Omit<Transaccion, "id">) => void;
@@ -30,6 +30,8 @@ interface TransactionFormProps {
   formatLocalYYYYMMDD: (d: Date) => string;
   transaccionesExistentes?: Transaccion[];
   selectedCountry?: string;
+  /** Pulsación larga en «+»: abre el formulario y arranca el dictado por voz. */
+  startWithVoice?: boolean;
 }
 
 export const TransactionForm: React.FC<TransactionFormProps> = ({
@@ -37,7 +39,8 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
   categorias, COLOMBIAN_PRODUCTS, translateProduct, selectedLanguage,
   renderCategoriaIcon, triggerDynamicIsland, playTone, isMuted, formatLocalYYYYMMDD,
   transaccionesExistentes = [],
-  selectedCountry = 'CO'
+  selectedCountry = 'CO',
+  startWithVoice = false
 }) => {
   const [popupTipo, setPopupTipo] = useState<TipoMovimiento>(initialTransaction?.tipo || 'Gasto');
   const [popupMonto, setPopupMonto] = useState(initialTransaction?.monto?.toString() || '');
@@ -158,6 +161,16 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
 
     rec.start();
   };
+
+  // Pulsación larga en «+» (o «Dictar por voz»): arranca el dictado una sola vez al recibir la señal.
+  const vozIniciadaRef = useRef(false);
+  useEffect(() => {
+    if (!startWithVoice) { vozIniciadaRef.current = false; return; }
+    if (!debeIniciarDictado(startWithVoice, vozIniciadaRef.current, isListening)) return;
+    vozIniciadaRef.current = true;
+    toggleSpeechRecognition();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startWithVoice]);
 
   const handleGuardarMovimiento = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();

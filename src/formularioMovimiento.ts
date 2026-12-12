@@ -20,3 +20,10 @@ export const etiquetaNombreMovimiento = (tipo: TipoMovimiento | string, idioma: 
   if (tipo === 'Ingreso') return es ? 'Nombre del ingreso' : 'Income name';
   return es ? 'Nombre del gasto' : 'Expense name';
 };
+
+/**
+ * Pulsación larga en «+»: el formulario recibe `startWithVoice` y debe arrancar el dictado una sola vez
+ * (no si ya se inició para esta apertura ni si ya está escuchando).
+ */
+export const debeIniciarDictado = (startWithVoice: boolean, yaIniciado: boolean, escuchando: boolean): boolean =>
+  Boolean(startWithVoice) && !yaIniciado && !escuchando;

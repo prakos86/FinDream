@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useLayoutEffect, useRef } from 'react';
 import { hoyLocal } from '../fechas';
 import { formatearMilesEntrada, leerMontoEntero } from '../montoEntero';
 import { formatearDinero, formatearNumero } from '../formatoMoneda';
@@ -8,6 +8,8 @@ import { Sueno, Transaccion, HistoricoAvance, UserProfile } from '../types';
 import { DreamSavingsInsights } from './DreamSavingsInsights';
 import { apiFetch } from '../apiClient';
 import { MetaEnUF } from './MetaEnUF';
+import { EsqueletoSueno } from './EsqueletoSueno';
+import { ejemploMonto } from '../primerUso';
 import { ValorUF, formatearUF } from '../uf';
 import { ahorroDelPlan, mesesParaMeta, movimientosDeMoneda, restanteSueno, textoDuracion } from '../suenos';
 
@@ -28,7 +30,57 @@ interface DreamComplianceChartProps {
   saveUserProfileData?: (updated: UserProfile) => void;
   /** Valor oficial de la UF (solo se usa en Chile). */
   valorUF?: ValorUF | null;
+  /** Los datos aún no llegaron de la nube: se muestra un esqueleto en vez de «Registrar tu Primer Sueño». */
+  cargando?: boolean;
 }
+
+
+/**
+ * Fila del título de un sueño. El costo y las acciones (shrink-0) se quedan a la derecha
+ * mientras el nombre quepa junto a ellos en una o dos líneas sin partir palabras
+ * (el bloque del nombre no baja de su min-content, es decir, su palabra más larga).
+ * Solo si aun así el lado derecho se sale de la tarjeta, o el nombre queda cortado
+ * (no cabe ni en dos líneas junto a las acciones), pasan debajo del nombre.
+ */
+const FilaTituloSueno: React.FC<{ deps: unknown; children: React.ReactNode }> = ({ deps, children }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [apilar, setApilar] = useState(false);
+  useLayoutEffect(() => {
+    const row = ref.current;
+    if (!row) return;
+    const card = row.parentElement;
+    const medir = () => {
+      const right = row.lastElementChild as HTMLElement | null;
+      if (!card || !right) return;
+      const antes = row.style.flexWrap;
+      row.style.flexWrap = 'nowrap';
+      const limite = card.getBoundingClientRect().right - 1; // borde interior de la tarjeta
+      const seSale = right.getBoundingClientRect().right > limite + 0.5;
+      // El nombre no cabe junto a las acciones ni en dos líneas: queda cortado por line-clamp-2
+      const nombre = row.firstElementChild?.querySelector<HTMLElement>('[title]');
+      const cortado = !!nombre && nombre.scrollHeight > nombre.clientHeight + 1;
+      row.style.flexWrap = antes;
+      // UX ronda 4, opción (b): el costo baja si el nombre queda cortado junto a él, o si al
+      // nombre le quedan menos de ~130 px y no cabe en una línea (columna demasiado estrecha).
+      const anchoNombre = nombre ? nombre.getBoundingClientRect().width : Infinity;
+      const linea = nombre ? parseFloat(getComputedStyle(nombre).lineHeight) || 20 : 20;
+      const variasLineas = !!nombre && nombre.getBoundingClientRect().height > linea * 1.5;
+      const estrecho = anchoNombre < 130 && variasLineas && (nombre?.textContent || '').trim().length > 12;
+      setApilar(seSale || cortado || estrecho);
+    };
+    medir();
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
+    ro?.observe(row);
+    if (card) ro?.observe(card);
+    window.addEventListener('resize', medir);
+    return () => { ro?.disconnect(); window.removeEventListener('resize', medir); };
+  }, [deps]);
+  return (
+    <div ref={ref} data-apilado={apilar ? 'si' : 'no'} className={`flex ${apilar ? 'flex-wrap' : 'flex-nowrap'} justify-between items-center gap-x-2 gap-y-1 w-full${apilar ? ' [&>*:first-child]:basis-full' : ''}`}>
+      {children}
+    </div>
+  );
+};
 
 export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.memo(({
   suenos,
@@ -46,6 +98,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   userProfile,
   saveUserProfileData,
   valorUF = null,
+  cargando = false,
 }) => {
   const esp = selectedLanguage === 'ES'; // textos ES/EN (QA M13)
   // Los sueños llegan ya filtrados por el país activo (App: suenosPais; QA M8)
@@ -118,8 +171,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   const esChile = selectedCountry === 'CL';
   // Ejemplos de sueño por país e idioma, sin «Deudas» (revisión UX de PRs, M6)
   const ejemploSuenoCorto = esp
-    ? (esChile ? 'Ej. Viaje a Puerto Varas, Mi primer auto, Magíster' : 'Ej. Viaje a Cartagena, Mi primer carro, Maestría')
-    : (esChile ? "E.g. Trip to Puerto Varas, My first car, Master's degree" : "E.g. Trip to Cartagena, My first car, Master's degree");
+    ? (esChile ? 'Ej. Viaje a Puerto Varas' : 'Ej. Viaje a Cartagena')
+    : (esChile ? 'E.g. Trip to Puerto Varas' : 'E.g. Trip to Cartagena');
   const ejemploSuenoLargo = esp
     ? (esChile ? 'Por ejemplo: Viaje a Puerto Varas, mi primer auto o un magíster.' : 'Por ejemplo: Viaje a Cartagena, mi primer carro o una maestría.')
     : (esChile ? "For example: a trip to Puerto Varas, my first car, or a master's degree." : "For example: a trip to Cartagena, my first car, or a master's degree.");
@@ -389,6 +442,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   // Find the selected dream or default to the first one
   const activeSueno = suenos.find(s => s.id === activeSuenoId) || suenos[0];
 
+  if (!activeSueno && cargando) return <EsqueletoSueno idioma={selectedLanguage} />;
+
   if (!activeSueno) {
     return (
       <div className="space-y-5">
@@ -403,7 +458,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
             </p>
           </div>
 
-          <form 
+          <form
+            data-form-sueno="primero"
             onSubmit={(e) => {
               e.preventDefault();
               if (!newDreamName.trim() || !(newDreamMeta > 0)) return;
@@ -467,7 +523,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                   type="text"
                   inputMode="numeric"
                   required
-                  placeholder={esp ? "Ahorro mensual" : "Monthly savings"}
+                  placeholder={ejemploMonto(esChile ? 150000 : 300000, esp ? 'ES' : 'EN')}
                   aria-label={esp ? 'Ahorro mensual' : 'Monthly savings'}
                   value={formatearMilesEntrada(newDreamRate)}
                   onChange={(e) => setNewDreamRate(leerMontoEntero(e.target.value))}
@@ -741,12 +797,23 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
     setAporteInputs(prev => ({ ...prev, [s.id]: '' }));
   };
 
+  const limpiarFormularioSueno = () => {
+    setNewDreamName('');
+    setNewDreamMeta(0);
+    setNewDreamRate(0);
+    setNewDreamUseReal(false);
+    setNewDreamMetaUF(null);
+  };
+  const alternarFormularioSueno = () => {
+    limpiarFormularioSueno();
+    setShowAddForm(!showAddForm);
+  };
+
   const handleCreateDreamSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newDreamName.trim() || !(newDreamMeta > 0)) return;
     onAddSueno(newDreamName.trim(), newDreamMeta, newDreamRate || 0, newDreamUseReal, metaUFNueva);
-    setNewDreamName('');
-    setNewDreamMetaUF(null);
+    limpiarFormularioSueno();
     setShowAddForm(false);
   };
 
@@ -899,13 +966,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                       : 'bg-slate-50 text-slate-800 border-slate-200/80 hover:bg-slate-100/90'
                   }`}
                 >
-                <div className="flex justify-between items-center w-full">
-                  <div className="flex items-center gap-2">
-                    <div className={`w-2.5 h-2.5 rounded-full ${isSelected ? 'bg-teal-400 animate-pulse' : 'bg-slate-400'}`} />
-                    <span className="font-extrabold text-sm">{s.nombre}</span>
+                <FilaTituloSueno deps={`${s.id}|${s.nombre}|${isSelected}|${esp}|${esChile}|${s.meta}|${s.metaUF ?? ''}`}>
+                  <div className="flex items-center gap-2 min-w-[min-content] [flex:1_1_min-content] max-w-full">
+                    <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSelected ? 'bg-teal-400 animate-pulse' : 'bg-slate-400'}`} />
+                    <span className="font-extrabold text-sm min-w-0 line-clamp-2 break-words" title={s.nombre}>{s.nombre}</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-xs font-black">
-                    <span className={isSelected ? "text-teal-300" : "text-indigo-700"}>
+                  <div className="flex items-center gap-1.5 text-xs font-black shrink-0">
+                    <span className={`whitespace-nowrap ${isSelected ? "text-teal-300" : "text-indigo-700"}`}>
                       {esp ? 'Cuesta' : 'Costs'}: {esChile && s.metaUF ? `${formatearUF(s.metaUF)} ≈ ` : ''}${formatMoney(s.meta)}
                     </span>
                     {isSelected && <Check className="w-3.5 h-3.5 text-teal-400 stroke-[3.5px] mr-1" />}
@@ -939,11 +1006,12 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                           : 'text-rose-400 hover:text-rose-600 hover:bg-rose-100/50'
                       }`}
                       title={selectedLanguage === 'ES' ? 'Eliminar sueño' : 'Delete dream'}
+                      aria-label={selectedLanguage === 'ES' ? 'Eliminar sueño' : 'Delete dream'}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
                   </div>
-                </div>
+                </FilaTituloSueno>
                 
                 <div className="flex justify-between items-center text-[10.5px] font-medium pb-1.5 pt-1">
                   <span className={isSelected ? "text-indigo-100" : "text-slate-700"}>{esp ? 'Plan:' : 'Plan:'} <strong className={isSelected ? "text-teal-200" : "text-indigo-900"}>${formatMoney(sAhorro)}{esp ? '/mes' : '/mo'}</strong></span>
@@ -1040,7 +1108,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                       exit={{ height: 0, opacity: 0 }}
                       className="overflow-hidden"
                     >
-                      <div className="mt-3 pt-3 border-t border-slate-200/20 space-y-3 font-sans text-left" onClick={(e) => e.stopPropagation()}>
+                      <div data-form-sueno="editar" className="mt-3 pt-3 border-t border-slate-200/20 space-y-3 font-sans text-left" onClick={(e) => e.stopPropagation()}>
                         <div className="space-y-1">
                           <label className={`text-[10px] font-black uppercase tracking-wide ${isSelected ? 'text-indigo-200' : 'text-slate-500'}`}>{esp ? 'Nombre del sueño (¿Qué deseas lograr?)' : 'Dream name (what do you want to achieve?)'}</label>
                           <input
@@ -1134,7 +1202,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
 
       {/* --- NUEVO SUEÑO SECTION --- */}
       <div className={`bg-white rounded-[25px] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.02)] border border-gray-100 flex flex-col justify-center transition-all ${showAddForm ? 'ring-2 ring-[#008B81]/20' : ''}`}>
-        <div className="flex justify-between items-center cursor-pointer group" onClick={() => setShowAddForm(!showAddForm)}>
+        <div className="flex justify-between items-center cursor-pointer group" onClick={alternarFormularioSueno}>
           <div className="flex items-center gap-3">
             <div className={`p-2.5 rounded-xl flex-shrink-0 transition-colors ${showAddForm ? 'bg-[#008B81] text-white' : 'bg-teal-50 text-teal-700'}`}>
                <PlusCircle className="w-5 h-5" />
@@ -1161,6 +1229,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
               exit={{ height: 0, opacity: 0 }}
               onSubmit={handleCreateDreamSubmit}
               className="mt-4 pt-4 border-t border-slate-100 space-y-4 overflow-hidden"
+              data-form-sueno="crear"
               onClick={(e) => e.stopPropagation()}
             >
                <div className="space-y-1.5 text-left">

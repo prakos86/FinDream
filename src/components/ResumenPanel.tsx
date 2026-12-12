@@ -245,7 +245,8 @@ export default function ResumenPanel({
           <button 
             onClick={(e) => { e.stopPropagation(); handleTap(); setHideBalances(!hideBalances); }}
             className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1 -mr-1 text-emerald-100 hover:text-white hover:bg-white/15 rounded-lg transition cursor-pointer"
-            title={hideBalances ? "Mostrar balance" : "Ocultar balance"}
+            title={hideBalances ? (selectedLanguage === 'EN' ? "Show balance" : "Mostrar balance") : (selectedLanguage === 'EN' ? "Hide balance" : "Ocultar balance")}
+            aria-label={hideBalances ? (selectedLanguage === 'EN' ? "Show balance" : "Mostrar balance") : (selectedLanguage === 'EN' ? "Hide balance" : "Ocultar balance")}
           >
             {hideBalances ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
           </button>
@@ -275,7 +276,8 @@ export default function ResumenPanel({
           <button 
             onClick={(e) => { e.stopPropagation(); handleTap(); setHideBalances(!hideBalances); }}
             className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center p-1 -mr-1 text-red-100 hover:text-white hover:bg-white/15 rounded-lg transition cursor-pointer"
-            title={hideBalances ? "Mostrar balance" : "Ocultar balance"}
+            title={hideBalances ? (selectedLanguage === 'EN' ? "Show balance" : "Mostrar balance") : (selectedLanguage === 'EN' ? "Hide balance" : "Ocultar balance")}
+            aria-label={hideBalances ? (selectedLanguage === 'EN' ? "Show balance" : "Mostrar balance") : (selectedLanguage === 'EN' ? "Hide balance" : "Ocultar balance")}
           >
             {hideBalances ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
           </button>
@@ -310,7 +312,8 @@ export default function ResumenPanel({
           <button 
             onClick={(e) => { e.stopPropagation(); handleTap(); setHideBalances(!hideBalances); }}
             className="p-0.5 text-slate-500 hover:text-slate-600 rounded-md transition cursor-pointer"
-            title={hideBalances ? "Mostrar balance" : "Ocultar balance"}
+            title={hideBalances ? (selectedLanguage === 'EN' ? "Show balance" : "Mostrar balance") : (selectedLanguage === 'EN' ? "Hide balance" : "Ocultar balance")}
+            aria-label={hideBalances ? (selectedLanguage === 'EN' ? "Show balance" : "Mostrar balance") : (selectedLanguage === 'EN' ? "Hide balance" : "Ocultar balance")}
           >
             {hideBalances ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
           </button>

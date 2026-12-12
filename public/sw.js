@@ -1,4 +1,4 @@
-const CACHE_NAME = 'findream-cache-v7';
+const CACHE_NAME = 'findream-cache-v8';
 const urlsToCache = [
   '/',
   '/index.html',
@@ -29,6 +29,16 @@ self.addEventListener('activate', event => {
   );
 });
 
+// Respuesta de último recurso cuando no hay red ni copia en caché: el que pidió el recurso (fetch) recibe un
+// error HTTP normal y lo maneja, en vez de que el service worker falle con un TypeError.
+function respuestaSinConexion() {
+  return new Response(JSON.stringify({ error: 'sin-conexion' }), {
+    status: 503,
+    statusText: 'Service Unavailable',
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' },
+  });
+}
+
 self.addEventListener('fetch', event => {
   // Only intercept GET requests
   if (event.request.method !== 'GET') return;
@@ -46,6 +56,13 @@ self.addEventListener('fetch', event => {
     return; // el navegador maneja la peticion normalmente
   }
   // --- FIN NUEVO ---
+
+  // Solo se intercepta lo del propio sitio. Las APIs de terceros (p. ej. mindicador.cl para la UF) van directo
+  // a la red: nunca se cachean (la caché solo guarda respuestas 'basic'), y si fallan el error llega a la app,
+  // que ya lo maneja, en vez de un TypeError del service worker.
+  try {
+    if (new URL(url).origin !== self.location.origin) return;
+  } catch (e) { return; }
 
   // Network-First with cache fallback strategy
   event.respondWith(
@@ -68,10 +85,14 @@ self.addEventListener('fetch', event => {
           }
           // If the resource is not in cache, fallback to index.html for navigation
           if (event.request.mode === 'navigate') {
-            return caches.match('/index.html');
+            return caches.match('/index.html').then(r => r || respuestaSinConexion());
           }
+          // respondWith exige una Response: antes devolvía undefined y el navegador lanzaba
+          // «Failed to convert value to 'Response'» (p. ej. cuando falla la API de la UF).
+          return respuestaSinConexion();
         });
       })
+      .catch(() => respuestaSinConexion())
   );
 });
 

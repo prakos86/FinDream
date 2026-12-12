@@ -118,7 +118,7 @@ import ResumenPanel from './components/ResumenPanel';
 import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { PrimerUso } from './components/PrimerUso';
-import { PESTANA_INICIO, PESTANAS_PRINCIPALES, SECCIONES_MOVIMIENTOS, pestanaActivaPrincipal, esSeccionDeMovimientos, textosNav, type Pestana } from './navegacion';
+import { PESTANA_INICIO, PESTANAS_PRINCIPALES, SECCIONES_MOVIMIENTOS, pestanaActivaPrincipal, esSeccionDeMovimientos, mostrarTableroConPortada, textosNav, type Pestana } from './navegacion';
 import { clavePrimerUso, debeMostrarPrimerUso } from './primerUso';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
@@ -1038,6 +1038,15 @@ export default function App() {
   const [nuevoPortafolio, setNuevoPortafolio] = useState({ nombre: '', valor: '', plataforma: '' });
   const [activeProductSubTab, setActiveProductSubTab] = useState<'actuales' | 'recomendaciones'>('actuales');
   const [activeInsightSubTab, setActiveInsightSubTab] = useState<'asesor' | 'insights'>('asesor');
+  // El «+» flotante se oculta mientras el formulario de crear o editar un sueño está abierto (QA qc48-09/18)
+  const [formularioSuenoAbierto, setFormularioSuenoAbierto] = useState(false);
+  useEffect(() => {
+    const revisar = () => setFormularioSuenoAbierto(!!document.querySelector('[data-form-sueno]'));
+    revisar();
+    const mo = new MutationObserver(revisar);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => mo.disconnect();
+  }, []);
   const [activeBalanceSubTab, setActiveBalanceSubTab] = useState<'movimientos' | 'recurrentes' | 'cuotas'>('movimientos');
   const [cuotaDetailTx, setCuotaDetailTx] = useState<string | null>(null); // idCuotaPrincipal del modal abierto
   const [expandedMovCuota, setExpandedMovCuota] = useState<string | null>(null); // id de tx expandida en Movimientos
@@ -1538,6 +1547,8 @@ export default function App() {
   const [isAddingOpen, setIsAddingOpen] = useState(false);
   const [autoOpenSubModal, setAutoOpenSubModal] = useState(false);
   const [startVoiceOnAdd, setStartVoiceOnAdd] = useState(false);
+  // La señal de voz vale solo para la apertura actual: al cerrar el formulario (fondo, «x», guardar) se apaga.
+  useEffect(() => { if (!isAddingOpen) setStartVoiceOnAdd(false); }, [isAddingOpen]);
   const [popupInitialChoice, setPopupInitialChoice] = useState<'choice' | 'form' | null>('choice');
   const [prefilledCategory, setPrefilledCategory] = useState<string | null>(null);
   const [initialTransactionForModal, setInitialTransactionForModal] = useState<any | null>(null);
@@ -1673,6 +1684,13 @@ export default function App() {
   const [alertasPresupuesto, setAlertasPresupuesto] = useState<string[]>([]);
   const alertasPresupuestoRef = useRef<string[]>([]);
   const [datosCargados, setDatosCargados] = useState(false);
+  // Esqueleto del sueño mientras llegan los datos, pero no para siempre: si la nube no responde en 10 s se muestra el estado vacío
+  const [esperaDatosAgotada, setEsperaDatosAgotada] = useState(false);
+  useEffect(() => {
+    if (datosCargados) { setEsperaDatosAgotada(false); return; }
+    const t = setTimeout(() => setEsperaDatosAgotada(true), 10000);
+    return () => clearTimeout(t);
+  }, [datosCargados]);
   useEffect(() => {
     if (primerUsoActivo || primerUsoHecho !== false || showSplash) return;
     if (debeMostrarPrimerUso({
@@ -3240,7 +3258,7 @@ export default function App() {
           </div>
           <div className="min-w-0">
             <h1 className="text-[17px] font-black tracking-tight text-slate-900 leading-tight flex items-center gap-1.5 min-w-0">
-              <span className="truncate">{activeTab === 'finance' 
+              <span className="min-w-0 break-words line-clamp-2">{activeTab === 'finance' 
                 ? t('tab_resumen') 
                 : activeTab === 'cloud' 
                   ? t('tab_sueno') 
@@ -3391,6 +3409,7 @@ export default function App() {
             userProfile={userProfile}
             valorUF={valorUF}
             preguntarPrako={{ etiqueta: tn.preguntaSueno, onClick: (nombre) => abrirPrako(tn.preguntaSuenoTexto(nombre)) }}
+            cargando={!datosCargados && isLocalMode !== true && !esperaDatosAgotada}
           />
         ) : activeTab === 'productos' ? (
           <ProductosPanel
@@ -3536,7 +3555,7 @@ export default function App() {
       )}
 
       {/* Floating Action Button (Moved to bottom right to avoid overlap with 5 tabs) */}
-      {activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') && (
+      {activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') && !(activeTab === 'cloud' && formularioSuenoAbierto) && (
         <div className="absolute left-1/2 -translate-x-1/2 z-40"
           style={{
             bottom: 'calc(4rem - 11px + env(safe-area-inset-bottom, 0px))'
@@ -4487,7 +4506,8 @@ export default function App() {
         </CapaAvisos>
         {/* Mientras el splash/login cubre la pantalla, la app de fondo no recibe foco ni la lee el lector de pantalla (QA M14) */}
         <div className="contents" aria-hidden={showSplash || undefined} inert={showSplash || undefined}>
-          {renderAppContent()}
+          {/* Con la portada encima no se pinta el tablero: antes quedaba en el árbol de accesibilidad (y por un instante se veía el sueño al cerrar sesión) */}
+          {mostrarTableroConPortada(showSplash) ? renderAppContent() : null}
         </div>
       </div>
 

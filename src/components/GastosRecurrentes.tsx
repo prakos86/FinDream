@@ -4,6 +4,9 @@ import { createPortal } from 'react-dom';
 /** El formulario se pinta dentro del marco de la app (QA ronda 2: el overlay cubría toda la ventana en escritorio). */
 const enMarcoApp = (nodo: React.ReactElement, marco: HTMLElement | null): React.ReactNode => (marco ? createPortal(nodo, marco) : nodo);
 import { formatearDinero } from '../formatoMoneda';
+import { InputMiles } from './InputMiles';
+import { leerMontoEntero } from '../montoEntero';
+import { ejemploMonto } from '../primerUso';
 import { hoyLocal } from '../fechas';
 import { traducirFormaPago, traducirCategoria, traducirFrecuencia } from '../etiquetas';
 import { formasDePagoRecurrentes } from '../pais';
@@ -70,6 +73,10 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   });
 
   const [formMontoText, setFormMontoText] = useState('');
+  // Último día elegido en Mensual: al volver a Mensual desde Quincenal no se pierde (antes pasaba de 30 a 15)
+  const diaMensualRef = React.useRef<number | undefined>(undefined);
+  if (form.frecuencia === 'Mensual' && form.diasPago && form.diasPago.length === 1) diaMensualRef.current = form.diasPago[0];
+  const [menuMas, setMenuMas] = useState(false);
   const [avisoDiaMinimo, setAvisoDiaMinimo] = useState(false);
 
   // Formateador de moneda
@@ -124,6 +131,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
 
   const handleOpenEdit = (g: GastoRecurrente) => {
     setEditando(g);
+    diaMensualRef.current = undefined;
     setForm({ ...g, tipo: tipoRecurrente(g) });
     setFormMontoText(g.monto.toString());
     setAvisoDiaMinimo(false);
@@ -222,7 +230,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 space-y-6">
+    <div className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 pb-28 space-y-6">
       
       {/* Resumen de comprometido */}
       <div className="bg-gradient-to-br from-[#1E293B] to-[#0F172A] p-5 rounded-3xl shadow-lg border border-slate-800 text-white relative overflow-visible shrink-0">
@@ -470,6 +478,42 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
         )}
       </div>
 
+      {/* «+» flotante de la pestaña Recurrentes: abre un menú con Gasto fijo / Ingreso fijo (mismo lugar que el «+» de las otras pestañas) */}
+      {enMarcoApp(
+        <div
+          id="recurrentes-fab"
+          className={`${marcoApp ? 'absolute' : 'fixed'} left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2`}
+          style={{ bottom: 'calc(4rem - 11px + env(safe-area-inset-bottom, 0px))' }}
+        >
+          {menuMas && (
+            <div role="menu" aria-label={isES ? 'Nuevo recurrente' : 'New recurring'} className="flex flex-row gap-2 mb-[5.75rem] p-1.5 rounded-full bg-white/95 shadow-xl ring-1 ring-slate-200">
+              <button type="button" role="menuitem" id="btn-fab-gasto-fijo"
+                onClick={() => { setMenuMas(false); handleOpenCreate('Gasto'); }}
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#312E81] text-white text-xs font-black shadow-lg cursor-pointer whitespace-nowrap">
+                {isES ? '+ Gasto fijo' : '+ Fixed expense'}
+              </button>
+              <button type="button" role="menuitem" id="btn-fab-ingreso-fijo"
+                onClick={() => { setMenuMas(false); handleOpenCreate('Ingreso'); }}
+                className="min-h-[44px] px-4 py-2 rounded-full bg-[#00897B] text-white text-xs font-black shadow-lg cursor-pointer whitespace-nowrap">
+                {isES ? '+ Ingreso fijo' : '+ Fixed income'}
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            id="btn-recurrentes-plus"
+            aria-haspopup="menu"
+            aria-expanded={menuMas}
+            aria-label={isES ? 'Agregar gasto o ingreso fijo' : 'Add fixed expense or income'}
+            onClick={() => setMenuMas(v => !v)}
+            className={`w-14 h-14 bg-[#0d9488] rounded-full flex items-center justify-center text-white border-[3px] border-white shadow-lg active:scale-95 duration-200 cursor-pointer select-none transition-transform ${menuMas ? 'rotate-45' : ''}`}
+          >
+            <Plus className="w-7 h-7 stroke-[3px]" aria-hidden="true" />
+          </button>
+        </div>,
+        marcoApp
+      )}
+
       {/* Slide-Up modal form */}
       {/* El portal va por fuera de AnimatePresence: AnimatePresence descarta los hijos que no son elementos
           (un portal no lo es), así que «Crear Gasto» / «Crear Ingreso» no abrían nada (ronda UX 1, #28, alta) */}
@@ -551,7 +595,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 </div>
 
                 {/* Monto y Moneda País */}
-                <div id="form-pricing" className="grid grid-cols-2 gap-4">
+                <div id="form-pricing" className="grid grid-cols-[1.2fr_1fr] gap-4">
                   <div>
                     <label className="block text-[11px] font-black uppercase text-slate-500 mb-2">
                       {isES ? 'Monto' : 'Amount'}
@@ -560,16 +604,13 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                       <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-500 font-black text-sm">
                         {currencySymbol}
                       </span>
-                      <input
-                        type="text"
+                      <InputMiles
+                        id="input-monto-recurrente"
                         required
-                        placeholder="0"
-                        value={formMontoText}
-                        onChange={e => {
-                          const val = e.target.value.replace(/[^0-9]/g, '');
-                          setFormMontoText(val);
-                        }}
-                        className="w-full pl-8 pr-4 py-3 bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl outline-none font-extrabold text-slate-800 text-sm"
+                        placeholder={ejemploMonto(effectiveCountry === 'CL' ? 8500 : 25000, isES ? 'ES' : 'EN')}
+                        valor={leerMontoEntero(formMontoText) || null}
+                        onValor={n => setFormMontoText(n > 0 ? String(n) : '')}
+                        className="w-full pl-8 pr-2 py-3 bg-slate-50 border border-slate-300 focus:border-indigo-500 rounded-xl outline-none font-extrabold text-slate-800 text-sm placeholder:text-xs"
                       />
                     </div>
                   </div>
@@ -586,7 +627,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 </div>
 
                 {/* Categoría y Método de Pago */}
-                <div className={`grid gap-4 ${form.tipo === 'Ingreso' ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                <div className="grid gap-4 grid-cols-1">
                   {form.tipo !== 'Ingreso' && (
                   <div>
                     <label className="block text-[11px] font-black uppercase text-slate-500 mb-2">
@@ -613,7 +654,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                     <select
                       value={form.metodoPago || 'Efectivo'}
                       onChange={e => setForm({ ...form, metodoPago: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
+                      className="w-full pl-4 pr-9 py-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
                     >
                       {formasDePagoRecurrentes(effectiveCountry).map(m => (
                         <option key={m} value={m}>{traducirFormaPago(m, selectedLanguage)}</option>
@@ -638,7 +679,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                             ...form,
                             frecuencia: freq,
                             // Mensual deja solo el primer día; Quincenal sugiere 15 y 30 (ver diasAlCambiarFrecuencia)
-                            diasPago: diasAlCambiarFrecuencia(freq, form.diasPago)
+                            diasPago: diasAlCambiarFrecuencia(freq, form.diasPago, diaMensualRef.current)
                           })}
                           className={`py-2 px-1 text-[10.5px] font-black uppercase tracking-tight rounded-xl border transition cursor-pointer ${
                             isSelected 
