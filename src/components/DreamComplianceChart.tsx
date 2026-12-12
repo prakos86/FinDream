@@ -906,10 +906,10 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
                       : 'bg-slate-50 text-slate-800 border-slate-200/80 hover:bg-slate-100/90'
                   }`}
                 >
-                <div className="flex justify-between items-center w-full">
-                  <div className="flex items-center gap-2 min-w-0 flex-1 mr-2">
+                <div className="flex flex-wrap justify-between items-center gap-y-1 w-full">
+                  <div className="flex items-center gap-2 min-w-0 max-w-full mr-2">
                     <div className={`w-2.5 h-2.5 rounded-full shrink-0 ${isSelected ? 'bg-teal-400 animate-pulse' : 'bg-slate-400'}`} />
-                    <span className="font-extrabold text-sm min-w-0 flex-1 line-clamp-2 break-words" title={s.nombre}>{s.nombre}</span>
+                    <span className="font-extrabold text-sm min-w-0 line-clamp-2 break-words" title={s.nombre}>{s.nombre}</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-xs font-black shrink-0">
                     <span className={`whitespace-nowrap ${isSelected ? "text-teal-300" : "text-indigo-700"}`}>
