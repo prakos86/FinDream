@@ -241,7 +241,7 @@ describe('QA PR #48: detalles de Sueños, Recurrentes y Balance', () => {
   it('el nombre del sueño no se parte en dos líneas si cabe', () => {
     const dc = leer('src', 'components', 'DreamComplianceChart.tsx');
     // nombres cortos en una línea; los largos se ajustan hasta dos líneas sin empujar el costo fuera de la tarjeta
-    expect(dc).toContain('font-extrabold text-sm min-w-0 line-clamp-2 break-words');
+    expect(dc).toContain('font-extrabold text-sm min-w-0 flex-1 line-clamp-2 break-words');
     expect(dc).toContain('flex items-center gap-2 min-w-0 flex-1 mr-2');
     expect(dc).toContain('flex items-center gap-1.5 text-xs font-black shrink-0');
   });
