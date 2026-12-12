@@ -39,7 +39,8 @@ interface DreamComplianceChartProps {
  * Fila del título de un sueño. El costo y las acciones (shrink-0) se quedan a la derecha
  * mientras el nombre quepa junto a ellos en una o dos líneas sin partir palabras
  * (el bloque del nombre no baja de su min-content, es decir, su palabra más larga).
- * Solo si aun así el lado derecho se sale de la tarjeta, pasa debajo del nombre.
+ * Solo si aun así el lado derecho se sale de la tarjeta, o el nombre queda cortado
+ * (no cabe ni en dos líneas junto a las acciones), pasan debajo del nombre.
  */
 const FilaTituloSueno: React.FC<{ deps: unknown; children: React.ReactNode }> = ({ deps, children }) => {
   const ref = useRef<HTMLDivElement>(null);
@@ -55,8 +56,11 @@ const FilaTituloSueno: React.FC<{ deps: unknown; children: React.ReactNode }> = 
       row.style.flexWrap = 'nowrap';
       const limite = card.getBoundingClientRect().right - 1; // borde interior de la tarjeta
       const seSale = right.getBoundingClientRect().right > limite + 0.5;
+      // El nombre no cabe junto a las acciones ni en dos líneas: queda cortado por line-clamp-2
+      const nombre = row.firstElementChild?.querySelector<HTMLElement>('[title]');
+      const cortado = !!nombre && nombre.scrollHeight > nombre.clientHeight + 1;
       row.style.flexWrap = antes;
-      setApilar(seSale);
+      setApilar(seSale || cortado);
     };
     medir();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
