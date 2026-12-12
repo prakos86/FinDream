@@ -627,7 +627,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                 </div>
 
                 {/* Categoría y Método de Pago */}
-                <div className={`grid gap-4 ${form.tipo === 'Ingreso' ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                <div className="grid gap-4 grid-cols-1">
                   {form.tipo !== 'Ingreso' && (
                   <div>
                     <label className="block text-[11px] font-black uppercase text-slate-500 mb-2">
@@ -654,7 +654,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
                     <select
                       value={form.metodoPago || 'Efectivo'}
                       onChange={e => setForm({ ...form, metodoPago: e.target.value })}
-                      className="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
+                      className="w-full pl-4 pr-9 py-3 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-800 text-xs outline-none cursor-pointer"
                     >
                       {formasDePagoRecurrentes(effectiveCountry).map(m => (
                         <option key={m} value={m}>{traducirFormaPago(m, selectedLanguage)}</option>

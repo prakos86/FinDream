@@ -223,3 +223,22 @@ describe('UI pulido: service worker', () => {
     expect(sw).toContain("findream-cache-v8");
   });
 });
+
+describe('QA PR #48: detalles de Sueños, Recurrentes y Balance', () => {
+  it('Sueños deja espacio inferior para que el «+» no tape el contenido', () => {
+    expect(leer('src', 'components', 'SuenosPanel.tsx')).toContain('p-5 pb-24 space-y-5');
+  });
+  it('el medio de pago del recurrente ocupa todo el ancho (no se corta «Tarjeta de Crédito»)', () => {
+    const g = leer('src', 'components', 'GastosRecurrentes.tsx');
+    expect(g).toContain('<div className="grid gap-4 grid-cols-1">');
+  });
+  it('el ojo de Balance tiene etiqueta en inglés cuando el idioma es EN', () => {
+    const r = leer('src', 'components', 'ResumenPanel.tsx');
+    expect(r).toContain('"Hide balance"');
+    expect(r).toContain('"Show balance"');
+    expect((r.match(/aria-label=\{hideBalances/g) || []).length).toBe(3);
+  });
+  it('el nombre del sueño no se parte en dos líneas si cabe', () => {
+    expect(leer('src', 'components', 'DreamComplianceChart.tsx')).toContain('font-extrabold text-sm whitespace-nowrap');
+  });
+});
