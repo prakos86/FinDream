@@ -4916,6 +4916,7 @@ export default function App() {
             onToggleMute={() => setIsMuted(!isMuted)}
             selectedLanguage={selectedLanguage}
             avisoInicial={avisoPostBorrado}
+            onCambiarIdioma={setSelectedLanguage}
           />
         )}
       </AnimatePresence>
