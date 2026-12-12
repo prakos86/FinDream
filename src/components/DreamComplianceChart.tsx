@@ -60,9 +60,13 @@ const FilaTituloSueno: React.FC<{ deps: unknown; children: React.ReactNode }> = 
       const nombre = row.firstElementChild?.querySelector<HTMLElement>('[title]');
       const cortado = !!nombre && nombre.scrollHeight > nombre.clientHeight + 1;
       row.style.flexWrap = antes;
-      // Que el nombre quede recortado junto a las acciones no justifica bajar el costo:
-      // solo se apila si el lado derecho se sale de la tarjeta (384 px con nombre largo).
-      setApilar(seSale);
+      // UX ronda 4, opción (b): el costo baja si el nombre queda cortado junto a él, o si al
+      // nombre le quedan menos de ~130 px y no cabe en una línea (columna demasiado estrecha).
+      const anchoNombre = nombre ? nombre.getBoundingClientRect().width : Infinity;
+      const linea = nombre ? parseFloat(getComputedStyle(nombre).lineHeight) || 20 : 20;
+      const variasLineas = !!nombre && nombre.getBoundingClientRect().height > linea * 1.5;
+      const estrecho = anchoNombre < 130 && variasLineas && (nombre?.textContent || '').trim().length > 12;
+      setApilar(seSale || cortado || estrecho);
     };
     medir();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
