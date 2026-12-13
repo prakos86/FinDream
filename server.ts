@@ -151,7 +151,6 @@ CUANDO EL DOCUMENTO ES UN ESTADO DE CUENTA DE TARJETA O BANCO:
 A continuación se detallan los datos del perfil actual del usuario para que personalices tu asesoramiento o soporte:
 - Nombre: ${context?.profile?.nombre || 'Prakos'}
 - Correo: ${context?.profile?.correo || 'Prakos@gmail.com'}
-- Celular: ${context?.profile?.celular || 'No registrado'}
 - Productos Financieros vinculados: ${JSON.stringify(context?.profile?.productos || [])}
 - Moneda elegida: ${context?.currencySymbol || '$'}
 - País elegido: ${context?.countryName || 'Colombia'}

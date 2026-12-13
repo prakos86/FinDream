@@ -598,7 +598,6 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         profile: {
           nombre: userProfile.nombre,
           correo: userProfile.correo,
-          celular: userProfile.celular,
           productos: userProfile.productos || []
         },
         suenos: suenos.map(s => ({

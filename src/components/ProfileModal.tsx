@@ -166,6 +166,15 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   guardarCelularRef.current = guardarCelular;
   // Si se cierra el perfil con el campo aún enfocado, se guarda igual.
   React.useEffect(() => () => { if (celularEnFoco.current) guardarCelularRef.current(); }, []);
+  // Al cambiar de país o idioma, el error visible se vuelve a calcular con las reglas nuevas,
+  // sin esperar a salir del campo. Si todavía no había error y se está escribiendo, no se adelanta.
+  React.useEffect(() => {
+    const valor = celularRef.current.trim();
+    setCelularError(prev => {
+      if (!prev && (celularEnFoco.current || !valor)) return prev;
+      return errorTelefono(valor, selectedCountry, selectedLanguage === 'EN' ? 'EN' : 'ES');
+    });
+  }, [selectedCountry, selectedLanguage]);
   const activeBanks = getBanks(selectedCountry);
   const activeProducts = getCreditProducts(selectedCountry);
   const activeFranchises = getFranchises(selectedCountry);

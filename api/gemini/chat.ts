@@ -64,7 +64,6 @@ CUANDO EL DOCUMENTO ES UN ESTADO DE CUENTA DE TARJETA O BANCO:
 A continuación se detallan los datos del perfil actual del usuario para que personalices tu asesoramiento o soporte:
 - Nombre: ${context?.profile?.nombre || 'Prakos'}
 - Correo: ${context?.profile?.correo || 'Prakos@gmail.com'}
-- Celular: ${context?.profile?.celular || 'No registrado'}
 - Fecha actual del sistema: ${context?.fechaHoy || new Date().toISOString().split('T')[0]}
 - Productos Financieros vinculados (solo referencia): ver lista completa con IDs abajo
 - Moneda elegida: ${context?.currencySymbol || '$'}
