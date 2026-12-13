@@ -36,7 +36,7 @@ export const textosPlanes = (idioma: Idioma) => {
         SIN_SESION: 'Inicia sesión para canjear un código.',
         DEMASIADOS: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
         RED: 'No se pudo canjear el código. Revisa tu conexión e inténtalo de nuevo.',
-        PLANES_APAGADOS: 'Los códigos de descuento se activarán más adelante, cuando lancemos los planes. Por ahora FinDream es gratis.',
+        PLANES_APAGADOS: 'Los códigos se podrán usar más adelante, cuando lancemos los planes. No guardamos el código que escribiste. Por ahora FinDream es gratis.',
       }
     : {
         CODIGO_NO_VALIDO: 'That code is not valid.',
@@ -50,7 +50,7 @@ export const textosPlanes = (idioma: Idioma) => {
         SIN_SESION: 'Sign in to redeem a code.',
         DEMASIADOS: 'Too many attempts. Wait a few minutes and try again.',
         RED: 'Could not redeem the code. Check your connection and try again.',
-        PLANES_APAGADOS: 'Discount codes will be available later, when we launch plans. For now FinDream is free.',
+        PLANES_APAGADOS: "Codes will work later, when we launch plans. We don't save the code you entered. For now FinDream is free.",
       };
   return {
     nombresPlan,
@@ -69,6 +69,7 @@ export const textosPlanes = (idioma: Idioma) => {
     aproximado: es ? 'No pudimos actualizar tu plan. Te mostramos una fecha aproximada.' : "We couldn't update your plan. We're showing an approximate date.",
     // Código
     tienesCodigo: es ? '¿Tienes un código?' : 'Have a code?',
+    codigosNoActivos: es ? 'Los códigos todavía no están activos.' : "Codes aren't active yet.",
     placeholderCodigo: es ? 'Escribe tu código' : 'Enter your code',
     canjear: es ? 'Canjear' : 'Redeem',
     canjeando: es ? 'Canjeando…' : 'Redeeming…',

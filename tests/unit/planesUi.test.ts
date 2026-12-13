@@ -250,7 +250,47 @@ describe('planes apagados: solo el campo del código', () => {
   });
 
   it('el mensaje de planes apagados está en ES y EN y es informativo', () => {
-    expect(textosPlanes('ES').errores.PLANES_APAGADOS).toBe('Los códigos de descuento se activarán más adelante, cuando lancemos los planes. Por ahora FinDream es gratis.');
-    expect(textosPlanes('EN').errores.PLANES_APAGADOS).toBe('Discount codes will be available later, when we launch plans. For now FinDream is free.');
+    expect(textosPlanes('ES').errores.PLANES_APAGADOS).toBe('Los códigos se podrán usar más adelante, cuando lancemos los planes. No guardamos el código que escribiste. Por ahora FinDream es gratis.');
+    expect(textosPlanes('EN').errores.PLANES_APAGADOS).toBe("Codes will work later, when we launch plans. We don't save the code you entered. For now FinDream is free.");
+  });
+});
+
+describe('ronda UX 3: campo de código con planes apagados', () => {
+  const leer = (p: string) => readFileSync(join(__dirname, '../..', p), 'utf8');
+  const tarjeta = (idioma: 'ES' | 'EN') => renderToStaticMarkup(h(TarjetaCodigo, { idioma, onCanjear: canjear }));
+
+  it('línea fija bajo el campo: «Los códigos todavía no están activos.» / «Codes aren\'t active yet.»', () => {
+    expect(tarjeta('ES')).toContain('Los códigos todavía no están activos.');
+    expect(tarjeta('EN')).toContain('Codes aren&#x27;t active yet.');
+  });
+
+  it('«códigos» a secas: ningún texto visible dice «códigos de descuento» ni «discount codes»', () => {
+    for (const f of ['src/planesTextos.ts', 'src/components/CodigoCanje.tsx', 'src/components/PlanesUi.tsx', 'api/_lib/planes/http.ts']) {
+      expect(leer(f).toLowerCase(), f).not.toMatch(/c[oó]digos de descuento|discount codes/);
+    }
+    expect(tarjeta('ES')).not.toMatch(/descuento/i);
+  });
+
+  it('con planes apagados cualquier texto muestra la nota neutra, se limpia el campo y no hay error rojo', () => {
+    const c = leer('src/components/CodigoCanje.tsx');
+    expect(c).toContain('if (planesApagados) {');
+    expect(c).toContain("const propio = err === 'SIN_SESION' || err === 'DEMASIADOS' || err === 'RED' ? err : 'PLANES_APAGADOS';");
+    expect(c).toContain("mensaje.error === 'PLANES_APAGADOS' || planesApagados");
+    expect(leer('src/components/PlanesUi.tsx')).toContain('planesApagados />');
+  });
+});
+
+describe('QA bajos: textos de IA y chat en pantallas bajas', () => {
+  const leer = (p: string) => readFileSync(join(__dirname, '../..', p), 'utf8');
+  it('«AI Reason» y «AI MATCHED» se traducen en español', () => {
+    const p = leer('src/components/ProductosPanel.tsx');
+    expect(p).not.toContain('<strong>AI Reason:</strong>');
+    expect(p).toContain("'Motivo IA:'");
+    expect(p).toContain("'COINCIDE CON IA ⭐'");
+    expect(p).toContain("'AI MATCHED ⭐'");
+  });
+  it('en pantallas de hasta 600 px de alto el área de mensajes del chat tiene alto mínimo de 40dvh', () => {
+    expect(leer('src/components/ChatPanel.tsx')).toContain('[@media(max-height:600px)]:min-h-[40dvh]');
+    expect(leer('src/components/InsightsPanel.tsx')).toContain('[@media(max-height:600px)]:overflow-y-auto');
   });
 });

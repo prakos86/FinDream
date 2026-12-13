@@ -21,4 +21,4 @@ export const MENSAJE_CANJE: Record<ErrorCanje, string> = {
 
 /** Planes apagados: los códigos no hacen nada todavía. */
 export const MENSAJE_PLANES_APAGADOS =
-  'Los códigos de descuento se activarán más adelante, cuando lancemos los planes. Por ahora FinDream es gratis.';
+  'Los códigos se podrán usar más adelante, cuando lancemos los planes. No guardamos el código que escribiste. Por ahora FinDream es gratis.';

@@ -673,7 +673,7 @@ export default function ProductosPanel({
                                 className="bg-white rounded-3xl p-5 shadow-[0_4px_20px_rgba(0,0,0,0.02)] border border-[#00897B]/10 hover:border-[#00897B]/25 transition relative overflow-hidden text-left"
                               >
                                 <span className="absolute top-0 right-0 bg-gradient-to-l from-indigo-600 to-[#00897B] text-white font-black text-[7.5px] uppercase tracking-widest px-2.5 py-1 rounded-bl-xl shadow-xs">
-                                  AI MATCHED ⭐
+                                  {selectedLanguage === 'ES' ? 'COINCIDE CON IA ⭐' : 'AI MATCHED ⭐'}
                                 </span>
 
                                 <div className="space-y-3">
@@ -695,7 +695,7 @@ export default function ProductosPanel({
 
                                   {/* AI explanation */}
                                   <p className="text-[10.5px] text-slate-600 bg-indigo-50/25 p-3 rounded-xl border border-indigo-200/10 italic leading-normal">
-                                    💡 <strong>AI Reason:</strong> {rec.razon}
+                                    💡 <strong>{selectedLanguage === 'ES' ? 'Motivo IA:' : 'AI Reason:'}</strong> {rec.razon}
                                   </p>
 
                                   {/* Benefits list */}

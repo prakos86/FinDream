@@ -1170,7 +1170,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           </div>
         </div>
 
-        <div id="chat-messages-container" className="flex-1 overflow-y-auto space-y-3.5 pr-1 py-1 no-scrollbar flex flex-col text-left">
+        <div id="chat-messages-container" className="flex-1 overflow-y-auto space-y-3.5 pr-1 py-1 no-scrollbar flex flex-col text-left [@media(max-height:600px)]:min-h-[40dvh]">
           {chatMessages.map((msg) => {
             const isUser = msg.sender === 'user';
             return (
@@ -1225,7 +1225,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
         </div>
 
         {/* Chips en dos columnas que se ajustan en dos líneas: antes se cortaban (UX 1, M4) */}
-        <div className="my-2 pt-1 grid grid-cols-2 gap-2 shrink-0">
+        <div className="my-2 pt-1 grid grid-cols-2 gap-2 shrink-0 [@media(max-height:600px)]:my-1">
           {[
             { label: t('chat_suggest_1'), query: selectedLanguage === 'ES' ? 'Analiza mi situación financiera actual' : 'Analyze my current financial situation' },
             { label: t('chat_suggest_2'), query: selectedLanguage === 'ES' ? '¿Cómo puedo lograr mi sueño más rápido?' : 'How can I achieve my dream faster?' },

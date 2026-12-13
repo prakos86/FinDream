@@ -10,10 +10,15 @@ interface CodigoCanjeProps {
   onCanjear: (codigo: string) => Promise<ResultadoCanjeCliente>;
   /** Prefijo para los id (Mi Cuenta y Planes pueden estar abiertos a la vez). */
   idBase: string;
+  /**
+   * Planes apagados: cualquier texto escrito muestra la misma nota neutra (sin error rojo de formato),
+   * se limpia el campo y hay una línea fija «Los códigos todavía no están activos.».
+   */
+  planesApagados?: boolean;
 }
 
 /** Campo «¿Tienes un código?»: canjea un código de amigos y familia contra el servidor. */
-export const CodigoCanje: React.FC<CodigoCanjeProps> = ({ idioma, codigoCanjeado, onCanjear, idBase }) => {
+export const CodigoCanje: React.FC<CodigoCanjeProps> = ({ idioma, codigoCanjeado, onCanjear, idBase, planesApagados = false }) => {
   const t = textosPlanes(idioma);
   const [codigo, setCodigo] = useState('');
   const [trabajando, setTrabajando] = useState(false);
@@ -29,8 +34,17 @@ export const CodigoCanje: React.FC<CodigoCanjeProps> = ({ idioma, codigoCanjeado
     if (trabajando) return;
     setTrabajando(true);
     setMensaje(null);
+    // Planes apagados: se consulta igual al servidor (que no guarda nada), pero la nota es siempre la misma.
     const r = await onCanjear(codigo);
     setTrabajando(false);
+    if (planesApagados) {
+      const err = r.ok === false ? (r as { error: keyof typeof t.errores }).error : null;
+      setCodigo('');
+      // Solo los avisos que no dependen del código (sin sesión, demasiados intentos, sin conexión) se muestran tal cual, en neutro.
+      const propio = err === 'SIN_SESION' || err === 'DEMASIADOS' || err === 'RED' ? err : 'PLANES_APAGADOS';
+      setMensaje({ tipo: 'error', error: propio });
+      return;
+    }
     if (r.ok === true) {
       setCodigo('');
       setMensaje({ tipo: 'ok', meses: r.meses, planHasta: r.planHasta });
@@ -75,8 +89,13 @@ export const CodigoCanje: React.FC<CodigoCanjeProps> = ({ idioma, codigoCanjeado
           </button>
         </div>
       )}
+      {planesApagados && !codigoCanjeado && (
+        <p id={idBase + '-ayuda'} data-testid="codigo-ayuda" className="text-[11px] font-medium text-slate-500 px-1">
+          {t.codigosNoActivos}
+        </p>
+      )}
       {mensaje && (() => {
-        const apagado = mensaje.tipo === 'error' && mensaje.error === 'PLANES_APAGADOS';
+        const apagado = mensaje.tipo === 'error' && (mensaje.error === 'PLANES_APAGADOS' || planesApagados);
         const clase = mensaje.tipo === 'ok'
           ? 'text-teal-800 bg-teal-50 border-teal-100'
           : apagado ? 'text-slate-700 bg-slate-50 border-slate-200' : 'text-rose-700 bg-rose-50 border-rose-100';

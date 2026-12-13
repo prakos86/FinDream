@@ -16,8 +16,10 @@ Con los planes apagados:
 
 * `POST /api/planes/estado` → `200 { ok: true, activos: false }`. No lee ni escribe la cuenta: no inicia la prueba ni crea `plan`.
 * `POST /api/planes/canjear` → valida el formato (código de 3 a 32 letras, números, `-` o `_`; si no, `400 FORMATO`) y responde
-  `200 { ok: false, codigo: 'PLANES_APAGADOS' }` con el mensaje «Los códigos de descuento se activarán más adelante, cuando lancemos los
-  planes. Por ahora FinDream es gratis.» (ES) / «Discount codes will be available later, when we launch plans. For now FinDream is free.» (EN).
+  `200 { ok: false, codigo: 'PLANES_APAGADOS' }` con el mensaje «Los códigos se podrán usar más adelante, cuando lancemos los
+  planes. No guardamos el código que escribiste. Por ahora FinDream es gratis.» (ES) / «Codes will work later, when we launch plans. We don't save the code you entered. For now FinDream is free.» (EN).
+  En la app, con los planes apagados, cualquier texto escrito muestra esa misma nota neutra (sin error rojo de formato) y el campo se limpia;
+  bajo el campo hay una línea fija: «Los códigos todavía no están activos.» / «Codes aren't active yet.»
   **No consulta el código, no suma usos y no otorga nada.**
 * Cliente (`usePlan`): estado «sin plan», `bloqueaEscritura` siempre falso; no hay banner, pantalla de planes ni tarjeta «Mi plan»; Mi Cuenta
   muestra solo `TarjetaCodigo` (el campo del código).

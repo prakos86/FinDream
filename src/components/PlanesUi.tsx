@@ -81,7 +81,7 @@ export const TarjetaCodigo: React.FC<TarjetaCodigoProps> = ({ idioma, onCanjear 
   const t = textosPlanes(idioma);
   return (
     <section id="codigo-card" aria-label={t.tienesCodigo} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm text-left">
-      <CodigoCanje idioma={idioma} idBase="cuenta" codigoCanjeado={null} onCanjear={onCanjear} />
+      <CodigoCanje idioma={idioma} idBase="cuenta" codigoCanjeado={null} onCanjear={onCanjear} planesApagados />
     </section>
   );
 };

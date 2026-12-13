@@ -223,7 +223,7 @@ describe('rutas /api/planes/*', () => {
     const b = await llamar('canjear', { codigo: 'FAMILIA3' });
     expect(b.code).toBe(200);
     expect(b.body).toMatchObject({ ok: false, codigo: 'PLANES_APAGADOS' });
-    expect(b.body.error).toContain('Los códigos de descuento se activarán más adelante');
+    expect(b.body.error).toContain('Los códigos se podrán usar más adelante');
   });
 
   it('PLANES APAGADOS (interruptor config/planes.activos en falso): no inicia prueba, no otorga plan y no consume usos', async () => {
