@@ -17,7 +17,12 @@ export const CodigoCanje: React.FC<CodigoCanjeProps> = ({ idioma, codigoCanjeado
   const t = textosPlanes(idioma);
   const [codigo, setCodigo] = useState('');
   const [trabajando, setTrabajando] = useState(false);
-  const [mensaje, setMensaje] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  // Se guarda el código del mensaje, no el texto: así se vuelve a traducir si cambia el idioma (QA PR #52).
+  const [mensaje, setMensaje] = useState<
+    | { tipo: 'ok'; meses: number; planHasta: Date }
+    | { tipo: 'error'; error: keyof ReturnType<typeof textosPlanes>['errores'] }
+    | null
+  >(null);
 
   const enviar = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,9 +33,9 @@ export const CodigoCanje: React.FC<CodigoCanjeProps> = ({ idioma, codigoCanjeado
     setTrabajando(false);
     if (r.ok === true) {
       setCodigo('');
-      setMensaje({ tipo: 'ok', texto: t.exitoCodigo(r.meses, r.planHasta) });
+      setMensaje({ tipo: 'ok', meses: r.meses, planHasta: r.planHasta });
     } else {
-      setMensaje({ tipo: 'error', texto: t.errores[(r as { error: keyof typeof t.errores }).error] });
+      setMensaje({ tipo: 'error', error: (r as { error: keyof typeof t.errores }).error });
     }
   };
 
@@ -63,7 +68,7 @@ export const CodigoCanje: React.FC<CodigoCanjeProps> = ({ idioma, codigoCanjeado
           <button
             type="submit"
             disabled={trabajando || codigo.trim().length === 0}
-            className="min-h-[44px] px-4 rounded-xl bg-[#00796B] text-white text-xs font-black uppercase tracking-wide disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+            className="min-h-[44px] px-4 rounded-xl bg-[#00796B] text-white text-xs font-black uppercase tracking-wide disabled:bg-slate-200 disabled:text-slate-600 disabled:cursor-not-allowed flex items-center justify-center gap-1.5 cursor-pointer"
           >
             {trabajando && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
             <span>{trabajando ? t.canjeando : t.canjear}</span>
@@ -75,7 +80,7 @@ export const CodigoCanje: React.FC<CodigoCanjeProps> = ({ idioma, codigoCanjeado
           role={mensaje.tipo === 'error' ? 'alert' : 'status'}
           className={`text-xs font-bold rounded-xl px-3 py-2 border break-words ${mensaje.tipo === 'ok' ? 'text-teal-800 bg-teal-50 border-teal-100' : 'text-rose-700 bg-rose-50 border-rose-100'}`}
         >
-          {mensaje.texto}
+          {mensaje.tipo === 'ok' ? t.exitoCodigo(mensaje.meses, mensaje.planHasta) : t.errores[mensaje.error]}
         </p>
       )}
     </form>

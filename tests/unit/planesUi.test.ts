@@ -31,7 +31,7 @@ describe('pantalla de planes', () => {
 
   it('Colombia: precios de lista, equivalente por mes y ahorro (−16 % y −30 %)', () => {
     const s = html('CO');
-    for (const txt of ['COP 11.900', 'COP 29.900', 'COP 99.900', '≈ COP 9.967 al mes', '≈ COP 8.325 al mes', 'COP 11.900 al mes', 'Ahorras 16 %', 'Ahorras 30 %', 'COP 5.800', 'COP 42.900']) {
+    for (const txt of ['COP 11.900', 'COP 29.900', 'COP 99.900', '≈ COP 9.967 al mes', '≈ COP 8.325 al mes', 'COP 29.900 cada 3 meses', 'COP 99.900 al año, en un solo pago', 'Ahorras 16 %', 'Ahorras 30 %', 'COP 5.800', 'COP 42.900']) {
       expect(s, txt).toContain(txt);
     }
     expect(s).not.toContain('CLP');
@@ -50,13 +50,33 @@ describe('pantalla de planes', () => {
     expect(s).toContain('FinDream plans');
     expect(s).toContain('Save 16%');
     expect(s).toContain('Have a code?');
-    expect(s).toContain('Pay');
+    expect(s).toContain('Payments are coming soon. Nothing is charged for now.');
+    expect(s).toContain('Recommended');
+    expect(s).toContain('COP 99.900 per year, one payment');
+    expect(s).toContain('Prices in Colombian pesos (COP).');
+    expect(s).not.toContain('>Pay<');
   });
 
-  it('tres planes, un botón «Pagar» por plan y el campo «¿Tienes un código?»', () => {
+  it('A1: ningún botón «Pagar»; un solo aviso arriba de que los pagos llegan pronto', () => {
     const s = html('CO');
     expect(s.match(/data-plan="/g)).toHaveLength(3);
-    expect(s.match(/>Pagar</g)).toHaveLength(3);
+    expect(s).not.toContain('Pagar');
+    expect(s.match(/Los pagos llegarán pronto\. Por ahora no se cobra nada\./g)).toHaveLength(1);
+    expect(s.indexOf('planes-aviso-pagos')).toBeLessThan(s.indexOf('data-plan="'));
+  });
+
+  it('M1/M2/M3: qué incluyen, la prueba sin costo, el código que suma meses y «Recomendado» en el anual', () => {
+    const s = html('CO');
+    expect(s).toContain('Todos los planes incluyen FinDream completo: movimientos, recurrentes, sueños y Finn.');
+    expect(s).toContain('Tu primer mes no tiene costo y no pedimos tarjeta.');
+    expect(s).toContain('Si tu plan termina, por ahora puedes seguir usando FinDream.');
+    expect(s).toContain('Sus meses se suman a los que te quedan.');
+    expect(s).toContain('Recomendado');
+    expect(s.indexOf('Recomendado')).toBeGreaterThan(s.indexOf('data-plan="anual"'));
+    expect(s).toContain('Precios en pesos colombianos (COP).');
+    expect(html('CL')).toContain('Precios en pesos chilenos (CLP).');
+    expect(s).toContain('id="planes-titulo"');
+    expect(s).toContain('tabindex="-1"');
     expect(s).toContain('¿Tienes un código?');
     expect(s).toContain('Prueba');
     expect(s).toContain('Te quedan 31 días');
@@ -68,11 +88,13 @@ describe('pantalla de planes', () => {
     }))).toBe('');
   });
 
-  it('la nota de solo lectura solo aparece con el interruptor encendido', () => {
+  it('M5: qué pasa al terminar depende del interruptor de solo lectura', () => {
     const base = { abierto: true, onCerrar: () => {}, pais: 'CO' as const, idioma: 'ES' as const, provisional: false, codigoCanjeado: null, onCanjear: canjear };
-    const t = textosPlanes('ES').notaSoloLectura;
-    expect(renderToStaticMarkup(h(PlanesPantalla, { ...base, estado: prueba('2027-01-13T12:00:00Z', false) }))).not.toContain(t);
-    expect(renderToStaticMarkup(h(PlanesPantalla, { ...base, estado: prueba('2027-01-13T12:00:00Z', true) }))).toContain(t);
+    const apagado = renderToStaticMarkup(h(PlanesPantalla, { ...base, estado: prueba('2027-01-13T12:00:00Z', false) }));
+    const encendido = renderToStaticMarkup(h(PlanesPantalla, { ...base, estado: prueba('2027-01-13T12:00:00Z', true) }));
+    expect(apagado).toContain('Si tu plan termina, por ahora puedes seguir usando FinDream.');
+    expect(encendido).toContain('Si tu plan termina, podrás seguir viendo todos tus datos, pero no agregar ni editar');
+    expect(encendido).not.toContain('por ahora puedes seguir usando');
   });
 });
 
@@ -104,7 +126,7 @@ describe('Mi plan y código', () => {
     const s = renderToStaticMarkup(h(TarjetaPlan, { idioma: 'ES', estado: vacio, provisional: false, codigoCanjeado: null, onCanjear: canjear, onVerPlanes: () => {} }));
     expect(s).toContain('Revisando tu plan…');
     const aprox = renderToStaticMarkup(h(TarjetaPlan, { idioma: 'ES', estado: prueba('2027-01-13T12:00:00Z'), provisional: true, codigoCanjeado: null, onCanjear: canjear, onVerPlanes: () => {} }));
-    expect(aprox).toContain('Fecha aproximada');
+    expect(aprox).toContain('No pudimos actualizar tu plan. Te mostramos una fecha aproximada.');
   });
 });
 
@@ -117,8 +139,10 @@ describe('banner de plan', () => {
     expect(s).toContain('Tu plan terminó');
     expect(s).toContain('no agregar ni editar movimientos, recurrentes o sueños');
     expect(s).toContain('Ver planes');
+    expect(s).toContain('¿Tienes un código? Canjéalo para seguir.');
     expect(s).toContain('role="alert"');
     expect(banner(prueba('2026-12-01T12:00:00Z', true), 'EN')).toContain('See plans');
+    expect(banner(prueba('2026-12-01T12:00:00Z', true), 'EN')).toContain('Have a code? Redeem it to continue.');
   });
 
   it('plan vencido con el interruptor APAGADO: no hay banner ni bloqueo', () => {
@@ -126,15 +150,25 @@ describe('banner de plan', () => {
     expect(prueba('2026-12-01T12:00:00Z', false).bloqueaEscritura).toBe(false);
   });
 
+  it('M4: el aviso de vencimiento usa el nombre del plan, no siempre «prueba»', () => {
+    const familia = estadoDelPlan({ plan: 'familia', planHasta: '2026-12-18T12:00:00Z' }, ahora, false);
+    expect(banner(familia)).toContain('Tu plan Amigos y familia termina en 5 días.');
+    expect(banner(familia).replace('banner-prueba-por-vencer', '')).not.toContain('prueba');
+    expect(banner(familia, 'EN')).toContain('Your Friends &amp; family plan ends in 5 days.');
+    const anual = estadoDelPlan({ plan: 'anual', planHasta: '2026-12-18T12:00:00Z' }, ahora, false);
+    expect(banner(anual)).toContain('Tu plan Anual termina en 5 días.');
+  });
+
   it('últimos 7 días: aviso suave; antes, nada', () => {
-    expect(banner(prueba('2026-12-18T12:00:00Z'))).toContain('Tu prueba termina en 5 días');
+    expect(banner(prueba('2026-12-18T12:00:00Z'))).toContain('Tu prueba termina en 5 días. Mira los planes.');
+    expect(banner(prueba('2026-12-18T12:00:00Z', true))).toContain('Tu prueba termina en 5 días. Después podrás ver tus datos, pero no agregar ni editar.');
     expect(banner(prueba('2027-01-13T12:00:00Z'))).toBe('');
   });
 });
 
 describe('cupo diario de IA en la app', () => {
   it('mensajes ES/EN', () => {
-    expect(MENSAJE_CUPO_DIARIO_ES).toBe('Llegaste al límite de Finn por hoy, vuelve mañana.');
+    expect(MENSAJE_CUPO_DIARIO_ES).toBe('Llegaste al límite diario de respuestas de Finn. Podrás volver a preguntarle mañana. Mientras tanto, puedes seguir registrando tus movimientos y sueños.');
     expect(mensajeCupoDiario('EN')).toBe(MENSAJE_CUPO_DIARIO_EN);
     expect(mensajeCupoDiario('ES')).toBe(MENSAJE_CUPO_DIARIO_ES);
   });

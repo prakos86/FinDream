@@ -81,10 +81,10 @@ describe('reservarCupoIA (almacén en memoria)', () => {
       grupo: 'chat',
       limite: 15,
       usado: 15,
-      error: 'Llegaste al límite de Finn por hoy, vuelve mañana.',
+      error: 'Llegaste al límite diario de respuestas de Finn. Podrás volver a preguntarle mañana. Mientras tanto, puedes seguir registrando tus movimientos y sueños.',
       mensaje: MENSAJE_CUPO_DIARIO,
     });
-    expect(res.body.mensaje.EN).toMatch(/come back tomorrow/);
+    expect(res.body.mensaje.EN).toMatch(/ask again tomorrow/);
   });
 
   it('extract-document y extract-video comparten 3 por día', async () => {

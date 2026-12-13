@@ -31,8 +31,8 @@ export const DOC_CUPOS_IA = 'config/cuposIA';
 export const CODIGO_CUPO_DIARIO = 'cupo_diario';
 
 export const MENSAJE_CUPO_DIARIO = {
-  ES: 'Llegaste al límite de Finn por hoy, vuelve mañana.',
-  EN: "You've reached Finn's limit for today, come back tomorrow.",
+  ES: 'Llegaste al límite diario de respuestas de Finn. Podrás volver a preguntarle mañana. Mientras tanto, puedes seguir registrando tus movimientos y sueños.',
+  EN: "You've reached Finn's daily limit. You can ask again tomorrow. Meanwhile, you can keep logging your transactions and dreams.",
 } as const;
 
 /** AAAA-MM-DD en hora de Bogotá (UTC-5, sin horario de verano): a medianoche de Bogotá empieza un día nuevo. */

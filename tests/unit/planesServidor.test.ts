@@ -97,10 +97,10 @@ describe('canjearCodigo', () => {
     codigos: { FAMILIA3: FAMILIA3 },
   });
 
-  it('canje correcto: plan familia por 3 meses desde ahora, uso sumado y código guardado', async () => {
+  it('canje correcto: plan familia, 3 meses sumados al fin de la prueba, uso sumado y código guardado', async () => {
     const s = nuevo();
     const r = await canjearCodigo(s.almacen, 'u1', ' familia3 ', ahora);
-    expect(r).toMatchObject({ ok: true, meses: 3, estado: { plan: 'familia', planHasta: '2027-03-13T12:00:00.000Z', codigoCanjeado: 'FAMILIA3' } });
+    expect(r).toMatchObject({ ok: true, meses: 3, estado: { plan: 'familia', planHasta: '2027-04-13T10:00:00.000Z', codigoCanjeado: 'FAMILIA3' } });
     expect(s.codigos.get('FAMILIA3').usos).toBe(1);
     expect(s.registros.get('u1')).toMatchObject({ plan: 'familia', codigoCanjeado: 'FAMILIA3' });
     expect(s.usuarios.get('u1')).toMatchObject({ plan: 'familia', codigoCanjeado: 'FAMILIA3' });
@@ -142,10 +142,10 @@ describe('canjearCodigo', () => {
     expect(s.codigos.get('FAMILIA3').usos).toBe(0);
   });
 
-  it('si la cuenta aún no tenía plan, se inicia la prueba y el canje queda sobre ella sin acortar nada', async () => {
+  it('si la cuenta aún no tenía plan, se inicia la prueba y los 3 meses del canje se suman a ella (4 meses)', async () => {
     const s = crearAlmacen({ usuarios: { u1: { creadoEn: null } }, codigos: { FAMILIA3 } });
     const r = await canjearCodigo(s.almacen, 'u1', 'FAMILIA3', ahora);
-    expect(r).toMatchObject({ ok: true, estado: { plan: 'familia', planHasta: '2027-03-13T12:00:00.000Z' } });
+    expect(r).toMatchObject({ ok: true, estado: { plan: 'familia', planHasta: '2027-04-13T12:00:00.000Z' } });
   });
 
   it('un código sin cupoMax es ilimitado', async () => {

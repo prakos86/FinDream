@@ -75,7 +75,22 @@ describe('estado del plan', () => {
     }
   });
 
-  it('cuenta los días que quedan hacia arriba y avisa en la última semana', () => {
+  it('los días que quedan son días de calendario en Bogotá y no dependen de la hora (QA PR #52: 32 → 31)', () => {
+    const fin = '2027-01-14T02:00:00Z'; // 13 ene 2027, 21:00 en Bogotá
+    // justo tras registrarse (13 dic, 20:30 Bogotá) y horas después, el mismo día
+    expect(estadoDelPlan({ plan: 'prueba', planHasta: fin }, f('2026-12-14T01:30:00Z')).diasRestantes).toBe(31);
+    expect(estadoDelPlan({ plan: 'prueba', planHasta: fin }, f('2026-12-13T13:00:00Z')).diasRestantes).toBe(31);
+    // al día siguiente (Bogotá) baja a 30
+    expect(estadoDelPlan({ plan: 'prueba', planHasta: fin }, f('2026-12-14T05:00:00Z')).diasRestantes).toBe(30);
+    // el cambio de día es a medianoche de Bogotá (05:00 UTC), no a medianoche UTC
+    expect(estadoDelPlan({ plan: 'prueba', planHasta: fin }, f('2026-12-14T04:59:00Z')).diasRestantes).toBe(31);
+    // el mismo día del fin, antes de la hora de fin: 1 día
+    expect(estadoDelPlan({ plan: 'prueba', planHasta: fin }, f('2027-01-13T15:00:00Z')).diasRestantes).toBe(1);
+    // fin pasada la medianoche UTC pero el mismo día en Bogotá: cuenta el día de Bogotá
+    expect(estadoDelPlan({ plan: 'prueba', planHasta: '2027-01-13T03:00:00Z' }, f('2026-12-13T15:00:00Z')).diasRestantes).toBe(30);
+  });
+
+  it('cuenta los días que quedan y avisa en la última semana', () => {
     const e = estadoDelPlan({ plan: 'prueba', planHasta: '2027-01-13T12:00:00Z' }, ahora);
     expect(e.diasRestantes).toBe(31);
     expect(e.porVencer).toBe(false);
@@ -139,9 +154,23 @@ describe('validación del canje', () => {
     }
   });
 
-  it('código bueno: 3 meses desde el momento del canje y un uso más', () => {
+  it('código bueno: 3 meses que se suman al fin de la prueba vigente (desde planHasta) y un uso más', () => {
     const r = validarCanje({ codigo: buena, actual: prueba, ahora });
-    expect(r).toEqual({ ok: true, meses: 3, planHasta: f('2027-03-13T12:00:00Z'), usos: 11 });
+    expect(r).toEqual({ ok: true, meses: 3, planHasta: f('2027-04-01T00:00:00Z'), usos: 11 });
+  });
+
+  it('el mes de registro y FAMILIA3 se acumulan: 4 meses en total', () => {
+    const registro = f('2026-12-13T12:00:00Z');
+    const finPrueba = agregarMeses(registro, 1); // 13 ene 2027
+    const r = validarCanje({ codigo: { ...buena, meses: 3 }, actual: { plan: 'prueba', planHasta: finPrueba, codigoCanjeado: null }, ahora: f('2026-12-20T12:00:00Z') });
+    expect(r).toMatchObject({ ok: true, planHasta: f('2027-04-13T12:00:00Z') });
+    expect((r as { planHasta: Date }).planHasta.toISOString()).toBe(agregarMeses(registro, 4).toISOString());
+  });
+
+  it('si el plan ya venció, los meses cuentan desde el momento del canje', () => {
+    const vencida: PlanValido = { plan: 'prueba', planHasta: f('2026-12-01T12:00:00Z'), codigoCanjeado: null };
+    expect(validarCanje({ codigo: buena, actual: vencida, ahora })).toMatchObject({ ok: true, planHasta: f('2027-03-13T12:00:00Z') });
+    expect(validarCanje({ codigo: buena, actual: null, ahora })).toMatchObject({ ok: true, planHasta: f('2027-03-13T12:00:00Z') });
   });
 
   it('sin documento o inactivo: no válido', () => {
@@ -179,9 +208,9 @@ describe('validación del canje', () => {
     expect(validarCanje({ codigo: buena, actual: yaUso, ahora })).toEqual({ ok: false, error: 'YA_USO_CODIGO' });
   });
 
-  it('no acorta un plan más largo ni pisa un plan de pago vigente', () => {
+  it('un plan vigente siempre se alarga (nunca se acorta) y un plan de pago vigente no se puede canjear', () => {
     const larga: PlanValido = { plan: 'prueba', planHasta: f('2027-09-01T00:00:00Z'), codigoCanjeado: null };
-    expect(validarCanje({ codigo: buena, actual: larga, ahora })).toMatchObject({ ok: true, planHasta: f('2027-09-01T00:00:00Z') });
+    expect(validarCanje({ codigo: buena, actual: larga, ahora })).toMatchObject({ ok: true, planHasta: f('2027-12-01T00:00:00Z') });
     const pago: PlanValido = { plan: 'mensual', planHasta: f('2027-01-01T00:00:00Z'), codigoCanjeado: null };
     expect(validarCanje({ codigo: buena, actual: pago, ahora })).toEqual({ ok: false, error: 'PLAN_PAGO_ACTIVO' });
     // un plan de pago ya vencido sí puede canjear

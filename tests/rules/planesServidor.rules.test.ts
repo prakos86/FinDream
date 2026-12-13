@@ -59,7 +59,7 @@ describe('servidor real sobre el emulador', () => {
     await crearCodigo('FAMILIA3', { activo: true, meses: 3, cupoMax: 5, usos: 0, venceEl: Timestamp.fromDate(new Date('2099-01-01T00:00:00Z')) });
     const almacen = await crearAlmacenFirestore(admin);
     const r = await canjearCodigo(almacen, 'u1', 'familia3', ahora);
-    expect(r).toMatchObject({ ok: true, meses: 3, estado: { plan: 'familia', planHasta: '2027-03-13T12:00:00.000Z', codigoCanjeado: 'FAMILIA3' } });
+    expect(r).toMatchObject({ ok: true, meses: 3, estado: { plan: 'familia', planHasta: '2027-04-13T12:00:00.000Z', codigoCanjeado: 'FAMILIA3' } });
     expect((await admin.collection('codigos').doc('FAMILIA3').get()).get('usos')).toBe(1);
     const u = await admin.collection('users').doc('u1').get();
     expect(u.get('plan')).toBe('familia');
@@ -97,7 +97,7 @@ describe('servidor real sobre el emulador', () => {
     await admin.collection('users').doc('u1').delete();
     await crearUsuario('u1', { nombre: 'de nuevo' }); // el cliente vuelve a crear su perfil, sin plan
     const r = await asegurarPlan(almacen, 'u1', new Date('2026-12-20T12:00:00Z'));
-    expect(r).toMatchObject({ plan: 'familia', planHasta: '2027-03-13T12:00:00.000Z', codigoCanjeado: 'FAMILIA3' });
+    expect(r).toMatchObject({ plan: 'familia', planHasta: '2027-04-13T12:00:00.000Z', codigoCanjeado: 'FAMILIA3' });
     expect((await admin.collection('users').doc('u1').get()).get('plan')).toBe('familia');
     expect(await canjearCodigo(almacen, 'u1', 'FAMILIA3', ahora)).toEqual({ ok: false, error: 'YA_USO_CODIGO' });
   });

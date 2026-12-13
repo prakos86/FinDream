@@ -11,7 +11,7 @@ lectura (apagado por defecto) y el tope diario de uso de Finn (la IA). Todo se d
 | Chile | CLP 3.490 | CLP 8.990 (≈ 2.997/mes, −14 %) | CLP 29.990 (≈ 2.499/mes, −28 %) |
 
 Los montos, el equivalente por mes y el ahorro salen de `ofertasDePais()` en `src/planes.ts` (se calculan, no se escriben a mano).
-Todavía no hay pasarela: «Pagar» avisa que los pagos llegan pronto.
+Todavía no hay pasarela: la pantalla no tiene botones «Pagar»; muestra un solo aviso arriba, «Los pagos llegarán pronto. Por ahora no se cobra nada.»
 
 ## Estado del plan
 
@@ -26,7 +26,7 @@ Campos en `users/{uid}`: `plan` (`prueba`, `familia`, `mensual`, `trimestral`, `
   transacción; llamarlo muchas veces no lo mueve.
 * **Código**: `POST /api/planes/canjear` con `{ codigo }`. Verifica el token de Firebase, que el código exista y esté `activo`, que no
   haya vencido (`venceEl`), que no se supere `cupoMax`, que la cuenta no haya canjeado ya un código y que no tenga un plan de pago
-  vigente; en una transacción suma 1 a `usos` y fija `plan: 'familia'`, `planHasta = max(planHasta actual, ahora + meses)`.
+  vigente; en una transacción suma 1 a `usos` y fija `plan: 'familia'`, `planHasta = planHasta actual + meses` si el plan actual sigue vigente, o `ahora + meses` si ya venció. Así el mes de registro y FAMILIA3 se acumulan (4 meses en total).
 * Documento del código (`codigos/{CODIGO}`): `activo`, `meses` (1 a 24, por defecto 3), `cupoMax` (nulo = sin tope), `usos`, `venceEl`.
   Se crea o actualiza con `/workspace/firebase-hosting-redirect/crear-codigo.js` (por defecto FAMILIA3, 3 meses, cupo 25).
   **El código FAMILIA3 no se ha creado en producción**: hay que correr el script con aprobación de Prakash.
@@ -81,3 +81,7 @@ con una transacción en `usoIA/{uid}_{AAAA-MM-DD}` (sin acceso desde el cliente)
 
 * Unidad: `tests/unit/planes*.test.ts`, `tests/unit/cupoDiario.test.ts` (lógica de plan, canje, rutas con Firestore simulado, interfaz).
 * Reglas (emulador): `tests/rules/planes*.rules.test.ts`, `tests/rules/cupoDiario.rules.test.ts` (`npm run test:rules`).
+
+## Valores por defecto del código (decisión del 13 dic)
+
+`crear-codigo.js` crea FAMILIA3 con 3 meses, `cupoMax` 25 y `venceEl` 2027-03-31 23:59:59 hora de Bogotá. `--sin-vencimiento` lo quita.

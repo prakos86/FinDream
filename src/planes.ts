@@ -143,7 +143,7 @@ export interface EstadoPlan {
   conPlan: boolean;
   plan: Plan | null;
   planHasta: Date | null;
-  /** Días que faltan (se redondea hacia arriba: «queda 1 día» hasta el último segundo); 0 si ya venció. */
+  /** Días que faltan: diferencia de fechas de calendario en hora de Bogotá (hoy → fecha de fin), mínimo 1 mientras no venza; 0 si ya venció. */
   diasRestantes: number | null;
   vencido: boolean;
   /** Quedan DIAS_AVISO_FIN días o menos y todavía no venció. */
@@ -154,6 +154,9 @@ export interface EstadoPlan {
   bloqueaEscritura: boolean;
 }
 
+/** Número de día de calendario en hora de Bogotá (UTC-5, sin horario de verano). */
+export const diaBogota = (d: Date): number => Math.floor((d.getTime() - 5 * 60 * 60 * 1000) / MS_DIA);
+
 export const estadoDelPlan = (c: CamposPlan | null | undefined, ahora: Date, soloLecturaActivo = false): EstadoPlan => {
   const v = planValido(c);
   if (!v) {
@@ -161,7 +164,8 @@ export const estadoDelPlan = (c: CamposPlan | null | undefined, ahora: Date, sol
   }
   const restanteMs = v.planHasta.getTime() - ahora.getTime();
   const vencido = restanteMs <= 0;
-  const diasRestantes = vencido ? 0 : Math.ceil(restanteMs / MS_DIA);
+  // Días de calendario (Bogotá), no ceil de milisegundos: así «31 días» no salta a 32 según la hora.
+  const diasRestantes = vencido ? 0 : Math.max(1, diaBogota(v.planHasta) - diaBogota(ahora));
   return {
     conPlan: true,
     plan: v.plan,
@@ -221,7 +225,8 @@ const MAX_MESES_CODIGO = 24;
 /**
  * Valida un canje con los datos ya leídos (dentro de la transacción del servidor):
  * el código existe y está activo, no venció, hay cupo, la cuenta no usó un código antes
- * y no tiene un plan de pago vigente. Los meses cuentan desde ahora y nunca acortan el plan actual.
+ * y no tiene un plan de pago vigente. Los meses se SUMAN al plan actual si todavía no venció (se cuentan desde
+ * planHasta); si ya venció o no hay plan, cuentan desde ahora. Así el mes de prueba y FAMILIA3 se acumulan (4 meses).
  */
 export const validarCanje = (entrada: {
   codigo: DocCodigo | null | undefined;
@@ -247,7 +252,7 @@ export const validarCanje = (entrada: {
   if (actual && (PLANES_PAGO as readonly string[]).includes(actual.plan) && actual.planHasta.getTime() > ahora.getTime()) {
     return { ok: false, error: 'PLAN_PAGO_ACTIVO' };
   }
-  const nuevo = agregarMeses(ahora, meses);
-  const planHasta = actual && actual.planHasta.getTime() > nuevo.getTime() ? actual.planHasta : nuevo;
+  const base = actual && actual.planHasta.getTime() > ahora.getTime() ? actual.planHasta : ahora;
+  const planHasta = agregarMeses(base, meses);
   return { ok: true, meses, planHasta, usos: usos + 1 };
 };

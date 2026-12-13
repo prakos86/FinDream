@@ -3,8 +3,8 @@
 
 export const CODIGO_CUPO_DIARIO = 'cupo_diario';
 
-export const MENSAJE_CUPO_DIARIO_ES = 'Llegaste al límite de Finn por hoy, vuelve mañana.';
-export const MENSAJE_CUPO_DIARIO_EN = "You've reached Finn's limit for today, come back tomorrow.";
+export const MENSAJE_CUPO_DIARIO_ES = 'Llegaste al límite diario de respuestas de Finn. Podrás volver a preguntarle mañana. Mientras tanto, puedes seguir registrando tus movimientos y sueños.';
+export const MENSAJE_CUPO_DIARIO_EN = "You've reached Finn's daily limit. You can ask again tomorrow. Meanwhile, you can keep logging your transactions and dreams.";
 
 export const mensajeCupoDiario = (idioma: string): string =>
   idioma === 'EN' ? MENSAJE_CUPO_DIARIO_EN : MENSAJE_CUPO_DIARIO_ES;
