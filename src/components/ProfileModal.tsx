@@ -16,6 +16,7 @@ import {
 import { FinDreamLogo } from './FinDreamLogo';
 import { ZonaCuenta } from './ZonaCuenta';
 import { textosNav } from '../navegacion';
+import { errorTelefono } from '../telefono';
 import { cerrarSesionOrdenado } from '../cerrarSesion';
 import { UserProfile, ProductoFinanciero } from '../types';
 
@@ -103,7 +104,7 @@ interface ProfileModalProps {
   triggerDynamicIsland: (text: string, subtext: string, isPositive: boolean) => void;
   getProductUtilizado: (prod: ProductoFinanciero) => number;
   setActiveTab: (tab: any) => void;
-  /** Abre Prako (el único asistente) con una pregunta sugerida. */
+  /** Abre Finn (el único asistente) con una pregunta sugerida. */
   onAbrirPrako?: (pregunta?: string) => void;
   setShowSplash: (show: boolean) => void;
   selectedCountry: 'CO' | 'CL';
@@ -145,6 +146,35 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   const tn = textosNav(selectedLanguage === 'EN' ? 'EN' : 'ES');
   const [confirmandoSalida, setConfirmandoSalida] = React.useState(false);
   const [productoPorBorrar, setProductoPorBorrar] = React.useState<string | null>(null);
+  // Celular: estado local mientras se escribe; se guarda al salir del campo, con «Listo» o al cerrar.
+  const [celularLocal, setCelularLocal] = React.useState<string>(userProfile.celular || '');
+  const [celularError, setCelularError] = React.useState<string | null>(null);
+  const celularEnFoco = React.useRef(false);
+  const celularRef = React.useRef(celularLocal);
+  celularRef.current = celularLocal;
+  React.useEffect(() => {
+    if (!celularEnFoco.current) setCelularLocal(userProfile.celular || '');
+  }, [userProfile.celular]);
+  const guardarCelular = () => {
+    const valor = celularRef.current.trim();
+    const err = errorTelefono(valor, selectedCountry, selectedLanguage === 'EN' ? 'EN' : 'ES');
+    setCelularError(err);
+    if (err) return;
+    if (valor !== (userProfile.celular || '')) saveUserProfileData({ ...userProfile, celular: valor });
+  };
+  const guardarCelularRef = React.useRef(guardarCelular);
+  guardarCelularRef.current = guardarCelular;
+  // Si se cierra el perfil con el campo aún enfocado, se guarda igual.
+  React.useEffect(() => () => { if (celularEnFoco.current) guardarCelularRef.current(); }, []);
+  // Al cambiar de país o idioma, el error visible se vuelve a calcular con las reglas nuevas,
+  // sin esperar a salir del campo. Si todavía no había error y se está escribiendo, no se adelanta.
+  React.useEffect(() => {
+    const valor = celularRef.current.trim();
+    setCelularError(prev => {
+      if (!prev && (celularEnFoco.current || !valor)) return prev;
+      return errorTelefono(valor, selectedCountry, selectedLanguage === 'EN' ? 'EN' : 'ES');
+    });
+  }, [selectedCountry, selectedLanguage]);
   const activeBanks = getBanks(selectedCountry);
   const activeProducts = getCreditProducts(selectedCountry);
   const activeFranchises = getFranchises(selectedCountry);
@@ -278,12 +308,25 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                     {selectedLanguage === 'ES' ? 'Celular / Teléfono' : 'Phone Number'}
                   </label>
                   <input
-                    type="text"
-                    value={userProfile.celular || ''}
-                    onChange={(e) => saveUserProfileData({ ...userProfile, celular: e.target.value })}
+                    id="perfil-celular"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    value={celularLocal}
+                    onFocus={() => { celularEnFoco.current = true; }}
+                    onChange={(e) => { setCelularLocal(e.target.value); if (celularError) setCelularError(null); }}
+                    onBlur={() => { celularEnFoco.current = false; guardarCelular(); }}
+                    aria-invalid={celularError ? true : undefined}
+                    aria-describedby={celularError ? 'perfil-celular-error perfil-celular-ayuda' : 'perfil-celular-ayuda'}
                     className="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500"
                     placeholder={(selectedLanguage === 'ES' ? "Ej: " : "E.g. ") + (selectedCountry === 'CL' ? "+56 9 1234 5678" : "+57 321 456 7890")}
                   />
+                  <p id="perfil-celular-ayuda" className="text-[9px] text-slate-500 mt-1">
+                    {selectedLanguage === 'ES' ? 'Opcional. Solo se guarda en tu perfil.' : 'Optional. Only stored in your profile.'}
+                  </p>
+                  {celularError && (
+                    <p id="perfil-celular-error" role="alert" className="text-[10px] font-bold text-rose-600 mt-1">{celularError}</p>
+                  )}
                 </div>
               </div>
             </div>
@@ -457,7 +500,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </div>
             </div>
 
-            {/* --- AYUDA: un solo asistente, Prako (UX 1, M4) --- */}
+            {/* --- AYUDA: un solo asistente, Finn (UX 1, M4) --- */}
             <div id="soporte-ia-card" className="bg-teal-50/60 rounded-2xl p-4 border border-teal-200 space-y-3 text-left">
               <div className="flex items-center gap-2">
                 <div className="p-2 bg-white text-[#00695C] rounded-xl border border-teal-100">

@@ -30,7 +30,7 @@ describe('validaciones con mensaje (QA M2)', () => {
   });
 });
 
-describe('Markdown seguro de Prako (QA M4)', () => {
+describe('Markdown seguro de Finn (QA M4)', () => {
   const html = (t: string) => renderToStaticMarkup(h(MarkdownSeguro, { texto: t }));
   it('títulos, listas y negritas sin marcas crudas', () => {
     const out = html('### Plan de ahorro\n* **Arriendo**: $900.000\n* Mercado\n\n1. Uno\n2. Dos');

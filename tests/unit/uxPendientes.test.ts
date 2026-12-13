@@ -43,7 +43,7 @@ describe('cambio de país (UX 1 M3)', () => {
 });
 
 describe('pendientes de QA', () => {
-  it('el saludo de Prako se traduce aunque ya haya conversación', () => {
+  it('el saludo de Finn se traduce aunque ya haya conversación', () => {
     const chat = leer('components', 'ChatPanel.tsx');
     expect(chat).toContain("chatMessages[0]?.id === 'chat-init-0' && chatMessages[0].text !== texto");
   });
@@ -86,7 +86,7 @@ describe('detalles medios baratos (UX 1 M4/M6)', () => {
   it('los ejemplos de sueño son aspiracionales, sin deudas', () => {
     expect(leer('components', 'DreamComplianceChart.tsx')).not.toContain('Ej: Deudas');
   });
-  it('los chips de preguntas rápidas de Prako se ajustan en dos columnas', () => {
+  it('los chips de preguntas rápidas de Finn se ajustan en dos columnas', () => {
     expect(leer('components', 'ChatPanel.tsx')).toContain('grid grid-cols-2 gap-2 shrink-0');
   });
 });

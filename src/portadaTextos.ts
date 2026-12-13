@@ -28,7 +28,7 @@ export const TEXTOS_PORTADA: Record<Idioma, TextosPortada> = {
     beneficios: [
       { icono: '🧾', titulo: 'Registra gastos en segundos', texto: 'Escríbelos, díctalos o importa tu extracto.' },
       { icono: '🎯', titulo: 'Ahorra para tus sueños', texto: 'Dile cuánto cuesta y cuánto ahorras al mes, y mira cuándo llegas.' },
-      { icono: '🤖', titulo: 'Prako, tu asesor con IA', texto: 'Te responde con tus propios datos y te dice el siguiente paso.' },
+      { icono: '🤖', titulo: 'Finn, tu asesor con IA', texto: 'Te responde con tus propios datos y te dice el siguiente paso.' },
     ],
     sello: 'Gratis · Colombia y Chile',
     crearCuenta: 'Crear cuenta gratis',
@@ -47,7 +47,7 @@ export const TEXTOS_PORTADA: Record<Idioma, TextosPortada> = {
     beneficios: [
       { icono: '🧾', titulo: 'Log expenses in seconds', texto: 'Type them, say them or import your statement.' },
       { icono: '🎯', titulo: 'Save for your dreams', texto: 'Tell it what it costs and what you save each month, and see when you get there.' },
-      { icono: '🤖', titulo: 'Prako, your AI advisor', texto: 'Answers with your own data and tells you the next step.' },
+      { icono: '🤖', titulo: 'Finn, your AI advisor', texto: 'Answers with your own data and tells you the next step.' },
     ],
     sello: 'Free · Colombia and Chile',
     crearCuenta: 'Create free account',

@@ -60,6 +60,10 @@ export const useFirestore = (
   idiomaRef.current = selectedLanguage;
 
   const userProfileRef = useRef(userProfile);
+  // Admin: el snapshot del país reconstruye el perfil con la copia del documento users/{uid}
+  // leída al suscribirse. Si esa copia no se actualiza al guardar el perfil, cada snapshot
+  // del país devolvía el celular anterior y el campo «volvía atrás» (en producción, en cada tecla).
+  const perfilAdminCacheRef = useRef<Record<string, any>>({});
   useEffect(() => {
     userProfileRef.current = userProfile;
   }, [userProfile]);
@@ -151,6 +155,14 @@ export const useFirestore = (
         userPayload.nombre = updatedProfile.nombre;
         userPayload.correo = updatedProfile.correo || (user?.email) || '';
         userPayload.celular = updatedProfile.celular;
+        // La copia que usa el snapshot del país queda con el perfil recién guardado.
+        perfilAdminCacheRef.current = {
+          ...perfilAdminCacheRef.current,
+          nombre: updatedProfile.nombre,
+          correo: userPayload.correo,
+          celular: updatedProfile.celular,
+          suscripciones: updatedProfile.suscripciones || perfilAdminCacheRef.current.suscripciones,
+        };
         userPayload.suscripciones = updatedProfile.suscripciones || suscripciones;
         // Mantener en raiz para compatibilidad legacy, y escribir en financial para nueva estructura
         userPayload.gastosRecurrentes = gastosRecurrentes.map(g => ({ ...g }));
@@ -348,11 +360,11 @@ export const useFirestore = (
 
       // Cargar userData una sola vez antes de suscribirse para evitar el round-trip bloqueante dentro de onSnapshot (FIX 5)
       const userSnapInit = prefetchedUserSnap ?? await getDoc(userDocRef);
-      const userDataRef = { current: userSnapInit.exists() ? userSnapInit.data() : {} };
+      perfilAdminCacheRef.current = userSnapInit.exists() ? userSnapInit.data() : {};
 
       // Suscribirse al snapshot del pais sin round-trip adicional (FIX 5)
       syncUnsubscribeRef.current = onSnapshot(countryDocRef, (countrySnap) => {
-        const userData = userDataRef.current; // usar cache, sin await
+        const userData = perfilAdminCacheRef.current; // copia al día del perfil del admin
 
         if (countrySnap.exists()) {
           const financialData = countrySnap.data();

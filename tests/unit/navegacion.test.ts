@@ -3,14 +3,14 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PESTANAS_PRINCIPALES, SECCIONES_MOVIMIENTOS, PESTANA_INICIO, pestanaActivaPrincipal, esSeccionDeMovimientos, TEXTOS_NAV } from '../../src/navegacion';
 
-// Revisión UX 1, A5/M1/M4: 4 pestañas y el «+», Mi Ruta como inicio, «+» directo y un solo Prako.
+// Revisión UX 1, A5/M1/M4: 4 pestañas y el «+», Mi Ruta como inicio, «+» directo y un solo Finn.
 const leer = (...r: string[]) => readFileSync(join(__dirname, '..', '..', 'src', ...r), 'utf8');
 const app = leer('App.tsx');
 
 describe('navegación (UX 1 A5)', () => {
-  it('hay 4 pestañas principales y Mi Ruta es el inicio', () => {
+  it('hay 4 pestañas principales y Movimientos es el inicio (antes Mi Ruta, UX 1 A5)', () => {
     expect(PESTANAS_PRINCIPALES.map(p => p.id)).toEqual(['ruta', 'finance', 'cloud', 'insights']);
-    expect(PESTANA_INICIO).toBe('ruta');
+    expect(PESTANA_INICIO).toBe('finance');
     expect(app).toContain('useState<Pestana>(PESTANA_INICIO)');
   });
 
@@ -77,14 +77,14 @@ describe('«+» directo (UX 1 M1)', () => {
   });
 });
 
-describe('un solo Prako (UX 1 M4)', () => {
+describe('un solo Finn (UX 1 M4)', () => {
   it('Mi Cuenta ya no ofrece un segundo chat de soporte con IA', () => {
     const perfil = leer('components', 'ProfileModal.tsx');
     expect(perfil).not.toMatch(/Chatear con Soporte IA|Asistente de Soporte con IA/);
     expect(perfil).toContain('tn.soporteBoton');
   });
 
-  it('Prako se abre desde el sueño y desde el Balance con una pregunta sugerida', () => {
+  it('Finn se abre desde el sueño y desde el Balance con una pregunta sugerida', () => {
     // Tras dividir App.tsx en paneles (#35–#40): App arma los atajos y los paneles los muestran
     expect(app).toContain('abrirPrako(tn.preguntaSuenoTexto(');
     expect(app).toContain('abrirPrako(tn.preguntaBalanceTexto)');

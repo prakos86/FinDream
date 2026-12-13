@@ -1383,7 +1383,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
           badgeText = isEs ? "Sigue registrando para consejos personalizados" : "Record more for personalized tips";
           badgeStyle = "bg-amber-50 text-amber-800 border-amber-200/50";
           descText = isEs 
-            ? "Aún no posees transacciones suficientes registradas en el mes actual. Registra tus ingresos y gastos para que Prako calcule tu superávit mensual real." 
+            ? "Aún no posees transacciones suficientes registradas en el mes actual. Registra tus ingresos y gastos para que Finn calcule tu superávit mensual real." 
             : "You don't have enough transactions registered yet. Record your income and expenses to unlock real-time monthly surplus calculations.";
         } else if (intel.historicalMonthsCount >= 1 && intel.historicalMonthsCount <= 2) {
           badgeText = isEs ? "⚡ Estimación Preliminar" : "⚡ Preliminary Estimate";
@@ -1778,7 +1778,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
 
         {/* Under-chart compliance banner */}
         <div className="w-full text-center mt-3 pt-3 border-t border-slate-100 space-y-1.5">
-          {activeAhorroNeto <= 0 ? (
+          {activeRemainingMeta <= 0 && (Number(activeSueno.meta) || 0) > 0 ? (
+            <div className="bg-emerald-50 rounded-xl p-3 border border-emerald-200">
+              <span className="text-[13px] text-emerald-800 font-black block uppercase tracking-wide">
+                {esp ? '¡Sueño cumplido!' : 'Dream achieved!'}
+              </span>
+            </div>
+          ) : activeAhorroNeto <= 0 ? (
             <div className="bg-amber-50 rounded-xl p-3 border border-amber-300">
               <span className="text-[10px] font-black uppercase text-amber-800 tracking-wider flex items-center justify-center gap-1">
                 {esp ? '⚠️ Plan de ahorro Suspendido' : '⚠️ Savings plan paused'}

@@ -98,7 +98,7 @@ export default function InsightsPanel({
                 : 'text-slate-500 hover:text-slate-700'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" /> Prako
+            <Sparkles className="w-3.5 h-3.5" /> Finn
           </button>
           <button
             onClick={() => { handleTap(); setActiveInsightSubTab('insights'); }}

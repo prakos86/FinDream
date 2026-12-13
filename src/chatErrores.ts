@@ -4,9 +4,9 @@ export const MAX_TRANSACCIONES_CONTEXTO_CLIENTE = 60;
 export const MAX_MENSAJES_HISTORIAL_CLIENTE = 20;
 
 export const MENSAJE_TIMEOUT_PRAKO_ES =
-  'Prako se está demorando más de lo normal. Intenta de nuevo o haz una pregunta más corta.';
+  'Finn se está demorando más de lo normal. Intenta de nuevo o haz una pregunta más corta.';
 export const MENSAJE_TIMEOUT_PRAKO_EN =
-  'Prako is taking longer than usual. Try again or ask a shorter question.';
+  'Finn is taking longer than usual. Try again or ask a shorter question.';
 export const MENSAJE_ERROR_GENERICO_ES =
   'Lo siento, ocurrió un error al conectarse con el servidor de Gemini.';
 export const MENSAJE_ERROR_GENERICO_EN =

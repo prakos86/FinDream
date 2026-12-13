@@ -1,5 +1,5 @@
 /**
- * Navegación (revisión UX 1, A5/M1/M4): 4 pestañas y el «+» central, con Mi Ruta como inicio.
+ * Navegación (revisión UX 1, A5/M1/M4): 4 pestañas y el «+» central. Al entrar se abre Mi Ruta solo la primera vez; después, Movimientos (src/pestanaEntrada.ts).
  * Las pantallas menos usadas (Suscripciones, Tarjetas y cuentas, Activos) quedan dentro de
  * «Movimientos» como secciones, sin perder ninguna función.
  */
@@ -14,14 +14,17 @@ export interface PestanaPrincipal {
   incluye: Pestana[];
 }
 
-/** Pantalla de inicio al abrir la app. */
-export const PESTANA_INICIO: Pestana = 'ruta';
+/**
+ * Pantalla de inicio al abrir o recargar la app (con sesión iniciada).
+ * Antes era Mi Ruta ('ruta', UX 1 A5); ahora es Movimientos ('finance'), donde se registran los gastos.
+ */
+export const PESTANA_INICIO: Pestana = 'finance';
 
 export const PESTANAS_PRINCIPALES: PestanaPrincipal[] = [
   { id: 'ruta', etiqueta: { ES: 'Inicio', EN: 'Home' }, icono: 'Navigation', incluye: ['ruta'] },
   { id: 'finance', etiqueta: { ES: 'Movimientos', EN: 'Activity' }, icono: 'Wallet', incluye: ['finance', 'recurrentes', 'suscripciones', 'productos', 'portafolios'] },
   { id: 'cloud', etiqueta: { ES: 'Sueños', EN: 'Dreams' }, icono: 'Cloud', incluye: ['cloud'] },
-  { id: 'insights', etiqueta: { ES: 'Prako', EN: 'Prako' }, icono: 'Sparkles', incluye: ['insights'] },
+  { id: 'insights', etiqueta: { ES: 'Finn', EN: 'Finn' }, icono: 'Sparkles', incluye: ['insights'] },
 ];
 
 /** Secciones dentro de «Movimientos». */
@@ -42,13 +45,13 @@ export const TEXTOS_NAV = {
   ES: {
     navPrincipal: 'Navegación principal',
     navMovimientos: 'Secciones de Movimientos',
-    preguntaSueno: 'Pregúntale a Prako cómo llegar antes',
+    preguntaSueno: 'Pregúntale a Finn cómo llegar antes',
     preguntaSuenoTexto: (nombre: string) => `¿Cómo puedo lograr mi sueño «${nombre}» antes?`,
-    preguntaBalance: 'Pregúntale a Prako por tus gastos',
+    preguntaBalance: 'Pregúntale a Finn por tus gastos',
     preguntaBalanceTexto: '¿En qué estoy gastando más este mes y dónde puedo ahorrar?',
     soporteTitulo: '¿Dudas sobre la app?',
-    soporteTexto: 'Prako también te ayuda con la app: cómo registrar, importar tu extracto, tus sueños o tu cuenta.',
-    soporteBoton: 'Hablar con Prako',
+    soporteTexto: 'Finn también te ayuda con la app: cómo registrar, importar tu extracto, tus sueños o tu cuenta.',
+    soporteBoton: 'Hablar con Finn',
     soporteTextoPregunta: 'Tengo una duda sobre cómo usar FinDream: ',
     masFormas: 'Más formas de registrar',
     masFormasDetalle: 'Importar extracto, voz, Google Sheets o suscripción',
@@ -57,13 +60,13 @@ export const TEXTOS_NAV = {
   EN: {
     navPrincipal: 'Main navigation',
     navMovimientos: 'Activity sections',
-    preguntaSueno: 'Ask Prako how to get there sooner',
+    preguntaSueno: 'Ask Finn how to get there sooner',
     preguntaSuenoTexto: (nombre: string) => `How can I reach my dream "${nombre}" sooner?`,
-    preguntaBalance: 'Ask Prako about your spending',
+    preguntaBalance: 'Ask Finn about your spending',
     preguntaBalanceTexto: 'What am I spending the most on this month, and where can I save?',
     soporteTitulo: 'Questions about the app?',
-    soporteTexto: 'Prako also helps with the app: logging, importing your statement, your dreams or your account.',
-    soporteBoton: 'Talk to Prako',
+    soporteTexto: 'Finn also helps with the app: logging, importing your statement, your dreams or your account.',
+    soporteBoton: 'Talk to Finn',
     soporteTextoPregunta: 'I have a question about using FinDream: ',
     masFormas: 'More ways to log',
     masFormasDetalle: 'Import statement, voice, Google Sheets or subscription',

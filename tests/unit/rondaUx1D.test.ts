@@ -37,7 +37,7 @@ describe('ronda UX 1 sobre #28', () => {
     expect(sus).toContain("moneda === 'CLP' ? (isEn ? 'E.g. 6.990' : 'Ej. 6.990')");
     expect(sus).toContain('useState<\'USD\' | \'CLP\' | \'COP\'>(monedaPais)');
   });
-  it('«Prako» sin «de FinDream AI» y Recharts sin ancho -1 inicial', () => {
+  it('«Finn» sin «de FinDream AI» y Recharts sin ancho -1 inicial', () => {
     const app = leer('src', 'App.tsx');
     expect(app).not.toContain('FinDream AI');
     expect(leer('src', 'components', 'ResumenPanel.tsx')).toContain('initialDimension={{ width: 300, height: 220 }}');

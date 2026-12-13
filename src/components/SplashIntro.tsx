@@ -38,6 +38,14 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
   const tp = textosPortada(selectedLanguage);
   // Textos de estado y error en el idioma elegido (ronda UX 1: en EN quedaban en español)
   const L = (es: string, en: string) => (selectedLanguage === 'ES' ? es : en);
+  // Nombre para el saludo: el del perfil, si no la parte del correo antes de @, si no nada.
+  const nombreSaludo = (nombre: unknown, correo: unknown) => {
+    const n = typeof nombre === 'string' ? nombre.trim() : '';
+    if (n && n !== 'undefined' && n !== 'Invitado') return n;
+    const c = typeof correo === 'string' ? correo.trim() : '';
+    const pref = c.includes('@') ? c.split('@')[0] : '';
+    return pref;
+  };
   const [verContrasenaLogin, setVerContrasenaLogin] = useState(false);
   // El logo se dibuja animado solo la primera vez; al cerrar sesión sale completo de inmediato (ronda UX 1)
   const [animarLogo] = useState(() => !logoYaAnimado);
@@ -101,7 +109,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
           localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
           setIsVerifying(false);
-          setStatusMsg({ type: 'success', text: L(`¡Sesión Iniciada por redirección con éxito! Bienvenido, ${prof.nombre}`, `Signed in. Welcome, ${prof.nombre}!`) });
+          (() => { const n = nombreSaludo(prof?.nombre, prof?.correo || user.email); setStatusMsg({ type: 'success', text: n ? L(`¡Sesión Iniciada por redirección con éxito! Bienvenido, ${n}`, `Signed in. Welcome, ${n}!`) : L('¡Sesión Iniciada por redirección con éxito!', 'Signed in.') }); })();
           
           setTimeout(() => {
             if (active) onComplete();
@@ -136,7 +144,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
               localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
               setIsVerifying(false);
-              setStatusMsg({ type: 'success', text: L(`Cuenta Enlazada: Bienvenido, ${prof.nombre}`, `Account linked. Welcome, ${prof.nombre}!`) });
+              (() => { const n = nombreSaludo(prof?.nombre, prof?.correo || currentUser.email); setStatusMsg({ type: 'success', text: n ? L(`Cuenta Enlazada: Bienvenido, ${n}`, `Account linked. Welcome, ${n}!`) : L('Cuenta Enlazada', 'Account linked.') }); })();
               
               setTimeout(() => {
                 if (active) onComplete();
@@ -152,7 +160,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
               };
               localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(fallbackProf));
               setIsVerifying(false);
-              setStatusMsg({ type: 'success', text: L(`Bienvenido, ${fallbackProf.nombre} (Perfil guardado localmente)`, `Welcome, ${fallbackProf.nombre} (profile saved on this device)`) });
+              (() => { const n = nombreSaludo(fallbackProf.nombre, fallbackProf.correo); setStatusMsg({ type: 'success', text: n ? L(`Bienvenido, ${n} (Perfil guardado localmente)`, `Welcome, ${n} (profile saved on this device)`) : L('Bienvenido (Perfil guardado localmente)', 'Welcome (profile saved on this device)') }); })();
               setTimeout(() => {
                 if (active) onComplete();
               }, 600);
@@ -285,9 +293,9 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     if (authMode === 'suscribirse') {
       // Ronda UX 1: el mensaje de éxito ya no convive con el formulario relleno
       setRegName(''); setRegEmail(''); setRegPhone('');
-      setStatusMsg({ type: 'success', text: L(`¡Registro exitoso! Bienvenido, ${prof.nombre}. Te enviamos un correo para verificar tu cuenta.`, `You're signed up! Welcome, ${prof.nombre}. We sent you an email to verify your account.`) });
+      (() => { const n = nombreSaludo(prof?.nombre || regName, prof?.correo || user.email || emailToUse); setStatusMsg({ type: 'success', text: n ? L(`¡Registro exitoso! Bienvenido, ${n}. Te enviamos un correo para verificar tu cuenta.`, `You're signed up! Welcome, ${n}. We sent you an email to verify your account.`) : L('¡Registro exitoso! Te enviamos un correo para verificar tu cuenta.', "You're signed up! We sent you an email to verify your account.") }); })();
     } else {
-      setStatusMsg({ type: 'success', text: L(`¡Bienvenido de vuelta, ${prof.nombre}! Perfil sincronizado.`, `Welcome back, ${prof.nombre}! Profile synced.`) });
+      (() => { const n = nombreSaludo(prof?.nombre, prof?.correo || user.email || emailToUse); setStatusMsg({ type: 'success', text: n ? L(`¡Bienvenido de vuelta, ${n}! Perfil sincronizado.`, `Welcome back, ${n}! Profile synced.`) : L('¡Bienvenido de vuelta! Perfil sincronizado.', 'Welcome back! Profile synced.') }); })();
     }
 
     setTimeout(() => {
@@ -428,7 +436,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
 
       localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
       setIsVerifying(false);
-      setStatusMsg({ type: 'success', text: L(`¡Sesión Iniciada con éxito! Bienvenido, ${prof.nombre}`, `Signed in. Welcome, ${prof.nombre}!`) });
+      (() => { const n = nombreSaludo(prof?.nombre, prof?.correo || user.email); setStatusMsg({ type: 'success', text: n ? L(`¡Sesión Iniciada con éxito! Bienvenido, ${n}`, `Signed in. Welcome, ${n}!`) : L('¡Sesión Iniciada con éxito!', 'Signed in.') }); })();
       
       setTimeout(() => {
         onComplete();
@@ -450,7 +458,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
         };
         localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(fallbackProf));
         setIsVerifying(false);
-        setStatusMsg({ type: 'success', text: L(`¡Conexión lista! Bienvenido, ${fallbackProf.nombre} (Perfil local sincronizado)`, `Connected. Welcome, ${fallbackProf.nombre} (profile saved on this device)`) });
+        (() => { const n = nombreSaludo(fallbackProf.nombre, fallbackProf.correo); setStatusMsg({ type: 'success', text: n ? L(`¡Conexión lista! Bienvenido, ${n} (Perfil local sincronizado)`, `Connected. Welcome, ${n} (profile saved on this device)`) : L('¡Conexión lista! (Perfil local sincronizado)', 'Connected (profile saved on this device)') }); })();
         setTimeout(() => {
           onComplete();
         }, 1200);

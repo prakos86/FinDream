@@ -20,7 +20,9 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
   ahorroPlan,
 }) => {
   // Proyección con el PLAN del sueño (misma regla que la curva y la recomendación; ver src/suenos.ts)
-  const meses = mesesParaMeta(restanteSueno(dream), ahorroPlan);
+  const restante = restanteSueno(dream);
+  const cumplido = restante <= 0 && (Number(dream.meta) || 0) > 0;
+  const meses = mesesParaMeta(restante, ahorroPlan);
   const mesesFaltantes = meses === null ? 999 : meses;
 
   const fechaProyectada = new Date();
@@ -68,11 +70,13 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
             {selectedLanguage === 'ES' ? 'Fecha proyectada' : 'Projected date'}
           </p>
           <p className="text-sm font-black text-indigo-600">
-            {mesesFaltantes === 999 
+            {cumplido
+              ? (selectedLanguage === 'ES' ? '¡Sueño cumplido!' : 'Dream achieved!')
+              : mesesFaltantes === 999 
               ? (selectedLanguage === 'ES' ? 'Indefinida' : 'Undefined')
               : getFormattedMonth(fechaProyectada)}
           </p>
-          {mesesFaltantes !== 999 && (
+          {!cumplido && mesesFaltantes !== 999 && (
             <p className="text-[9px] font-semibold text-slate-600 mt-0.5">
               {selectedLanguage === 'ES'
                 ? `En aprox. ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`
@@ -84,17 +88,21 @@ export const DreamSavingsInsights: React.FC<DreamSavingsInsightsProps> = ({
 
       {/* Tarjeta de Estado IA */}
       <div className={`rounded-xl p-3 text-white ${
-        estaEnBuenCamino
+        cumplido || estaEnBuenCamino
           ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
           : 'bg-gradient-to-r from-orange-400 to-rose-500'
       }`}>
         <p className="text-xs font-black mb-1 flex items-center gap-1.5">
-          {estaEnBuenCamino
+          {cumplido
+            ? (selectedLanguage === 'ES' ? '🎉 ¡Sueño cumplido!' : '🎉 Dream achieved!')
+            : estaEnBuenCamino
             ? (selectedLanguage === 'ES' ? '✅ Vas en buen camino' : '✅ On track')
             : (selectedLanguage === 'ES' ? '⚠️ Ajusta tu plan' : '⚠️ Needs adjustment')}
         </p>
         <p className="text-[11px] font-bold leading-relaxed opacity-95">
-          {estaEnBuenCamino
+          {cumplido
+            ? (selectedLanguage === 'ES' ? 'Ya alcanzaste la meta de este sueño.' : 'You already reached this dream\'s goal.')
+            : estaEnBuenCamino
             ? (selectedLanguage === 'ES'
                 ? `Con tu plan llegas a tu sueño en ${mesesFaltantes} ${mesesFaltantes === 1 ? 'mes' : 'meses'}`
                 : `With your plan you reach your dream in ${mesesFaltantes} ${mesesFaltantes === 1 ? 'month' : 'months'}`)

@@ -1,5 +1,5 @@
 /**
- * Tiempo y recorte del chat de Prako.
+ * Tiempo y recorte del chat de Finn.
  *
  * En Vercel (plan Hobby + Fluid Compute) el máximo es 300s; la ruta de chat
  * usa 120s en vercel.json / export const config. Abortamos unos segundos
@@ -8,7 +8,7 @@
 export const CHAT_MAX_DURATION_SECONDS = 120;
 export const CHAT_SERVER_TIMEOUT_MS = 110_000;
 export const MENSAJE_TIMEOUT_PRAKO =
-  'Prako se está demorando más de lo normal. Intenta de nuevo o haz una pregunta más corta.';
+  'Finn se está demorando más de lo normal. Intenta de nuevo o haz una pregunta más corta.';
 
 /** Coincide con el texto del system prompt: "Transacciones recientes (hasta 60…)". */
 export const MAX_TRANSACCIONES_CONTEXTO = 60;

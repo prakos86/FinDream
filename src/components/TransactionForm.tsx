@@ -559,7 +559,7 @@ export const TransactionForm: React.FC<TransactionFormProps> = ({
           <div className="p-5">
             <div className="text-3xl mb-2">🤔</div>
             <h4 className="text-[15px] font-extrabold text-slate-900 leading-tight">
-              {selectedLanguage === 'ES' ? 'Prako revisó este gasto' : 'Prako reviewed this expense'}
+              {selectedLanguage === 'ES' ? 'Finn revisó este gasto' : 'Finn reviewed this expense'}
             </h4>
             <p className="text-xs text-slate-500 mt-2 leading-relaxed font-semibold">
               {revisionAlert.mensaje}
