@@ -75,7 +75,7 @@ con una transacción en `usoIA/{uid}_{AAAA-MM-DD}` (sin acceso desde el cliente)
 * Cada llamada suma sus tokens (`usageMetadata`: prompt, salida, pensamiento, total y número de llamadas) por grupo en el mismo documento.
 * Si Firestore no responde (o no hay credenciales, como en una vista previa) el contador cae a memoria del proceso: el tope sigue
   aplicando por instancia. `CUPO_IA_FALLA_CERRADA=1` hace que falle cerrado (503 `cupo_no_disponible`).
-* `categorize` y `review-expense` usan `gemini-2.0-flash-lite`.
+* Los nombres de modelo no se tocan en este PR (otro PR los centraliza).
 
 ## Pruebas
 

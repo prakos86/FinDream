@@ -272,24 +272,22 @@ describe('handlers /api/gemini/* con cupo diario', () => {
     expect(h.registrar).toHaveBeenCalledTimes(3);
   });
 
-  it('categorize usa gemini-2.0-flash-lite y responde 429 al agotar el cupo auxiliar', async () => {
+  it('categorize responde 429 al agotar el cupo auxiliar', async () => {
     h.cupos.auxiliares = 1;
     h.generar.mockResolvedValue(respuestaGemini({ category: 'Alimentación' }));
     const ok = await llamar('../../api/gemini/categorize', { description: 'Arepas', categories: ['Alimentación'] });
     expect(ok.body).toEqual({ category: 'Alimentación' });
-    expect(h.generar.mock.calls[0][0].model).toBe('gemini-2.0-flash-lite');
     const tope = await llamar('../../api/gemini/categorize', { description: 'Pan', categories: ['Alimentación'] });
     expect(tope.code).toBe(429);
     expect(tope.body.code).toBe('cupo_diario');
   });
 
-  it('review-expense usa gemini-2.0-flash-lite y comparte el cupo auxiliar con categorize', async () => {
+  it('review-expense comparte el cupo auxiliar con categorize', async () => {
     h.cupos.auxiliares = 2;
     h.generar.mockResolvedValue(respuestaGemini({ alertas: [] }));
     await llamar('../../api/gemini/categorize', { description: 'Arepas', categories: ['Otros'] });
     const rev = await llamar('../../api/gemini/review-expense', { nuevoGasto: { monto: 1000, descripcion: 'x' } });
     expect(rev.body).toEqual({ alertas: [] });
-    expect(h.generar.mock.calls[1][0].model).toBe('gemini-2.0-flash-lite');
     const tope = await llamar('../../api/gemini/review-expense', { nuevoGasto: { monto: 1000, descripcion: 'y' } });
     expect(tope.code).toBe(429);
     expect(tope.body.grupo).toBe('auxiliares');

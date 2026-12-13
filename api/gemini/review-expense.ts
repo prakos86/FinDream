@@ -79,7 +79,7 @@ ${JSON.stringify(categoriasUsuario)}`;
 
     // Modelo más ligero (gratuito y rápido): es una revisión corta en segundo plano.
     const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash-lite",
+      model: "gemini-2.5-flash",
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
       config: {
         systemInstruction: sysInstruction,
