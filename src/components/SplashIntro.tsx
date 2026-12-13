@@ -41,7 +41,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
   // Nombre para el saludo: el del perfil, si no la parte del correo antes de @, si no nada.
   const nombreSaludo = (nombre: unknown, correo: unknown) => {
     const n = typeof nombre === 'string' ? nombre.trim() : '';
-    if (n && n !== 'undefined') return n;
+    if (n && n !== 'undefined' && n !== 'Invitado') return n;
     const c = typeof correo === 'string' ? correo.trim() : '';
     const pref = c.includes('@') ? c.split('@')[0] : '';
     return pref;
@@ -293,7 +293,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     if (authMode === 'suscribirse') {
       // Ronda UX 1: el mensaje de éxito ya no convive con el formulario relleno
       setRegName(''); setRegEmail(''); setRegPhone('');
-      (() => { const n = nombreSaludo(prof?.nombre, prof?.correo || user.email || emailToUse); setStatusMsg({ type: 'success', text: n ? L(`¡Registro exitoso! Bienvenido, ${n}. Te enviamos un correo para verificar tu cuenta.`, `You're signed up! Welcome, ${n}. We sent you an email to verify your account.`) : L('¡Registro exitoso! Te enviamos un correo para verificar tu cuenta.', "You're signed up! We sent you an email to verify your account.") }); })();
+      (() => { const n = nombreSaludo(prof?.nombre || regName, prof?.correo || user.email || emailToUse); setStatusMsg({ type: 'success', text: n ? L(`¡Registro exitoso! Bienvenido, ${n}. Te enviamos un correo para verificar tu cuenta.`, `You're signed up! Welcome, ${n}. We sent you an email to verify your account.`) : L('¡Registro exitoso! Te enviamos un correo para verificar tu cuenta.', "You're signed up! We sent you an email to verify your account.") }); })();
     } else {
       (() => { const n = nombreSaludo(prof?.nombre, prof?.correo || user.email || emailToUse); setStatusMsg({ type: 'success', text: n ? L(`¡Bienvenido de vuelta, ${n}! Perfil sincronizado.`, `Welcome back, ${n}! Profile synced.`) : L('¡Bienvenido de vuelta! Perfil sincronizado.', 'Welcome back! Profile synced.') }); })();
     }
