@@ -160,3 +160,35 @@ export const proximaFechaPago = (diasPago: number[], hoy: Date = new Date()): Da
   }
   return base;
 };
+
+/** País de un recurrente; sin paisMoneda (datos antiguos) se asume Colombia, como en delPais. */
+const monedaDeRecurrente = (g: { paisMoneda?: string } | null | undefined): string => g?.paisMoneda || 'COP';
+
+/**
+ * Recurrentes leídos del documento único users/{uid} (cuentas que no son la del administrador).
+ * Se cargan TODOS, de ambos países: la pantalla filtra por país al mostrarlos, y lo que se guarda
+ * después es esta misma lista completa. Antes se filtraban aquí por el país activo y el siguiente
+ * guardado escribía la lista recortada encima del documento, borrando los del otro país (QA C1).
+ */
+export const recurrentesDelDocumento = (raw: unknown): GastoRecurrente[] =>
+  Array.isArray(raw) ? raw.filter(g => g && typeof g === 'object') as GastoRecurrente[] : [];
+
+/**
+ * Lista que se escribe en users/{uid}.gastosRecurrentes: la lista nueva más los recurrentes
+ * de OTROS países que ya estaban guardados y no vienen en ella. Así, aunque alguna pantalla
+ * entregue solo los del país activo, nunca se borran los del otro país (QA C1).
+ * Borrar sigue funcionando para el país activo: lo que falta de ese país se da por eliminado.
+ * Sin lista guardada conocida (aún no llega el primer snapshot) se escribe la lista tal cual.
+ */
+export const conservarRecurrentesDeOtrosPaises = (
+  lista: GastoRecurrente[],
+  guardados: GastoRecurrente[] | null | undefined,
+  monedaActiva: 'COP' | 'CLP'
+): GastoRecurrente[] => {
+  if (!Array.isArray(guardados) || guardados.length === 0) return lista;
+  const idsNuevos = new Set(lista.map(g => g?.id));
+  const otrosPaises = guardados.filter(g =>
+    g && monedaDeRecurrente(g) !== monedaActiva && !idsNuevos.has(g.id)
+  );
+  return otrosPaises.length === 0 ? lista : [...lista, ...otrosPaises];
+};

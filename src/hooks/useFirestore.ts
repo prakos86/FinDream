@@ -6,6 +6,7 @@ import { resolverCategoriasCargadas } from '../categorias';
 import { sanearAlertas, sanearPresupuestos, type Presupuesto } from '../presupuestos';
 import { DURACION_AVISO_LOCAL_MS, type TriggerAviso } from '../components/AvisoGlobal';
 import { debeMostrarAvisoLocal } from '../avisoLocal';
+import { conservarRecurrentesDeOtrosPaises, recurrentesDelDocumento } from '../recurrentes';
 
 export const useFirestore = (
   showSplash: boolean,
@@ -53,6 +54,9 @@ export const useFirestore = (
   // true mientras se borran los datos o la cuenta: no se escribe ni se escucha nada (si no, el listener
   // recrearía el documento con los datos en memoria).
   const sincronizacionDetenidaRef = useRef(false);
+  // Cuentas no administradoras: última lista COMPLETA de recurrentes (ambos países) leída de users/{uid}.
+  // Al guardar se conservan los del otro país que estén aquí (QA C1). null = aún no llega el primer snapshot.
+  const recurrentesGuardadosRef = useRef<GastoRecurrente[] | null>(null);
 
   // Idioma actual para avisos que salen de listeners creados antes de cambiarlo
   // (QA: «Local Mode Active» salía en inglés con la app en ES al cerrar sesión).
@@ -128,7 +132,9 @@ export const useFirestore = (
           payload.productos = updatedProfile.productos || [];
           payload.portafolios = updatedProfile.portafolios || [];
           payload.suscripciones = updatedProfile.suscripciones || suscripciones;
-          payload.gastosRecurrentes = gastosRecurrentes.map(g => ({ ...g }));
+          // Los recurrentes ya no se reescriben al guardar el perfil: solo se guardan desde
+          // saveGastosRecurrentes. Al cambiar de país la lista en memoria queda vacía un instante,
+          // y escribirla aquí podía borrar los del documento (QA C1).
         }
         
         if (updatedTransacciones) payload.transacciones = updatedTransacciones;
@@ -136,7 +142,14 @@ export const useFirestore = (
         if (updatedCategorias) payload.categorias = updatedCategorias;
         if (updatedPaymentMethods) payload.paymentMethods = updatedPaymentMethods;
         if (updatedSuscripciones) payload.suscripciones = updatedSuscripciones;
-        if (updatedGastosRecurrentes) payload.gastosRecurrentes = updatedGastosRecurrentes.map(g => ({ ...g }));
+        if (updatedGastosRecurrentes) {
+          // Nunca borrar los recurrentes del otro país al guardar los de este (QA C1).
+          payload.gastosRecurrentes = conservarRecurrentesDeOtrosPaises(
+            updatedGastosRecurrentes,
+            recurrentesGuardadosRef.current,
+            selectedCountry === 'CL' ? 'CLP' : 'COP'
+          ).map(g => ({ ...g }));
+        }
         if (updatedPresupuestos) payload.presupuestos = updatedPresupuestos;
         if (updatedAlertasPresupuesto) payload.alertasPresupuesto = updatedAlertasPresupuesto;
         
@@ -204,6 +217,8 @@ export const useFirestore = (
 
   const syncWithFirestore = async (user: any) => {
     if (sincronizacionDetenidaRef.current) return;
+    // Otra sesión u otro usuario: la lista guardada conocida se vuelve a leer del snapshot.
+    recurrentesGuardadosRef.current = null;
     setIsSyncing(true);
     try {
       const { doc, setDoc, getDoc, onSnapshot } = await import('firebase/firestore');
@@ -294,10 +309,11 @@ export const useFirestore = (
               : ['Efectivo', 'Tarjeta de Debito', 'Tarjeta de Credito', 'Transferencia Bancaria']);
             if (Array.isArray(data.suscripciones)) setSuscripciones(data.suscripciones);
             
-            // Para no-admin, gastosRecurrentes viene del mismo documento unico (no tiene subcol paises)
-            // Se filtra en memoria por paisMoneda para separar el contexto
-            const gastosRec = (data.gastosRecurrentes || [])
-              .filter((g: GastoRecurrente) => g.paisMoneda === (selectedCountry === 'CL' ? 'CLP' : 'COP'));
+            // Para no-admin, gastosRecurrentes viene del mismo documento unico (no tiene subcol paises).
+            // Se cargan los de AMBOS países (la pantalla filtra por país al mostrarlos): si aquí se
+            // filtraban, el siguiente guardado borraba los del otro país del documento (QA C1).
+            const gastosRec = recurrentesDelDocumento(data.gastosRecurrentes);
+            recurrentesGuardadosRef.current = gastosRec;
             setGastosRecurrentes(gastosRec);
             // Presupuestos: se guardan todos (de cada moneda) en el documento unico; la pantalla filtra por moneda
             setPresupuestos(sanearPresupuestos(data.presupuestos));
