@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
 import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
+import { modeloLite, PENSAMIENTO_MINIMO } from '../_lib/modelos.js';
 
 const sanitizeInputVal = (str: any): string => {
   if (typeof str !== "string") return "";
@@ -76,9 +77,10 @@ ${topCategoriasStr}`;
     });
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: modeloLite(),
       contents: isEn ? "Analyze these constraints and propose the dream metadata." : "Analiza los datos fiscales y genera la recomendación para el sueño.",
       config: {
+        thinkingConfig: PENSAMIENTO_MINIMO,
         systemInstruction: systemPrompt,
         responseMimeType: "application/json",
         responseSchema: {

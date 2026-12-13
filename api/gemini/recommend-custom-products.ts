@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
 import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
+import { modeloLite, PENSAMIENTO_MINIMO } from '../_lib/modelos.js';
 
 const sanitizeInputVal = (str: any): string => {
   if (typeof str !== "string") return "";
@@ -79,9 +80,10 @@ ${perfilStr}`;
     });
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: modeloLite(),
       contents: isEn ? `Based on: "${cleanQuery}" specify the recommended financial products.` : `Basado en: "${cleanQuery}", genera las recomendaciones de productos financieros.`,
       config: {
+        thinkingConfig: PENSAMIENTO_MINIMO,
         systemInstruction: systemPrompt,
         responseMimeType: "application/json",
         responseSchema: {

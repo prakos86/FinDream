@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
 import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
+import { modeloPrincipal, PENSAMIENTO_MINIMO } from '../_lib/modelos.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // CORS con lista blanca + ID token de Firebase obligatorio + limite por uid
@@ -83,11 +84,12 @@ ${textContent ? textContent.substring(0, 50000) : ""}`;
     for (let attempt = 1; attempt <= 2; attempt++) {
       try {
         response = await ai.models.generateContent({
-          model: "gemini-2.5-flash",
+          model: modeloPrincipal(),
           contents: [
             { role: "user", parts }
           ],
           config: {
+            thinkingConfig: PENSAMIENTO_MINIMO,
             responseMimeType: "application/json",
           }
         });

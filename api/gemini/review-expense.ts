@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { guardRequest } from '../_lib/security.js';
+import { modeloLite, PENSAMIENTO_MINIMO } from '../_lib/modelos.js';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
@@ -70,9 +71,10 @@ Categorias que usa el usuario:
 ${JSON.stringify(categoriasUsuario)}`;
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: modeloLite(),
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
       config: {
+        thinkingConfig: PENSAMIENTO_MINIMO,
         systemInstruction: sysInstruction,
         responseMimeType: "application/json",
         responseSchema: {
