@@ -127,7 +127,7 @@ export const PlanesPantalla: React.FC<PlanesPantallaProps> = ({ abierto, onCerra
   return enPortal(
     <div ref={dialogo} className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="planes-titulo" id="planes-pantalla">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-[3px]" onClick={onCerrar} aria-hidden="true" />
-      <div className="relative w-full sm:max-w-md bg-[#f4f5f9] rounded-t-[30px] sm:rounded-[30px] max-h-[94%] overflow-y-auto no-scrollbar shadow-2xl border-t border-slate-100 p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom,0px))] space-y-4 text-left">
+      <div className="relative w-full sm:max-w-md bg-[#f4f5f9] rounded-t-[30px] sm:rounded-[30px] max-h-[94%] overflow-y-auto no-scrollbar shadow-2xl border-t border-slate-100 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] space-y-3 text-left">
         <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto flex-shrink-0" aria-hidden="true" />
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -144,11 +144,11 @@ export const PlanesPantalla: React.FC<PlanesPantallaProps> = ({ abierto, onCerra
           <span className="min-w-0 break-words">{t.avisoPagos}</span>
         </p>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+        <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm">
           <ResumenPlan idioma={idioma} estado={estado} provisional={provisional} />
         </div>
 
-        <div id="planes-incluye" className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-1.5">
+        <div id="planes-incluye" className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm space-y-1">
           <p className="flex items-start gap-2 text-xs font-bold text-slate-800">
             <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-px text-teal-600" aria-hidden="true" />
             <span className="min-w-0">{t.incluyeTodo}</span>
@@ -161,12 +161,12 @@ export const PlanesPantalla: React.FC<PlanesPantallaProps> = ({ abierto, onCerra
           </p>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {ofertas.map(o => {
             const precio = formatearPrecio(o.moneda, o.precio);
             const anual = o.plan === 'anual';
             return (
-              <div key={o.plan} data-plan={o.plan} className={`relative bg-white rounded-2xl border p-4 shadow-sm space-y-2 ${anual ? 'border-teal-400 ring-2 ring-teal-200 mt-2' : 'border-slate-200'}`}>
+              <div key={o.plan} data-plan={o.plan} className={`relative bg-white rounded-2xl border px-4 py-3 shadow-sm space-y-1.5 ${anual ? 'border-teal-400 ring-2 ring-teal-200 mt-2' : 'border-slate-200'}`}>
                 {anual && (
                   <span className="absolute -top-2.5 left-4 px-2 py-0.5 rounded-full bg-teal-700 text-white text-[10px] font-black uppercase tracking-wide">{t.recomendado}</span>
                 )}
