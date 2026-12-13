@@ -793,7 +793,7 @@ export default function ProductosPanel({
 
                             {/* Reason based on expenses */}
                             <p className="text-[10.5px] text-slate-600 bg-teal-50/20 p-3 rounded-xl border border-teal-200/10 italic leading-normal">
-                              💡 <strong>AI Insights:</strong> {rec.razon}
+                              💡 <strong>{selectedLanguage === 'ES' ? 'Ideas de IA:' : 'AI Insights:'}</strong> {rec.razon}
                             </p>
 
                             {/* Bullet Benefits list */}

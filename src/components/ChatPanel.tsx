@@ -5,7 +5,7 @@ import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paper
 import { motion, AnimatePresence } from 'motion/react';
 import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurrente } from '../types';
 import { apiFetch } from '../apiClient';
-import { ErrorCupoDiario, esErrorCupoDiario, grupoCupoDiario, grupoDeErrorCupo, grupoDeTextoCupo, mensajeCupoDiario } from '../cupoDiarioIA';
+import { ErrorCupoDiario, esErrorCupoDiario, grupoCupoDiario, grupoDeErrorCupo, grupoDeTextoCupo, mensajeCupoDiario, debeAgregarAvisoCupo } from '../cupoDiarioIA';
 // pdfjs-dist se carga bajo demanda (import dinámico) dentro de extractPdfText, en documentParsing.ts
 import { spreadsheetToCsv, normalizarMonto, monedaDePais } from '../documentParsing';
 import {
@@ -757,9 +757,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           ...(grupoLimite ? { cupoGrupo: grupoLimite } : {}),
         };
         setChatMessages(prev => {
-          // Tope diario: si la última burbuja ya es ese aviso, no se añade otra igual.
-          const ultima = prev[prev.length - 1];
-          if (grupoLimite && ultima && ultima.sender === 'model' && (ultima.cupoGrupo || grupoDeTextoCupo(ultima.text))) return prev;
+          // Tope diario: si ya hay un aviso de ese grupo hoy (aunque haya mensajes del usuario en medio), no se añade otro.
+          if (grupoLimite && !debeAgregarAvisoCupo(prev, grupoLimite)) return prev;
           return [...prev, errorMsg];
         });
         return;

@@ -84,6 +84,7 @@ import { useExchangeRate } from './hooks/useExchangeRate';
 import { useUF } from './hooks/useUF';
 import { ufACLP } from './uf';
 import { CATEGORIAS_POR_DEFECTO } from './categorias';
+import { categoriaPorPalabras } from './categoriasPalabras';
 import { Gmf4x1000 } from './components/Gmf4x1000';
 import { TendenciaMensual } from './components/TendenciaMensual';
 import { Presupuestos, BannerPresupuestos, ToastsPresupuesto, agregarToastsPresupuesto, SEGUNDOS_TOAST_PRESUPUESTO } from './components/Presupuestos';
@@ -204,7 +205,7 @@ const TRANSLATIONS = {
     tab_suscripciones: "Suscripciones",
     tab_recurrentes: "Recurrentes",
     productos_actuales: "Mis Productos",
-    recomendaciones_ai: "Recomendaciones AI",
+    recomendaciones_ai: "Recomendaciones IA",
     sincronizado_ai: "Sincronizado automáticamente con tus gastos",
     sin_productos: "Aún no tienes elementos de portafolio registrados en esta pestaña.",
     costo_mensual: "Costo Mensual",
@@ -2089,6 +2090,9 @@ export default function App() {
     triggerDuplicatesModal(originalDups);
   };
 
+  // CSV/Excel se leen en el dispositivo, sin IA: el aviso de proceso no debe mencionar IA.
+  const esHojaCalculo = (file: File) => /\.(csv|xlsx|xls)$/i.test(file.name) || file.type === 'text/csv' || /spreadsheet|excel/i.test(file.type);
+
   const extractTransactionsFromFile = async (file: File): Promise<Transaccion[]> => {
     const isVideo = (file.type && file.type.startsWith('video/')) || 
                     file.name.toLowerCase().endsWith('.mp4') || 
@@ -2251,7 +2255,9 @@ export default function App() {
         }
       }
     } else {
-      triggerDynamicIsland(selectedLanguage === 'ES' ? "Procesando" : "Processing", selectedLanguage === 'ES' ? `Analizando documento con IA: ${file.name}...` : `Analyzing document with AI: ${file.name}...`, true);
+      triggerDynamicIsland(selectedLanguage === 'ES' ? "Procesando" : "Processing", esHojaCalculo(file)
+        ? (selectedLanguage === 'ES' ? `Leyendo archivo: ${file.name}...` : `Reading file: ${file.name}...`)
+        : (selectedLanguage === 'ES' ? `Analizando documento con IA: ${file.name}...` : `Analyzing document with AI: ${file.name}...`), true);
       try {
         let fileBase64 = '';
         let mimeType = file.type;
@@ -2335,7 +2341,9 @@ export default function App() {
         const primeraIA = respuestaIA[0] || {};
         const parsedArray: any[] = filasCsv
           ? categoriasDesdeIA(filasCsv, respuestaIA, monedaImport).map(f => ({
-              fecha: f.fecha, monto: f.monto, nombre: f.descripcion, categoria: f.categoria, tipo: f.tipo,
+              fecha: f.fecha, monto: f.monto, nombre: f.descripcion, tipo: f.tipo,
+              // CSV en el dispositivo (sin IA): si no hay categoría de IA, se sugiere por palabras clave.
+              categoria: f.tipo !== 'Ingreso' && (!f.categoria || f.categoria === 'Otros') ? categoriaPorPalabras(f.descripcion) : f.categoria,
               banco: primeraIA.banco, medioPago: primeraIA.medioPago,
             }))
           : respuestaIA;
@@ -2410,6 +2418,10 @@ export default function App() {
     if (files.length === 0) return;
     setIsUploadingDocument(true);
     avisoCupoTandaRef.current = false;
+    // Si quedó abierto el aviso de duplicados de una importación anterior, se cierra al empezar otra.
+    setShowDuplicatesModal(false);
+    setDuplicatesPending([]);
+    setShowMixedImportModal(false);
     let allNewTxList: Transaccion[] = [];
     try {
       for (const file of files) {

@@ -88,7 +88,7 @@ describe('código fuente', () => {
 
   it('el chat no repite la burbuja del tope y la traduce al mostrarla', () => {
     const c = leer('src/components/ChatPanel.tsx');
-    expect(c).toContain('if (grupoLimite && ultima');
+    expect(c).toContain('if (grupoLimite && !debeAgregarAvisoCupo(prev, grupoLimite)) return prev;');
     expect(c).toContain('mensajeCupoDiario(selectedLanguage, g)');
   });
 });

@@ -79,3 +79,31 @@ export const grupoDeTextoCupo = (texto: unknown): GrupoCupo | null => {
     || t === "You've reached Finn's daily limit. You can ask again tomorrow. Meanwhile, you can keep logging your transactions and dreams.") return 'chat';
   return null;
 };
+
+/**
+ * Día calendario en Bogotá (YYYY-MM-DD), el mismo corte que usa el contador del servidor.
+ */
+const diaBogota = (fecha: Date): string =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).format(fecha);
+
+/**
+ * Chat: decide si se debe añadir la burbuja de tope diario.
+ * En el flujo real el mensaje del usuario se agrega antes de la respuesta, así que la última
+ * burbuja NO es el aviso anterior. Se recorre todo el historial: si ya hay un aviso de tope del
+ * mismo grupo con fecha de hoy (Bogotá), no se añade otro. Si el aviso es de un día anterior,
+ * sí se muestra de nuevo.
+ */
+export const debeAgregarAvisoCupo = (
+  mensajes: ReadonlyArray<{ sender?: string; text?: string; cupoGrupo?: string; timestamp?: string }>,
+  grupo: GrupoCupo,
+  ahora: Date = new Date(),
+): boolean => {
+  const hoy = diaBogota(ahora);
+  return !mensajes.some(m => {
+    if (!m || m.sender !== 'model') return false;
+    const g = (esGrupo(m.cupoGrupo) ? m.cupoGrupo : null) || grupoDeTextoCupo(m.text);
+    if (g !== grupo) return false;
+    const t = m.timestamp ? new Date(m.timestamp) : null;
+    return !t || Number.isNaN(t.getTime()) || diaBogota(t) === hoy;
+  });
+};
