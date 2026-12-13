@@ -10,7 +10,7 @@ const src = (...p: string[]) => readFileSync(resolve(__dirname, '../../src', ...
 
 describe('ronda 3 de QA sobre #22: inglés y detalles', () => {
   it('Consejos IA: el contenido sale en el idioma activo', () => {
-    const app = src('App.tsx');
+    const app = src('components', 'InsightsPanel.tsx');
     expect(app).toContain("'Personalized recommendations'");
     expect(app).toContain("selectedLanguage === 'ES' ? 'del total' : 'of total'");
     expect(app).toContain("selectedLanguage === 'ES' ? 'con' : 'with'");
@@ -32,7 +32,7 @@ describe('ronda 3 de QA sobre #22: inglés y detalles', () => {
     expect((1_500_000).toLocaleString('en-US', { notation: 'compact', compactDisplay: 'short' })).toBe('1.5M');
   });
   it('el efectivo lleva 💵 y las demás formas 💳 en la lista de movimientos', () => {
-    expect(src('App.tsx')).toContain("/^efectivo/i.test(t.formaPago) ? '💵' : '💳'");
+    expect(src('components', 'ResumenPanel.tsx')).toContain("/^efectivo/i.test(t.formaPago) ? '💵' : '💳'");
   });
   it('el modal de gasto recurrente no es más ancho que el marco del teléfono', () => {
     const t = src('components/GastosRecurrentes.tsx');
@@ -42,7 +42,9 @@ describe('ronda 3 de QA sobre #22: inglés y detalles', () => {
   it('el encabezado deja aire entre el título con bandera y el chip de país', () => {
     const app = src('App.tsx');
     expect(app).toContain('sticky top-0 z-20 shadow-xs">\n        <div className="flex items-center gap-2.5 min-w-0">');
-    expect(app).toContain("flex items-center gap-1 whitespace-nowrap");
+    // el chip de país salió del encabezado (país e idioma se cambian desde Mi Cuenta);
+    // la bandera queda junto al título sin encogerse
+    expect(app).toContain('<span className="shrink-0">{effectiveCountry === \'CO\' ? \'🇨🇴\' : \'🇨🇱\'}</span>');
   });
   it('el toast de gasto lleva check y está en minúscula', () => {
     const t = src('components/TransactionForm.tsx');

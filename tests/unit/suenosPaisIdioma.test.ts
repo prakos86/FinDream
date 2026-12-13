@@ -88,7 +88,8 @@ describe('inglés (QA M13)', () => {
     expect(abreviar(1_500_000, 'ES')).toBe('1,5 M');
   });
   it('textos del balance traducidos en App', () => {
-    const app = readFileSync(join(__dirname, '..', '..', 'src', 'App.tsx'), 'utf8');
+    // la pestaña Resumen salió de App.tsx a ResumenPanel.tsx
+    const app = readFileSync(join(__dirname, '..', '..', 'src', 'components', 'ResumenPanel.tsx'), 'utf8');
     expect(app).toContain("'Transaction history'");
     expect(app).toContain("'Spending progress'");
     expect(app).toContain("'current income'");
