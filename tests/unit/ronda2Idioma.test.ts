@@ -55,7 +55,9 @@ describe('inglés (QA ronda 2)', () => {
     expect(traducirCategoria('Servicios', 'EN')).toBe('Utilities');
   });
   it('pantallas sin texto en español fijo', () => {
-    const app = src('App.tsx');
+    // App.tsx más las pestañas que salieron a su propio componente
+    const app = ['App.tsx', 'components/ResumenPanel.tsx', 'components/ProductosPanel.tsx', 'components/InsightsPanel.tsx']
+      .map(f => src(f)).join('\n');
     for (const frag of [
       "'Percentage breakdown by category'", "'Used / Debt'", "'💡 Tips'", "'New Transaction'",
       "'Type Manually'", "'Dictate by Voice'", "'Connect Google Sheets'", "'Close'", "'Confirm'",
@@ -65,7 +67,7 @@ describe('inglés (QA ronda 2)', () => {
     expect(src('components', 'DreamComplianceChart.tsx')).toContain("esp ? 'Cuesta' : 'Costs'");
   });
   it('los gráficos de categorías usan la categoría traducida', () => {
-    expect(src('App.tsx')).toContain('${translateCategory(payload.nombre)}');
+    expect(src('components', 'ResumenPanel.tsx')).toContain('${translateCategory(payload.nombre)}');
   });
 });
 
@@ -80,7 +82,7 @@ describe('otros detalles de la ronda 2', () => {
     expect(src('components', 'ProfileModal.tsx')).not.toContain('"Ej: 5000000"');
   });
   it('«Agregar manual» abre directo el formulario (UX 1, M1; antes abría el menú)', () => {
-    const app = src('App.tsx');
+    const app = src('components', 'ResumenPanel.tsx');
     const bloque = app.slice(app.indexOf("'+ Agregar manual'") - 400, app.indexOf("'+ Agregar manual'"));
     expect(bloque).toContain("setPopupInitialChoice('form')");
   });

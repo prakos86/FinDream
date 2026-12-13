@@ -26,7 +26,7 @@ describe('validaciones con mensaje (QA M2)', () => {
   });
   it('los formularios usan noValidate para mostrar el mensaje propio', () => {
     expect(src('components', 'TransactionForm.tsx')).toMatch(/onSubmit=\{handleGuardarMovimiento\} noValidate/);
-    expect(src('App.tsx')).toMatch(/onSubmit=\{handleAddPortafolio\} noValidate/);
+    expect(src('components', 'PortafolioPanel.tsx')).toMatch(/onSubmit=\{handleAddPortafolio\} noValidate/);
   });
 });
 

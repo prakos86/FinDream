@@ -130,7 +130,7 @@ describe('detalles de la ronda 1 (código fuente)', () => {
     expect(splash).not.toContain('Esto ocurre en dispositivos Apple');
   });
   it('efectivo no lleva icono de tarjeta', () => {
-    expect(app).toContain("/^efectivo/i.test(t.formaPago) ? '💵' : '💳'");
+    expect(src('components', 'ResumenPanel.tsx')).toContain("/^efectivo/i.test(t.formaPago) ? '💵' : '💳'");
   });
   it('los borrados confirmados usan icono de éxito', () => {
     expect(app).toContain('"Activo eliminado" : "Asset removed", true)');
@@ -181,13 +181,15 @@ describe('ronda 2 de QA sobre #23', () => {
     expect(app).toContain('grid grid-cols-5');
   });
   it('VALOR del activo con separador de miles y placeholders con puntos', () => {
-    expect(app).toContain('<InputMiles valor={Number(nuevoPortafolio.valor) || 0}');
+    expect(src('components', 'PortafolioPanel.tsx')).toContain('<InputMiles valor={Number(nuevoPortafolio.valor) || 0}');
     expect(app).not.toContain('placeholder="Ej: 10000000"');
   });
   it('plurales de Mi Ruta', () => {
     // tras unir con #22 los plurales usan los sueños del país activo
     // revisión UX de PRs: «sueño» en vez de «meta»
-    expect(app).toMatch(/'sueño creado' : 'sueños creados'/);
-    expect(app).toMatch(/' sueño cumplido' : ' sueños cumplidos'/);
+    // la pestaña Mi Ruta salió de App.tsx a RutaFinanciera.tsx
+    const ruta = src('components', 'RutaFinanciera.tsx');
+    expect(ruta).toMatch(/'sueño creado' : 'sueños creados'/);
+    expect(ruta).toMatch(/'sueño cumplido' : 'sueños cumplidos'/);
   });
 });
