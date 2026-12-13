@@ -45,6 +45,9 @@ export default function RutaFinanciera({
             <div
               className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${tieneGastos ? 'border-teal-400 bg-teal-50 shadow-sm' : 'border-slate-200 bg-white'}`}
               onClick={() => { handleTap(); setActiveTab('finance'); }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
             >
               <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneGastos ? 'bg-teal-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
@@ -81,6 +84,9 @@ export default function RutaFinanciera({
             <div
               className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${tieneRecurrentes ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-slate-200 bg-white'}`}
               onClick={() => { handleTap(); setActiveTab('finance'); setActiveBalanceSubTab('recurrentes'); }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
             >
               <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneRecurrentes ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
@@ -130,6 +136,9 @@ export default function RutaFinanciera({
               data-etapa="suena-logra"
               className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${suenosCumplidos > 0 ? 'border-emerald-400 bg-emerald-50 shadow-sm' : tieneSuenos ? 'border-amber-400 bg-amber-50 shadow-sm' : 'border-slate-200 bg-white'}`}
               onClick={() => { handleTap(); setActiveTab('cloud'); }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
             >
               <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl shrink-0 ${suenosCumplidos > 0 ? 'bg-emerald-500 text-white' : tieneSuenos ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
@@ -172,6 +181,9 @@ export default function RutaFinanciera({
             <div
               className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${tieneProductos ? 'border-violet-400 bg-violet-50 shadow-sm' : 'border-slate-200 bg-white'}`}
               onClick={() => { handleTap(); setActiveTab('insights'); }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
             >
               <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneProductos ? 'bg-violet-500 text-white' : 'bg-slate-100 text-slate-500'}`}>
@@ -182,7 +194,7 @@ export default function RutaFinanciera({
                     <p className="text-sm font-black text-slate-900">
                       {selectedLanguage === 'ES' ? '4. Avanza' : '4. Advance'}
                     </p>
-                    <span className="text-[9px] font-black text-violet-600 bg-violet-100 px-2 py-0.5 rounded-full">IA</span>
+                    <span className="text-[9px] font-black text-violet-600 bg-violet-100 px-2 py-0.5 rounded-full">{selectedLanguage === 'ES' ? 'IA' : 'AI'}</span>
                   </div>
                   <p className="text-[11px] text-slate-500">
                     {selectedLanguage === 'ES'
@@ -224,6 +236,9 @@ export default function RutaFinanciera({
           </p>
           <button
             onClick={() => { handleTap(); setActiveTab('insights'); }}
+            role="button"
+            tabIndex={0}
+            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
             className="mt-3 bg-white/20 text-white text-[11px] font-black px-3 py-1.5 rounded-xl cursor-pointer hover:bg-white/30 transition-all duration-150"
           >
             {selectedLanguage === 'ES' ? 'Hablar con Finn →' : 'Talk to Finn →'}
