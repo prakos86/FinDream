@@ -90,8 +90,8 @@ export const textosPlanes = (idioma: Idioma) => {
             : 'If your plan ends, you will still be able to see all your data, but not add or edit transactions, recurring items or dreams.')
         : (es ? 'Si tu plan termina, por ahora puedes seguir usando FinDream.' : 'If your plan ends, for now you can keep using FinDream.'),
     codigoSuma: es
-      ? '¿Tienes un código? Canjéalo aquí abajo. Sus meses se suman a los que te quedan.'
-      : 'Have a code? Redeem it below. Its months are added to the ones you have left.',
+      ? '¿Tienes un código? Canjéalo aquí abajo. Sus meses se suman a tu plan.'
+      : 'Have a code? Redeem it below. Its months are added to your plan.',
     recomendado: es ? 'Recomendado' : 'Recommended',
     periodo: (plan: PlanPago, monto: string) =>
       plan === 'mensual' ? (es ? 'al mes' : 'per month')
@@ -120,7 +120,7 @@ export const textosPlanes = (idioma: Idioma) => {
       return `${inicio}. ${despues}`;
     },
     avisoBloqueoTitulo: es ? 'Plan terminado' : 'Plan ended',
-    avisoBloqueoTexto: es ? 'Pronto podrás elegir un plan.' : "You'll be able to choose a plan soon.",
+    avisoBloqueoTexto: es ? 'Pronto podrás elegir un plan. ¿Tienes un código? Canjéalo en Mi Cuenta.' : "You'll be able to choose a plan soon. Have a code? Redeem it in My account.",
     ocultarAviso: es ? 'Ocultar aviso' : 'Dismiss',
   };
 };

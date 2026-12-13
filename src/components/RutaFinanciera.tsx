@@ -84,6 +84,9 @@ export default function RutaFinanciera({
             <div
               className={`rounded-2xl p-4 border-2 cursor-pointer transition-all duration-200 ${tieneRecurrentes ? 'border-indigo-400 bg-indigo-50 shadow-sm' : 'border-slate-200 bg-white'}`}
               onClick={() => { handleTap(); setActiveTab('finance'); setActiveBalanceSubTab('recurrentes'); }}
+              role="button"
+              tabIndex={0}
+              onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); (e.currentTarget as HTMLElement).click(); } }}
             >
               <div className="flex items-center gap-3 mb-2">
                 <div className={`w-10 h-10 rounded-full flex items-center justify-center text-xl ${tieneRecurrentes ? 'bg-indigo-500 text-white' : 'bg-slate-100 text-slate-500'}`}>

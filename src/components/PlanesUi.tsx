@@ -144,25 +144,8 @@ export const PlanesPantalla: React.FC<PlanesPantallaProps> = ({ abierto, onCerra
           <span className="min-w-0 break-words">{t.avisoPagos}</span>
         </p>
 
-        <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm">
-          <ResumenPlan idioma={idioma} estado={estado} provisional={provisional} />
-        </div>
-
-        <div id="planes-incluye" className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm space-y-1">
-          <p className="flex items-start gap-2 text-xs font-bold text-slate-800">
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-px text-teal-600" aria-hidden="true" />
-            <span className="min-w-0">{t.incluyeTodo}</span>
-          </p>
-          <p className="text-[11px] font-medium text-slate-600 pl-6">{t.pruebaSinCosto}</p>
-          <p className="text-[11px] font-medium text-slate-600 pl-6">{t.despuesPrueba(estado.soloLecturaActivo)}</p>
-          <p className="flex items-start gap-1.5 text-[11px] font-bold text-teal-800 pl-6">
-            <Gift className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />
-            <span className="min-w-0">{t.codigoSuma}</span>
-          </p>
-        </div>
-
         <div className="space-y-2.5">
-          {ofertas.map(o => {
+          {[...ofertas].sort((x, y) => (y.plan === 'anual' ? 1 : 0) - (x.plan === 'anual' ? 1 : 0)).map(o => {
             const precio = formatearPrecio(o.moneda, o.precio);
             const anual = o.plan === 'anual';
             return (
@@ -198,6 +181,23 @@ export const PlanesPantalla: React.FC<PlanesPantallaProps> = ({ abierto, onCerra
         </div>
 
         <p className="text-[11px] font-medium text-slate-500">{t.precioPais(moneda)}</p>
+
+        <div className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm">
+          <ResumenPlan idioma={idioma} estado={estado} provisional={provisional} />
+        </div>
+
+        <div id="planes-incluye" className="bg-white rounded-2xl border border-slate-200 px-4 py-3 shadow-sm space-y-1">
+          <p className="flex items-start gap-2 text-xs font-bold text-slate-800">
+            <CheckCircle2 className="w-4 h-4 flex-shrink-0 mt-px text-teal-600" aria-hidden="true" />
+            <span className="min-w-0">{t.incluyeTodo}</span>
+          </p>
+          <p className="text-[11px] font-medium text-slate-600 pl-6">{t.pruebaSinCosto}</p>
+          <p className="text-[11px] font-medium text-slate-600 pl-6">{t.despuesPrueba(estado.soloLecturaActivo)}</p>
+          <p className="flex items-start gap-1.5 text-[11px] font-bold text-teal-800 pl-6">
+            <Gift className="w-3.5 h-3.5 flex-shrink-0 mt-px" aria-hidden="true" />
+            <span className="min-w-0">{t.codigoSuma}</span>
+          </p>
+        </div>
 
         <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
           <CodigoCanje idioma={idioma} idBase="planes" codigoCanjeado={codigoCanjeado} onCanjear={onCanjear} />

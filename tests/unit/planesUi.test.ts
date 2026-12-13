@@ -70,9 +70,12 @@ describe('pantalla de planes', () => {
     expect(s).toContain('Todos los planes incluyen FinDream completo: movimientos, recurrentes, sueños y Finn.');
     expect(s).toContain('Tu primer mes no tiene costo y no pedimos tarjeta.');
     expect(s).toContain('Si tu plan termina, por ahora puedes seguir usando FinDream.');
-    expect(s).toContain('Sus meses se suman a los que te quedan.');
+    expect(s).toContain('Sus meses se suman a tu plan.');
     expect(s).toContain('Recomendado');
     expect(s.indexOf('Recomendado')).toBeGreaterThan(s.indexOf('data-plan="anual"'));
+    // El anual (recomendado) va primero para verse al abrir incluso en pantallas bajas (344×390).
+    expect(s.indexOf('data-plan="anual"')).toBeLessThan(s.indexOf('data-plan="mensual"'));
+    expect(s.indexOf('data-plan="mensual"')).toBeLessThan(s.indexOf('data-plan="trimestral"'));
     expect(s).toContain('Precios en pesos colombianos (COP).');
     expect(html('CL')).toContain('Precios en pesos chilenos (CLP).');
     expect(s).toContain('id="planes-titulo"');
@@ -233,5 +236,19 @@ describe('código fuente', () => {
   it('el asistente se llama Finn en los textos nuevos', () => {
     expect(leer('src/cupoDiarioIA.ts')).toContain('Finn');
     expect(leer('src/cupoDiarioIA.ts')).not.toContain('Prako');
+  });
+});
+
+describe('Mi Ruta accesible', () => {
+  it('las cuatro tarjetas son botones con foco y responden a Enter/Espacio', () => {
+    const ruta = readFileSync(join(__dirname, '../../src/components/RutaFinanciera.tsx'), 'utf8');
+    expect(ruta.match(/role="button"/g)!.length).toBeGreaterThanOrEqual(4);
+    expect(ruta.match(/tabIndex=\{0\}/g)!.length).toBe(ruta.match(/role="button"/g)!.length);
+    expect(ruta.match(/onKeyDown=\{e => \{ if \(e\.key === 'Enter' \|\| e\.key === ' '\)/g)!.length).toBe(ruta.match(/role="button"/g)!.length);
+    // cada tarjeta de etapa clicable tiene su rol justo después del onClick
+    const clics = [...ruta.matchAll(/onClick=\{\(\) => \{ handleTap\(\); (setActiveTab|s)[^\n]*\n/g)];
+    for (const m of clics) expect(ruta.slice(m.index!, m.index! + m[0].length + 40), m[0]).toContain('role="button"');
+    const i = ruta.indexOf("setActiveBalanceSubTab('recurrentes')");
+    expect(ruta.slice(i, i + 300)).toContain('role="button"');
   });
 });
