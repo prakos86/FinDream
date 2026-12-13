@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, CalendarClock, Sparkles, X } from 'lucide-react';
-import { formatearPrecio, ofertasDePais, type EstadoPlan, type PaisPlan } from '../planes';
+import { formatearPrecio, ofertasDePais, type EstadoPlan, type PaisPlan, type Plan } from '../planes';
 import { textosPlanes, type Idioma } from '../planesTextos';
 import type { ResultadoCanjeCliente } from '../hooks/usePlan';
 import { CodigoCanje } from './CodigoCanje';
@@ -82,8 +82,8 @@ interface PlanesPantallaProps extends EstadoUi {
 /** Pantalla de planes: precios de lista por país, equivalente por mes y ahorro. «Pagar» aún no cobra. */
 export const PlanesPantalla: React.FC<PlanesPantallaProps> = ({ abierto, onCerrar, pais, idioma, estado, provisional, codigoCanjeado, onCanjear }) => {
   const t = textosPlanes(idioma);
-  const [avisoPago, setAvisoPago] = useState(false);
-  useEffect(() => { if (!abierto) setAvisoPago(false); }, [abierto]);
+  const [avisoPago, setAvisoPago] = useState<Plan | null>(null);
+  useEffect(() => { if (!abierto) setAvisoPago(null); }, [abierto]);
   useEffect(() => {
     if (!abierto) return;
     const alTeclear = (e: KeyboardEvent) => { if (e.key === 'Escape') onCerrar(); };
@@ -114,13 +114,6 @@ export const PlanesPantalla: React.FC<PlanesPantallaProps> = ({ abierto, onCerra
           <ResumenPlan idioma={idioma} estado={estado} provisional={provisional} />
         </div>
 
-        {avisoPago && (
-          <p role="status" className="flex items-start gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">
-            <Sparkles className="w-4 h-4 flex-shrink-0 mt-px" aria-hidden="true" />
-            <span className="min-w-0 break-words">{t.pagosProximamente}</span>
-          </p>
-        )}
-
         <div className="space-y-3">
           {ofertas.map(o => (
             <div key={o.plan} data-plan={o.plan} className={`bg-white rounded-2xl border p-4 shadow-sm space-y-2 ${o.plan === 'anual' ? 'border-teal-300 ring-1 ring-teal-200' : 'border-slate-200'}`}>
@@ -142,11 +135,17 @@ export const PlanesPantalla: React.FC<PlanesPantallaProps> = ({ abierto, onCerra
               )}
               <button
                 type="button"
-                onClick={() => setAvisoPago(true)}
+                onClick={() => setAvisoPago(o.plan)}
                 className="w-full min-h-[44px] rounded-xl bg-gradient-to-r from-teal-700 to-indigo-800 text-white text-xs font-black uppercase tracking-wider cursor-pointer active:scale-[0.98] transition"
               >
                 {t.pagar}
               </button>
+              {avisoPago === o.plan && (
+                <p role="status" className="flex items-start gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2.5">
+                  <Sparkles className="w-4 h-4 flex-shrink-0 mt-px" aria-hidden="true" />
+                  <span className="min-w-0 break-words">{t.pagosProximamente}</span>
+                </p>
+              )}
             </div>
           ))}
         </div>
