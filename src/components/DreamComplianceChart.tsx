@@ -11,6 +11,7 @@ import { MetaEnUF } from './MetaEnUF';
 import { EsqueletoSueno } from './EsqueletoSueno';
 import { ejemploMonto } from '../primerUso';
 import { ValorUF, formatearUF } from '../uf';
+import { ErrorCupoDiario, esRespuestaCupoDiario } from '../cupoDiarioIA';
 import { ahorroDelPlan, mesesParaMeta, movimientosDeMoneda, restanteSueno, textoDuracion } from '../suenos';
 
 interface DreamComplianceChartProps {
@@ -393,6 +394,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
         }),
       });
 
+      if (await esRespuestaCupoDiario(response)) throw new ErrorCupoDiario(esp ? 'ES' : 'EN');
       if (!response.ok) {
         throw new Error(esp ? "No se pudo obtener la recomendación de la IA." : "Could not get the AI recommendation.");
       }

@@ -5,6 +5,7 @@ import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paper
 import { motion, AnimatePresence } from 'motion/react';
 import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurrente } from '../types';
 import { apiFetch } from '../apiClient';
+import { ErrorCupoDiario, esErrorCupoDiario, esRespuestaCupoDiario } from '../cupoDiarioIA';
 // pdfjs-dist se carga bajo demanda (import dinámico) dentro de extractPdfText, en documentParsing.ts
 import { spreadsheetToCsv, normalizarMonto, monedaDePais } from '../documentParsing';
 import {
@@ -209,6 +210,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ frames, country: selectedCountry })
         });
+        if (await esRespuestaCupoDiario(resp)) throw new ErrorCupoDiario(selectedLanguage);
         const data = await resp.json();
         const txs = data.transacciones || [];
         if (txs.length > 0) {
@@ -231,7 +233,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
       } catch (err: any) {
         setChatMessages(prev => prev.map(m =>
           m.id === processingMsg.id ? { ...m,
-            text: 'Error procesando el video: ' + (err.message || 'intenta de nuevo.') } : m));
+            text: esErrorCupoDiario(err) ? err.message : 'Error procesando el video: ' + (err.message || 'intenta de nuevo.') } : m));
       }
       return;
     }

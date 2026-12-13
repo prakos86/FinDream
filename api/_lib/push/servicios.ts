@@ -55,7 +55,7 @@ let firestoreEnCache: { clave: string; db: Firestore } | null = null;
  * Firestore (cliente de Google Cloud, sin firebase-admin). Las reglas de seguridad no aplican a este cliente: solo
  * lo usa el servidor. Autenticación: federación OIDC (preferida) o llave JSON como alternativa.
  */
-export const firestoreServidor = async (config: ConfigPush, projectIdEnv?: string): Promise<Firestore> => {
+export const firestoreServidor = async (config: Pick<ConfigPush, 'gcp' | 'cuentaServicio'>, projectIdEnv?: string): Promise<Firestore> => {
   const { Firestore } = await import('@google-cloud/firestore');
   if (config.gcp) {
     const g = config.gcp;

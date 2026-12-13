@@ -78,6 +78,7 @@ export { extractPdfText, normalizarMonto };
 import { Categoria, TipoMovimiento, Transaccion, FiltroTiempo, Sueno, UserProfile, ProductoFinanciero, ChatMessage, Suscripcion, GastoRecurrente, FrecuenciaRecurrente } from './types';
 import { useFirestore } from './hooks/useFirestore';
 import { useGoogleSheets } from './hooks/useGoogleSheets';
+import { ErrorCupoDiario, esErrorCupoDiario, esRespuestaCupoDiario, mensajeCupoDiario } from './cupoDiarioIA';
 import { useSpeechRecognition } from './hooks/useSpeechRecognition';
 import { useExchangeRate } from './hooks/useExchangeRate';
 import { useUF } from './hooks/useUF';
@@ -1370,6 +1371,7 @@ export default function App() {
         })
       });
 
+      if (await esRespuestaCupoDiario(response)) throw new ErrorCupoDiario(selectedLanguage);
       if (!response.ok) {
         throw new Error(selectedLanguage === 'ES' ? "No se pudo obtener las recomendaciones de la IA." : "Failed to obtain AI recommendations.");
       }
@@ -2161,6 +2163,10 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ frames, country: selectedCountry })
         });
+        if (await esRespuestaCupoDiario(resp)) {
+          triggerDynamicIsland('Finn', mensajeCupoDiario(selectedLanguage), false);
+          return [];
+        }
         if (!resp.ok) {
           if (resp.status === 413) {
             setErrorDialog({
@@ -2304,10 +2310,15 @@ export default function App() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ fileBase64, mimeType, textContent, country: selectedCountry })
           });
+          if (await esRespuestaCupoDiario(response)) throw new ErrorCupoDiario(selectedLanguage);
           if (!response.ok) throw new Error('Error en el servidor');
           dataArray = await response.json();
         } catch (errIA) {
-          if (!filasCsv) throw errIA;
+          if (esErrorCupoDiario(errIA)) {
+            // Tope diario de IA: un CSV se importa igual (sin categorías de la IA); lo demás necesita la IA.
+            triggerDynamicIsland('Finn', errIA.message, false);
+            if (!filasCsv) return [];
+          } else if (!filasCsv) throw errIA;
           console.warn('IA no disponible; se importa el CSV sin categorías', errIA);
         }
 

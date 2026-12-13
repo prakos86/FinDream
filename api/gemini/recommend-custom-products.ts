@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { reservarCupoIA, type ReservaIA } from '../_lib/cupoDiario.js';
+import { depsCupoReales } from '../_lib/cupoDiarioFirestore.js';
 import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
 
 const sanitizeInputVal = (str: any): string => {
@@ -16,6 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const authUser = await guardRequest(req, res, { route: 'recommend-custom-products', limit: 40 });
   if (!authUser) return;
 
+  let reserva: ReservaIA | null = null;
   try {
     const { query, country = "Colombia", language = "ES", totalActivos = 0, totalPasivos = 0, topCategorias = [] } = req.body;
     if (!query) {
@@ -69,6 +72,10 @@ Debe contener un arreglo "products". Cada producto en el arreglo DEBE tener:
 Si te escriben desde Chile, responde usando un tono natural, profesional pero amigable ("cachai", etc. si aporta).
 ${perfilStr}`;
 
+    // Cupo diario por usuario (costo cero): se reserva antes de llamar a Gemini; si se agotó responde 429 cupo_diario.
+    reserva = await reservarCupoIA(authUser.uid, 'recommend-custom-products', res, depsCupoReales());
+    if (!reserva) return;
+
     const ai = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       httpOptions: {
@@ -111,10 +118,12 @@ ${perfilStr}`;
       }
     });
 
+    await reserva.registrar(response.usageMetadata);
     const data = JSON.parse(response.text || "{}");
     return res.json(data);
   } catch (error: any) {
     console.error("Gemini AI Custom Product Recommendation Error:", error);
+    await reserva?.liberar();
     if (esCupoIAAgotado(error)) return res.status(429).json({ error: MENSAJE_CUPO_IA, code: 'cupo_agotado' });
     return res.status(500).json({ error: error.message || "Failed to generate custom product recommendations" });
   }

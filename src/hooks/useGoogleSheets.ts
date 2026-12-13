@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Transaccion, Categoria } from '../types';
 import { apiFetch } from '../apiClient';
 import { inferirFormaPago } from '../importacion';
+import { ErrorCupoDiario, esErrorCupoDiario, esRespuestaCupoDiario } from '../cupoDiarioIA';
 
 interface UseGoogleSheetsOptions {
   categorias: Categoria[];
@@ -76,6 +77,7 @@ export function useGoogleSheets({
         body: JSON.stringify({ textContent })
       });
 
+      if (await esRespuestaCupoDiario(responseBackend)) throw new ErrorCupoDiario(selectedLanguage);
       if (!responseBackend.ok) {
         throw new Error('Error extracting document via backend');
       }
@@ -126,6 +128,10 @@ export function useGoogleSheets({
         }
       );
     } catch(e) {
+      if (esErrorCupoDiario(e)) {
+        triggerDynamicIsland('Finn', e.message, false);
+        return;
+      }
       const especifico = mensajeErrorGoogle(e, selectedLanguage === 'ES' ? 'ES' : 'EN', Date.now() - inicioMs);
       if (especifico) {
         triggerDynamicIsland(especifico.titulo, especifico.texto, false);

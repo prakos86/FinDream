@@ -34,5 +34,8 @@ service cloud.firestore {
         allow get: if isVerifiedLegacyEmailOwner(userId);
       }
     }
+
+    // Cupo diario de IA: usoIA/{uid}_{fecha} (contador y tokens por usuario) y config/cuposIA (topes) los usa solo
+    // el servidor. Ningún cliente puede leerlos ni escribirlos: caen en la negación por defecto del inicio.
   }
 }
