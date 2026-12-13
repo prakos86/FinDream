@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { modeloLite, PENSAMIENTO_MINIMO } from '../_lib/modelos.js';
 
 const sanitizeInputVal = (str: any): string => {
   if (typeof str !== "string") return "";
@@ -44,9 +45,10 @@ Example Output:
     });
 
     const response = await ai.models.generateContent({
-      model: "gemini-2.0-flash-lite",
+      model: modeloLite(),
       contents: `Classify this transaction into a category. Transaction description: "${cleanDesc}"`,
       config: {
+        thinkingConfig: PENSAMIENTO_MINIMO,
         systemInstruction: systemPrompt,
         responseMimeType: "application/json",
         responseSchema: {

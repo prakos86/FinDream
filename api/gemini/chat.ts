@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { modeloPrincipal, PENSAMIENTO_MINIMO } from '../_lib/modelos.js';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
 import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
@@ -274,9 +275,10 @@ pidiendo al usuario que sea mas especifico.`;
 
     const response = await conTimeout(
       (signal) => ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: modeloPrincipal(),
       contents,
       config: {
+        thinkingConfig: PENSAMIENTO_MINIMO,
         abortSignal: signal,
         systemInstruction: sysInstruction,
         responseMimeType: "application/json",

@@ -1,4 +1,5 @@
 import express from "express";
+import { modeloPrincipal, modeloLite, PENSAMIENTO_MINIMO } from './api/_lib/modelos.js';
 import path from "path";
 import { createServer as createViteServer } from "vite";
 import dotenv from "dotenv";
@@ -281,9 +282,10 @@ pidiendo al usuario que sea mas especifico.`;
 
       const response: { text?: string } = await conTimeout(
         (signal) => ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: modeloPrincipal(),
         contents,
         config: {
+          thinkingConfig: PENSAMIENTO_MINIMO,
           abortSignal: signal,
           systemInstruction: sysInstruction,
           responseMimeType: "application/json",
@@ -496,9 +498,10 @@ Reglas para la propuesta en formato JSON:
 
       const ai = getAIClient();
       const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: modeloLite(),
         contents: isEn ? "Analyze these constraints and propose the dream metadata." : "Analiza los datos fiscales y genera la recomendación para el sueño.",
         config: {
+          thinkingConfig: PENSAMIENTO_MINIMO,
           systemInstruction: systemPrompt,
           responseMimeType: "application/json",
           responseSchema: {
@@ -574,9 +577,10 @@ La respuesta DEBE ser un objeto JSON con la clave "products" que contiene un arr
 
       const ai = getAIClient();
       const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: modeloLite(),
         contents: isEn ? `Based on: "${cleanQuery}" specify the recommended financial products.` : `Basado en: "${cleanQuery}", genera las recomendaciones de productos financieros.`,
         config: {
+          thinkingConfig: PENSAMIENTO_MINIMO,
           systemInstruction: systemPrompt,
           responseMimeType: "application/json",
           responseSchema: {
@@ -678,11 +682,12 @@ ${textContent ? textContent.substring(0, 50000) : ""}`;
 
       const ai = getAIClient();
       const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: modeloPrincipal(),
         contents: [
           { role: "user", parts }
         ],
         config: {
+          thinkingConfig: PENSAMIENTO_MINIMO,
           responseMimeType: "application/json",
         }
       });
@@ -731,8 +736,9 @@ ${textContent ? textContent.substring(0, 50000) : ""}`;
       parts.push({ text: prompt });
 
       const response = await ai.models.generateContent({
-        model: 'gemini-2.5-flash',
-        contents: [{ role: 'user', parts }]
+        model: modeloPrincipal(),
+        contents: [{ role: 'user', parts }],
+        config: { thinkingConfig: PENSAMIENTO_MINIMO }
       });
       
       const raw = (response.text || '')
@@ -774,9 +780,10 @@ Example Output:
 
       const ai = getAIClient();
       const response = await ai.models.generateContent({
-        model: "gemini-3.5-flash",
+        model: modeloLite(),
         contents: "Classive this transaction details into a category.",
         config: {
+          thinkingConfig: PENSAMIENTO_MINIMO,
           systemInstruction: systemPrompt,
           responseMimeType: "application/json",
           responseSchema: {
@@ -879,9 +886,10 @@ ${JSON.stringify(categoriasUsuario.map((c: any) => sanitizeInputVal(c)))}`;
 
       const ai = getAIClient();
       const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
+        model: modeloLite(),
         contents: [{ role: "user", parts: [{ text: userPrompt }] }],
         config: {
+          thinkingConfig: PENSAMIENTO_MINIMO,
           systemInstruction: sysInstruction,
           responseMimeType: "application/json",
           responseSchema: {
