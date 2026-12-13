@@ -1,3 +1,5 @@
+import { CODIGO_CUPO_DIARIO, mensajeCupoDiario } from './cupoDiarioIA';
+
 /** Unos segundos por encima del aborto del servidor (110s) y por debajo de maxDuration (120s). */
 export const CHAT_CLIENT_TIMEOUT_MS = 115_000;
 export const MAX_TRANSACCIONES_CONTEXTO_CLIENTE = 60;
@@ -85,6 +87,10 @@ export async function interpretarRespuestaChat(
   let nonJson = !pareceJson;
   if (pareceJson) {
     const data = await leerCuerpoJson(res);
+    // Tope diario de Finn: el mensaje sale en el idioma de la app, no el del servidor.
+    if (res.status === 429 && data?.code === CODIGO_CUPO_DIARIO) {
+      return { ok: false, message: mensajeCupoDiario(language) };
+    }
     if (typeof data?.error === 'string') errorBody = data.error;
     else nonJson = true;
   }

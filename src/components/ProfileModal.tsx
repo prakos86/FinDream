@@ -113,6 +113,8 @@ interface ProfileModalProps {
   multipaisHabilitado?: boolean;
   /** Corta la sincronización con Firestore antes de borrar datos/cuenta. */
   detenerSincronizacion?: () => void;
+  /** Sección «Mi plan» (estado de la prueba/plan y código de amigos y familia); solo con sesión real. */
+  seccionPlan?: React.ReactNode;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -141,7 +143,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   setSelectedCountry,
   setSelectedLanguage,
   multipaisHabilitado = true,
-  detenerSincronizacion = () => {}
+  detenerSincronizacion = () => {},
+  seccionPlan
 }) => {
   const tn = textosNav(selectedLanguage === 'EN' ? 'EN' : 'ES');
   const [confirmandoSalida, setConfirmandoSalida] = React.useState(false);
@@ -791,6 +794,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                 )}
               </div>
             </div>
+
+            {seccionPlan}
 
             <ZonaCuenta
               selectedLanguage={selectedLanguage}

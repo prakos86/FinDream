@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { reservarCupoIA, type ReservaIA } from '../_lib/cupoDiario.js';
+import { depsCupoReales } from '../_lib/cupoDiarioFirestore.js';
 import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
 import {
   CHAT_SERVER_TIMEOUT_MS,
@@ -27,6 +29,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const authUser = await guardRequest(req, res, { route: 'chat', limit: 60 });
   if (!authUser) return;
 
+  let reserva: ReservaIA | null = null;
   try {
     const { message, history: rawHistory, context: rawContext } = req.body;
     if (!message) {
@@ -261,6 +264,10 @@ el id en el contexto, NO emitas la accion: responde con texto
 pidiendo al usuario que sea mas especifico.`;
 
 
+    // Cupo diario por usuario (costo cero): se reserva antes de llamar a Gemini; si se agotó responde 429 cupo_diario.
+    reserva = await reservarCupoIA(authUser.uid, 'chat', res, depsCupoReales());
+    if (!reserva) return;
+
     const ai = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       httpOptions: {
@@ -329,6 +336,8 @@ pidiendo al usuario que sea mas especifico.`;
     }),
       CHAT_SERVER_TIMEOUT_MS
     );
+
+    await reserva.registrar(response.usageMetadata);
 
     let responseText = response.text || "{}";
     try {
@@ -436,6 +445,8 @@ pidiendo al usuario que sea mas especifico.`;
     return res.json({ text: responseText });
   } catch (error: any) {
     console.error("Gemini AI Insights Error:", error);
+    // Un timeout puede haber gastado tokens: se conserva la reserva. Cualquier otro fallo la devuelve.
+    if (!esErrorTimeout(error)) await reserva?.liberar();
     if (esErrorTimeout(error)) {
       return res.status(504).json({ error: MENSAJE_TIMEOUT_PRAKO, code: 'timeout' });
     }

@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { reservarCupoIA, type ReservaIA } from '../_lib/cupoDiario.js';
+import { depsCupoReales } from '../_lib/cupoDiarioFirestore.js';
 import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -8,6 +10,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const authUser = await guardRequest(req, res, { route: 'extract-document', limit: 20 });
   if (!authUser) return;
 
+  let reserva: ReservaIA | null = null;
   try {
     const { fileBase64, mimeType, textContent, country = 'CO' } = req.body;
     const moneda = country === 'CL' ? 'Chile (CLP — pesos chilenos)' : 'Colombia (COP — pesos colombianos)';
@@ -69,6 +72,10 @@ ${textContent ? textContent.substring(0, 50000) : ""}`;
 
     parts.push({ text: systemPrompt });
 
+    // Cupo diario por usuario (costo cero): se reserva antes de llamar a Gemini; si se agotó responde 429 cupo_diario.
+    reserva = await reservarCupoIA(authUser.uid, 'extract-document', res, depsCupoReales());
+    if (!reserva) return;
+
     const ai = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       httpOptions: {
@@ -101,10 +108,12 @@ ${textContent ? textContent.substring(0, 50000) : ""}`;
     }
     if (!response) throw lastError;
     
+    await reserva.registrar(response.usageMetadata);
     const data = JSON.parse(response.text || "{}");
     return res.json(data);
   } catch (error: any) {
     console.error("Gemini AI Document Extraction Error:", error);
+    await reserva?.liberar();
     if (esCupoIAAgotado(error)) return res.status(429).json({ error: MENSAJE_CUPO_IA, code: 'cupo_agotado' });
     return res.status(500).json({ error: error.message || "Failed to extract document data" });
   }

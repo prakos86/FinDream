@@ -81,6 +81,10 @@ import { useGoogleSheets } from './hooks/useGoogleSheets';
 import { useSpeechRecognition } from './hooks/useSpeechRecognition';
 import { useExchangeRate } from './hooks/useExchangeRate';
 import { useUF } from './hooks/useUF';
+import { usePlan } from './hooks/usePlan';
+import { BannerPlan, PlanesPantalla, TarjetaPlan } from './components/PlanesUi';
+import { mismosCamposPlan, type CamposPlan } from './planes';
+import { textosPlanes } from './planesTextos';
 import { ufACLP } from './uf';
 import { CATEGORIAS_POR_DEFECTO } from './categorias';
 import { Gmf4x1000 } from './components/Gmf4x1000';
@@ -123,6 +127,7 @@ import { clavePrimerUso, debeMostrarPrimerUso } from './primerUso';
 import { CAMPO_MI_RUTA_VISTA, claveMiRutaVista, decidirPestanaEntrada, documentoTieneDatos, type PestanaEntrada } from './pestanaEntrada';
 import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
+import { ErrorCupoDiario, esErrorCupoDiario, esRespuestaCupoDiario, mensajeCupoDiario } from './cupoDiarioIA';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
 import { conCantidad, textoLimpiarMovimientos, textoCambioPais } from './textos';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
@@ -1370,6 +1375,7 @@ export default function App() {
         })
       });
 
+      if (await esRespuestaCupoDiario(response)) throw new ErrorCupoDiario(selectedLanguage);
       if (!response.ok) {
         throw new Error(selectedLanguage === 'ES' ? "No se pudo obtener las recomendaciones de la IA." : "Failed to obtain AI recommendations.");
       }
@@ -1503,6 +1509,7 @@ export default function App() {
   };
 
   const saveSuenosList = (updated: Sueno[]) => {
+    if (!puedeEditarDatos()) return;
     setSuenos(updated);
     pushToFirestore(undefined, undefined, updated, undefined, undefined);
   };
@@ -1732,6 +1739,7 @@ export default function App() {
   // Gastos Recurrentes state and persistence handler
   const [gastosRecurrentes, setGastosRecurrentes] = useState<GastoRecurrente[]>([]);
   const saveGastosRecurrentes = (updated: GastoRecurrente[]) => {
+    if (!puedeEditarDatos()) return;
     setGastosRecurrentes(updated);
     pushToFirestore(
       undefined, undefined, undefined, undefined,
@@ -1790,6 +1798,14 @@ export default function App() {
     }
   }, [gastosRecurrentes, effectiveCountry, filtroSeleccionado]);
 
+  // Plan de la cuenta (plan, planHasta, codigoCanjeado): lo escribe solo el servidor; aquí se lee de users/{uid}.
+  const [planDoc, setPlanDoc] = useState<{ uid: string; campos: CamposPlan } | undefined>(undefined);
+  const alLeerPlan = (uid: string, perfil: any) => {
+    const campos: CamposPlan = perfil ? { plan: perfil.plan, planHasta: perfil.planHasta, codigoCanjeado: perfil.codigoCanjeado } : {};
+    setPlanDoc(prev => (prev && prev.uid === uid && mismosCamposPlan(prev.campos, campos) ? prev : { uid, campos }));
+  };
+  const [isPlanesOpen, setIsPlanesOpen] = useState(false);
+
   const { isSyncing, lastSyncedTime, pushToFirestore, isLocalMode, availableCountries, marcarAlertasPendientesPush, detenerSincronizacion } = useFirestore(
     showSplash,
     userProfile, setUserProfile,
@@ -1805,8 +1821,25 @@ export default function App() {
     setPresupuestos,
     setAlertasPresupuesto,
     setDatosCargados,
-    (uid, perfil) => cargadorPais.alLeerPerfil(uid, perfil)
+    (uid, perfil) => cargadorPais.alLeerPerfil(uid, perfil),
+    alLeerPlan
   );
+
+  // Planes y prueba. El solo lectura (config/planes.soloLectura, apagado por defecto) se aplica aquí y en las reglas de Firestore.
+  const planUid: string | null = user && !user.isAnonymous ? user.uid : null;
+  const plan = usePlan({
+    uid: planUid,
+    camposDoc: planDoc && planDoc.uid === planUid ? planDoc.campos : undefined,
+    creacionAuth: user?.metadata?.creationTime ?? null,
+  });
+  const idiomaPlanes = selectedLanguage === 'EN' ? 'EN' : 'ES';
+  /** false (y avisa) cuando el plan terminó y el solo lectura está encendido: no se agregan ni editan movimientos, recurrentes ni sueños. */
+  const puedeEditarDatos = (): boolean => {
+    if (!plan.estado.bloqueaEscritura) return true;
+    const tp = textosPlanes(idiomaPlanes);
+    triggerDynamicIsland(tp.avisoBloqueoTitulo, tp.avisoBloqueoTexto, false);
+    return false;
+  };
 
   // --- Presupuestos: guardar / eliminar / alertas ---
   const monedaPresupuesto = effectiveCountry === 'CL' ? 'CLP' : 'COP';
@@ -1947,7 +1980,8 @@ export default function App() {
   // C2 — Auto-registro diario
   useEffect(() => {
     const user = auth.currentUser;
-    if (showSplash || !user) return;
+    // Con el plan terminado y el solo lectura encendido no se registra nada solo.
+    if (showSplash || !user || plan.estado.bloqueaEscritura) return;
     const hoy = new Date();
     const fechaHoyISO = fechaLocalISO(hoy);
     const monedaActiva = effectiveCountry === 'CL' ? 'CLP' : 'COP';
@@ -1997,7 +2031,7 @@ export default function App() {
         true
       );
     }
-  }, [showSplash, effectiveCountry, gastosRecurrentes, selectedLanguage]);
+  }, [showSplash, effectiveCountry, gastosRecurrentes, selectedLanguage, plan.estado.bloqueaEscritura]);
 
   // Handlers
 
@@ -2161,6 +2195,10 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ frames, country: selectedCountry })
         });
+        if (await esRespuestaCupoDiario(resp)) {
+          triggerDynamicIsland('Finn', mensajeCupoDiario(selectedLanguage), false);
+          return [];
+        }
         if (!resp.ok) {
           if (resp.status === 413) {
             setErrorDialog({
@@ -2304,10 +2342,15 @@ export default function App() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ fileBase64, mimeType, textContent, country: selectedCountry })
           });
+          if (await esRespuestaCupoDiario(response)) throw new ErrorCupoDiario(selectedLanguage);
           if (!response.ok) throw new Error('Error en el servidor');
           dataArray = await response.json();
         } catch (errIA) {
-          if (!filasCsv) throw errIA;
+          if (esErrorCupoDiario(errIA)) {
+            // Tope diario de IA: un CSV se importa igual (sin categorías de la IA); lo demás necesita la IA.
+            triggerDynamicIsland('Finn', errIA.message, false);
+            if (!filasCsv) return [];
+          } else if (!filasCsv) throw errIA;
           console.warn('IA no disponible; se importa el CSV sin categorías', errIA);
         }
 
@@ -2571,6 +2614,7 @@ export default function App() {
 
 
   const saveTransacciones = (novas: Transaccion[]) => {
+    if (!puedeEditarDatos()) return;
     setTransacciones(novas);
     pushToFirestore(undefined, novas, undefined, undefined, undefined);
   };
@@ -3358,6 +3402,9 @@ export default function App() {
         </div>
       </div>
 
+      {/* Plan terminado (solo lectura) o prueba por terminar */}
+      <BannerPlan idioma={idiomaPlanes} estado={plan.estado} onVerPlanes={() => setIsPlanesOpen(true)} />
+
       {/* Main Screen Scroll Viewport */}
       <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-6 mb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] relative">
         {/* Secciones de «Movimientos»: Balance, Suscripciones, Tarjetas y cuentas, Activos (UX 1, A5) */}
@@ -3628,6 +3675,7 @@ export default function App() {
             onTouchStart={startPressLong}
             onTouchEnd={(e) => { e.preventDefault(); endPressLong(e); }}
             onClick={() => {
+              if (plan.estado.bloqueaEscritura) { handleTap(); puedeEditarDatos(); setIsPlanesOpen(true); return; }
               if (!isAddingOpen) {
                 handleTap();
                 setInitialTransactionForModal(null);
@@ -4987,6 +5035,27 @@ export default function App() {
         setShowSplash={setShowSplash}
         selectedCountry={effectiveCountry}
         detenerSincronizacion={detenerSincronizacion}
+        seccionPlan={planUid ? (
+          <TarjetaPlan
+            idioma={idiomaPlanes}
+            estado={plan.estado}
+            provisional={plan.provisional}
+            codigoCanjeado={plan.codigoCanjeado}
+            onCanjear={plan.canjear}
+            onVerPlanes={() => setIsPlanesOpen(true)}
+          />
+        ) : undefined}
+      />
+
+      <PlanesPantalla
+        abierto={isPlanesOpen && Boolean(planUid)}
+        onCerrar={() => setIsPlanesOpen(false)}
+        pais={effectiveCountry === 'CL' ? 'CL' : 'CO'}
+        idioma={idiomaPlanes}
+        estado={plan.estado}
+        provisional={plan.provisional}
+        codigoCanjeado={plan.codigoCanjeado}
+        onCanjear={plan.canjear}
       />
 
       <AnimatePresence>

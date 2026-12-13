@@ -1,5 +1,7 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { guardRequest } from '../_lib/security.js';
+import { reservarCupoIA, type ReservaIA } from '../_lib/cupoDiario.js';
+import { depsCupoReales } from '../_lib/cupoDiarioFirestore.js';
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
@@ -7,6 +9,8 @@ export default async function handler(req: any, res: any) {
   // CORS con lista blanca + ID token de Firebase obligatorio + limite por uid
   const authUser = await guardRequest(req, res, { route: 'review-expense', limit: 60 });
   if (!authUser) return;
+
+  let reserva: ReservaIA | null = null;
   try {
     const {
       nuevoGasto, // { monto, descripcion, categoria, fecha, formaPago } - modo single
@@ -69,8 +73,13 @@ ${JSON.stringify(transaccionesRecientes.slice(0, 30))}
 Categorias que usa el usuario:
 ${JSON.stringify(categoriasUsuario)}`;
 
+    // Cupo diario por usuario (costo cero): se reserva antes de llamar a Gemini; si se agotó responde 429 cupo_diario.
+    reserva = await reservarCupoIA(authUser.uid, 'review-expense', res, depsCupoReales());
+    if (!reserva) return;
+
+    // Modelo más ligero (gratuito y rápido): es una revisión corta en segundo plano.
     const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
+      model: "gemini-2.0-flash-lite",
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],
       config: {
         systemInstruction: sysInstruction,
@@ -101,10 +110,12 @@ ${JSON.stringify(categoriasUsuario)}`;
       }
     });
 
+    await reserva.registrar(response.usageMetadata);
     const data = JSON.parse(response.text || '{"alertas":[]}');
     return res.json(data);
   } catch (error) {
     console.error("Review expense error:", error);
+    await reserva?.liberar();
     return res.json({ alertas: [] });
   }
 }

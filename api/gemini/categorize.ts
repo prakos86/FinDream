@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { reservarCupoIA, type ReservaIA } from '../_lib/cupoDiario.js';
+import { depsCupoReales } from '../_lib/cupoDiarioFirestore.js';
 
 const sanitizeInputVal = (str: any): string => {
   if (typeof str !== "string") return "";
@@ -15,6 +17,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const authUser = await guardRequest(req, res, { route: 'categorize', limit: 60 });
   if (!authUser) return;
 
+  let reserva: ReservaIA | null = null;
   try {
     const { description, categories } = req.body;
     if (!description) {
@@ -33,6 +36,10 @@ If nothing fits, default to the one that represents general/miscellaneous expens
 
 Example Output:
 { "category": "Alimentación" }`;
+
+    // Cupo diario por usuario (costo cero): se reserva antes de llamar a Gemini; si se agotó responde 429 cupo_diario.
+    reserva = await reservarCupoIA(authUser.uid, 'categorize', res, depsCupoReales());
+    if (!reserva) return;
 
     const ai = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
@@ -59,10 +66,12 @@ Example Output:
       }
     });
 
+    await reserva.registrar(response.usageMetadata);
     const parsed = JSON.parse(response.text || "{}");
     return res.json(parsed);
   } catch (e: any) {
     console.error("Auto categorize error:", e);
+    await reserva?.liberar();
     return res.json({ category: "Otros" });
   }
 }

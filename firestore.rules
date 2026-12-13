@@ -24,15 +24,85 @@ service cloud.firestore {
         && request.auth.token.email.lower() == userId;
     }
 
-    match /users/{userId} {
-      allow read, write: if isOwner(userId);
-      allow get: if isVerifiedLegacyEmailOwner(userId);
+    // ---- Planes y solo lectura -------------------------------------------------------------------
+    // El plan de la cuenta (plan, planHasta, codigoCanjeado) lo escribe SOLO el servidor (api/planes/*, con
+    // credenciales de Google que no pasan por estas reglas). El cliente no puede crearlos ni cambiarlos.
+    // Solo lectura (interruptor en config/planes.soloLectura, apagado si el documento no existe): cuando está
+    // encendido y el plan de la cuenta venció, el dueño no puede crear ni modificar sus movimientos,
+    // sueños ni recurrentes (borrar sus datos o su cuenta sigue permitido). Ver docs/planes-codigos.md.
 
-      // Subcolecciones (p. ej. paises/CO, paises/CL)
-      match /{allPaths=**} {
-        allow read, write: if isOwner(userId);
+    function tocaCamposDePlan(campos) {
+      return campos.hasAny(['plan', 'planHasta', 'codigoCanjeado']);
+    }
+
+    function tocaDatosBloqueables(campos) {
+      return campos.hasAny(['transacciones', 'suenos', 'gastosRecurrentes']);
+    }
+
+    function soloLecturaEncendida() {
+      return exists(/databases/$(database)/documents/config/planes)
+        && get(/databases/$(database)/documents/config/planes).data.get('soloLectura', false) == true;
+    }
+
+    function planVencido(datosUsuario) {
+      return datosUsuario.get('planHasta', null) != null && datosUsuario.planHasta < request.time;
+    }
+
+    function planVencidoDe(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && planVencido(get(/databases/$(database)/documents/users/$(userId)).data);
+    }
+
+    // Documento principal: el dueño escribe todo menos los campos del plan; y, en solo lectura con el plan
+    // vencido, tampoco los datos.
+    function puedeCrearUsuario(userId) {
+      return isOwner(userId) && !tocaCamposDePlan(request.resource.data.keys());
+    }
+
+    function puedeActualizarUsuario(userId) {
+      return isOwner(userId)
+        && !tocaCamposDePlan(request.resource.data.diff(resource.data).affectedKeys())
+        && !(tocaDatosBloqueables(request.resource.data.diff(resource.data).affectedKeys())
+             && soloLecturaEncendida() && planVencido(resource.data));
+    }
+
+    // Subcolecciones (paises/CO, paises/CL): mismos datos de la cuenta de administrador.
+    function puedeCrearSub(userId) {
+      return isOwner(userId)
+        && !(tocaDatosBloqueables(request.resource.data.keys()) && soloLecturaEncendida() && planVencidoDe(userId));
+    }
+
+    function puedeActualizarSub(userId) {
+      return isOwner(userId)
+        && !(tocaDatosBloqueables(request.resource.data.diff(resource.data).affectedKeys())
+             && soloLecturaEncendida() && planVencidoDe(userId));
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow get: if isVerifiedLegacyEmailOwner(userId);
+      allow create: if puedeCrearUsuario(userId);
+      allow update: if puedeActualizarUsuario(userId);
+      allow delete: if isOwner(userId);
+
+      // Subcolecciones (p. ej. paises/CO, paises/CL). Ojo: en rules_version 2 `{x=**}` también coincide con cero
+      // segmentos, es decir con el propio users/{userId}; por eso se exige al menos una subcolección.
+      match /{subcoleccion}/{rutaDoc=**} {
+        allow read: if isOwner(userId);
         allow get: if isVerifiedLegacyEmailOwner(userId);
+        allow create: if puedeCrearSub(userId);
+        allow update: if puedeActualizarSub(userId);
+        allow delete: if isOwner(userId);
       }
     }
+
+    // Interruptor global de planes: cualquier sesión puede leerlo; solo se cambia desde la consola o el script
+    // del administrador.
+    match /config/{docId} {
+      allow get: if request.auth != null;
+    }
+
+    // codigos/{CODIGO}, planesServidor/{uid} y usoIA/{uid}_{fecha}: sin acceso desde el cliente (los usa solo el servidor;
+    // caen en la negación por defecto del inicio).
   }
 }
