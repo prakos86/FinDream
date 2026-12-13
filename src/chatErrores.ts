@@ -1,3 +1,5 @@
+import { CODIGO_CUPO_DIARIO, mensajeCupoDiario, type GrupoCupo } from './cupoDiarioIA';
+
 /** Unos segundos por encima del aborto del servidor (110s) y por debajo de maxDuration (120s). */
 export const CHAT_CLIENT_TIMEOUT_MS = 115_000;
 export const MAX_TRANSACCIONES_CONTEXTO_CLIENTE = 60;
@@ -50,7 +52,7 @@ export function mensajeErrorChatPrako(opts: {
 
 export type ResultadoChatHttp =
   | { ok: true; data: { text?: string; [k: string]: unknown } }
-  | { ok: false; message: string };
+  | { ok: false; message: string; cupoGrupo?: GrupoCupo };
 
 async function leerCuerpoJson(res: Response): Promise<any | undefined> {
   try {
@@ -85,6 +87,12 @@ export async function interpretarRespuestaChat(
   let nonJson = !pareceJson;
   if (pareceJson) {
     const data = await leerCuerpoJson(res);
+    // Tope diario de Finn: el mensaje sale en el idioma de la app, no el del servidor.
+    if (res.status === 429 && data?.code === CODIGO_CUPO_DIARIO) {
+      const g = data?.grupo;
+      const grupo: GrupoCupo = g === 'extraccion' || g === 'auxiliares' ? g : 'chat';
+      return { ok: false, message: mensajeCupoDiario(language, grupo), cupoGrupo: grupo };
+    }
     if (typeof data?.error === 'string') errorBody = data.error;
     else nonJson = true;
   }

@@ -1,17 +1,25 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { reservarCupoIA, type ReservaIA } from '../_lib/cupoDiario.js';
+import { depsCupoReales } from '../_lib/cupoDiarioFirestore.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   // CORS con lista blanca + ID token de Firebase obligatorio + limite por uid
   const authUser = await guardRequest(req, res, { route: 'extract-video', limit: 20 });
   if (!authUser) return;
+
+  let reserva: ReservaIA | null = null;
   try {
     const { frames, country } = req.body;
     if (!frames || !Array.isArray(frames) || frames.length === 0) {
       res.status(400).json({ error: 'Se requiere array de frames' });
       return;
     }
+    // Cupo diario por usuario (costo cero): se reserva antes de llamar a Gemini; si se agotó responde 429 cupo_diario.
+    reserva = await reservarCupoIA(authUser.uid, 'extract-video', res, depsCupoReales());
+    if (!reserva) return;
+
     const ai = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY || '',
       httpOptions: {
@@ -72,6 +80,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (!response) throw lastError;
     
+    await reserva.registrar(response.usageMetadata);
     const raw = (response.text || '')
       .replace(/```json|```/g, '').trim();
     let parsed;
@@ -85,6 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.status(200).json(parsed);
   } catch (err: any) {
     console.error('[extract-video] Error:', err.message);
+    await reserva?.liberar();
     res.status(500).json({
       error: 'Error procesando frames', detail: err.message
     });

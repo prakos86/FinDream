@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI, Type } from '@google/genai';
 import { guardRequest } from '../_lib/security.js';
+import { reservarCupoIA, type ReservaIA } from '../_lib/cupoDiario.js';
+import { depsCupoReales } from '../_lib/cupoDiarioFirestore.js';
 import { esCupoIAAgotado, MENSAJE_CUPO_IA } from '../_lib/cupoIA.js';
 
 const sanitizeInputVal = (str: any): string => {
@@ -16,6 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const authUser = await guardRequest(req, res, { route: 'recommend-goal', limit: 30 });
   if (!authUser) return;
 
+  let reserva: ReservaIA | null = null;
   try {
     const { totalActivos = 0, totalPasivos = 0, dreamName = "", currentMeta = 0, countryName = "Colombia", topCategorias = [] } = req.body;
 
@@ -66,6 +69,10 @@ Reglas para la propuesta en formato JSON:
 5. "bullets": Una lista (array de 3 o 4 strings) de recomendaciones concretas de ahorro y tips colombianos o locales de su país (ej. recortes de "gastos hormiga", optimización de suscripciones, aprovechamiento de cajillas de ahorro como Nequi/Daviplata, CDTs de alta rentabilidad, exención del 4x1000, etc.) adaptados a ${cleanCountryName}.
 ${topCategoriasStr}`;
 
+    // Cupo diario por usuario (costo cero): se reserva antes de llamar a Gemini; si se agotó responde 429 cupo_diario.
+    reserva = await reservarCupoIA(authUser.uid, 'recommend-goal', res, depsCupoReales());
+    if (!reserva) return;
+
     const ai = new GoogleGenAI({
       apiKey: process.env.GEMINI_API_KEY,
       httpOptions: {
@@ -99,10 +106,12 @@ ${topCategoriasStr}`;
       }
     });
 
+    await reserva.registrar(response.usageMetadata);
     const data = JSON.parse(response.text || "{}");
     return res.json(data);
   } catch (error: any) {
     console.error("Gemini AI Recommend Goal Error:", error);
+    await reserva?.liberar();
     if (esCupoIAAgotado(error)) return res.status(429).json({ error: MENSAJE_CUPO_IA, code: 'cupo_agotado' });
     return res.status(500).json({ error: error.message || "Failed to generate savings recommendation" });
   }

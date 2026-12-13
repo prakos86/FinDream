@@ -99,6 +99,8 @@ export interface ChatMessage {
   sender: 'user' | 'model';
   text: string;
   timestamp: string; // ISO string
+  /** Burbuja del tope diario de IA: se traduce al mostrarla según el idioma actual. */
+  cupoGrupo?: 'chat' | 'extraccion' | 'auxiliares';
   attachedFileName?: string;
   videoPendingTransacciones?: Array<{
     fecha: string;

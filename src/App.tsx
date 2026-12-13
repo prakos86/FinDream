@@ -78,11 +78,13 @@ export { extractPdfText, normalizarMonto };
 import { Categoria, TipoMovimiento, Transaccion, FiltroTiempo, Sueno, UserProfile, ProductoFinanciero, ChatMessage, Suscripcion, GastoRecurrente, FrecuenciaRecurrente } from './types';
 import { useFirestore } from './hooks/useFirestore';
 import { useGoogleSheets } from './hooks/useGoogleSheets';
+import { ErrorCupoDiario, esErrorCupoDiario, esRespuestaCupoDiario, grupoCupoDiario, grupoDeErrorCupo, mensajeCupoDiario } from './cupoDiarioIA';
 import { useSpeechRecognition } from './hooks/useSpeechRecognition';
 import { useExchangeRate } from './hooks/useExchangeRate';
 import { useUF } from './hooks/useUF';
 import { ufACLP } from './uf';
 import { CATEGORIAS_POR_DEFECTO } from './categorias';
+import { categoriaPorPalabras } from './categoriasPalabras';
 import { Gmf4x1000 } from './components/Gmf4x1000';
 import { TendenciaMensual } from './components/TendenciaMensual';
 import { Presupuestos, BannerPresupuestos, ToastsPresupuesto, agregarToastsPresupuesto, SEGUNDOS_TOAST_PRESUPUESTO } from './components/Presupuestos';
@@ -203,7 +205,7 @@ const TRANSLATIONS = {
     tab_suscripciones: "Suscripciones",
     tab_recurrentes: "Recurrentes",
     productos_actuales: "Mis Productos",
-    recomendaciones_ai: "Recomendaciones AI",
+    recomendaciones_ai: "Recomendaciones IA",
     sincronizado_ai: "Sincronizado automáticamente con tus gastos",
     sin_productos: "Aún no tienes elementos de portafolio registrados en esta pestaña.",
     costo_mensual: "Costo Mensual",
@@ -1370,6 +1372,8 @@ export default function App() {
         })
       });
 
+      const grupoLimiteRec = await grupoCupoDiario(response, 'auxiliares');
+      if (grupoLimiteRec) throw new ErrorCupoDiario(selectedLanguage, grupoLimiteRec);
       if (!response.ok) {
         throw new Error(selectedLanguage === 'ES' ? "No se pudo obtener las recomendaciones de la IA." : "Failed to obtain AI recommendations.");
       }
@@ -1382,7 +1386,7 @@ export default function App() {
       }
     } catch (err: any) {
       console.error(err);
-      setCustomProductError(err.message || "Ocurrió un error.");
+      setCustomProductError(esErrorCupoDiario(err) ? `cupo:${grupoDeErrorCupo(err)}` : (err.message || "Ocurrió un error."));
     } finally {
       setIsSearchingCustomProducts(false);
     }
@@ -2086,6 +2090,9 @@ export default function App() {
     triggerDuplicatesModal(originalDups);
   };
 
+  // CSV/Excel se leen en el dispositivo, sin IA: el aviso de proceso no debe mencionar IA.
+  const esHojaCalculo = (file: File) => /\.(csv|xlsx|xls)$/i.test(file.name) || file.type === 'text/csv' || /spreadsheet|excel/i.test(file.type);
+
   const extractTransactionsFromFile = async (file: File): Promise<Transaccion[]> => {
     const isVideo = (file.type && file.type.startsWith('video/')) || 
                     file.name.toLowerCase().endsWith('.mp4') || 
@@ -2161,6 +2168,11 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ frames, country: selectedCountry })
         });
+        const grupoLimiteVideo = await grupoCupoDiario(resp, 'extraccion');
+        if (grupoLimiteVideo) {
+          avisarCupoImportacion(grupoLimiteVideo);
+          return [];
+        }
         if (!resp.ok) {
           if (resp.status === 413) {
             setErrorDialog({
@@ -2243,7 +2255,9 @@ export default function App() {
         }
       }
     } else {
-      triggerDynamicIsland(selectedLanguage === 'ES' ? "Procesando" : "Processing", selectedLanguage === 'ES' ? `Analizando documento con IA: ${file.name}...` : `Analyzing document with AI: ${file.name}...`, true);
+      triggerDynamicIsland(selectedLanguage === 'ES' ? "Procesando" : "Processing", esHojaCalculo(file)
+        ? (selectedLanguage === 'ES' ? `Leyendo archivo: ${file.name}...` : `Reading file: ${file.name}...`)
+        : (selectedLanguage === 'ES' ? `Analizando documento con IA: ${file.name}...` : `Analyzing document with AI: ${file.name}...`), true);
       try {
         let fileBase64 = '';
         let mimeType = file.type;
@@ -2299,23 +2313,37 @@ export default function App() {
 
         let dataArray: any = [];
         try {
+          // CSV/Excel con encabezados reconocibles: se lee en el propio dispositivo; la IA solo sugería categorías.
+          // No se llama a la IA, así que no gasta el cupo diario de importaciones.
+          if (filasCsv) throw new Error('csv-sin-ia');
           const response = await apiFetch('/api/gemini/extract-document', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ fileBase64, mimeType, textContent, country: selectedCountry })
           });
+          const grupoLimiteDoc = await grupoCupoDiario(response, 'extraccion');
+          if (grupoLimiteDoc) throw new ErrorCupoDiario(selectedLanguage, grupoLimiteDoc);
           if (!response.ok) throw new Error('Error en el servidor');
           dataArray = await response.json();
         } catch (errIA) {
-          if (!filasCsv) throw errIA;
-          console.warn('IA no disponible; se importa el CSV sin categorías', errIA);
+          if (filasCsv) {
+            // CSV leído sin IA: sigue con las filas del archivo (categoría «Otros» si no hay otra pista).
+          } else {
+            if (esErrorCupoDiario(errIA)) {
+              avisarCupoImportacion(grupoDeErrorCupo(errIA));
+              return [];
+            }
+            throw errIA;
+          }
         }
 
         const respuestaIA: any[] = (Array.isArray(dataArray) ? dataArray : [dataArray]).filter(Boolean);
         const primeraIA = respuestaIA[0] || {};
         const parsedArray: any[] = filasCsv
           ? categoriasDesdeIA(filasCsv, respuestaIA, monedaImport).map(f => ({
-              fecha: f.fecha, monto: f.monto, nombre: f.descripcion, categoria: f.categoria, tipo: f.tipo,
+              fecha: f.fecha, monto: f.monto, nombre: f.descripcion, tipo: f.tipo,
+              // CSV en el dispositivo (sin IA): si no hay categoría de IA, se sugiere por palabras clave.
+              categoria: f.tipo !== 'Ingreso' && (!f.categoria || f.categoria === 'Otros') ? categoriaPorPalabras(f.descripcion) : f.categoria,
               banco: primeraIA.banco, medioPago: primeraIA.medioPago,
             }))
           : respuestaIA;
@@ -2377,10 +2405,23 @@ export default function App() {
     }
   };
 
+  // Tope diario de IA: dentro de una tanda de archivos el aviso se muestra una sola vez.
+  const avisoCupoTandaRef = useRef(false);
+  const avisarCupoImportacion = (grupo: 'chat' | 'extraccion' | 'auxiliares') => {
+    if (avisoCupoTandaRef.current) return;
+    avisoCupoTandaRef.current = true;
+    triggerDynamicIsland('Finn', mensajeCupoDiario(selectedLanguage, grupo), true, 8000, { neutro: true });
+  };
+
   const handleDocumentUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []) as File[];
     if (files.length === 0) return;
     setIsUploadingDocument(true);
+    avisoCupoTandaRef.current = false;
+    // Si quedó abierto el aviso de duplicados de una importación anterior, se cierra al empezar otra.
+    setShowDuplicatesModal(false);
+    setDuplicatesPending([]);
+    setShowMixedImportModal(false);
     let allNewTxList: Transaccion[] = [];
     try {
       for (const file of files) {
