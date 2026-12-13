@@ -36,6 +36,8 @@ export interface TxPlanes {
 
 export interface AlmacenPlanes {
   transaccion<T>(f: (tx: TxPlanes) => Promise<T>): Promise<T>;
+  /** Interruptor general de planes (config/planes.activos); false (APAGADO) si no existe o no se puede leer. */
+  activos(): Promise<boolean>;
   /** Interruptor global de solo lectura (config/planes.soloLectura); false si no existe. */
   soloLectura(): Promise<boolean>;
 }

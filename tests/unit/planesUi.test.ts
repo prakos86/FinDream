@@ -3,19 +3,10 @@ import React from 'react';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { BannerPlan, PlanesPantalla, TarjetaPlan } from '../../src/components/PlanesUi';
+import { BannerPlan, PlanesPantalla, TarjetaCodigo, TarjetaPlan } from '../../src/components/PlanesUi';
 import { CodigoCanje } from '../../src/components/CodigoCanje';
 import { estadoDelPlan } from '../../src/planes';
 import { textosPlanes } from '../../src/planesTextos';
-import {
-  ErrorCupoDiario,
-  MENSAJE_CUPO_DIARIO_EN,
-  MENSAJE_CUPO_DIARIO_ES,
-  esErrorCupoDiario,
-  esRespuestaCupoDiario,
-  mensajeCupoDiario,
-} from '../../src/cupoDiarioIA';
-import { interpretarRespuestaChat } from '../../src/chatErrores';
 
 const h = React.createElement;
 const ahora = new Date('2026-12-13T12:00:00Z');
@@ -169,37 +160,6 @@ describe('banner de plan', () => {
   });
 });
 
-describe('cupo diario de IA en la app', () => {
-  it('mensajes ES/EN', () => {
-    expect(MENSAJE_CUPO_DIARIO_ES).toBe('Llegaste al límite diario de respuestas de Finn. Podrás volver a preguntarle mañana. Mientras tanto, puedes seguir registrando tus movimientos y sueños.');
-    expect(mensajeCupoDiario('EN')).toBe(MENSAJE_CUPO_DIARIO_EN);
-    expect(mensajeCupoDiario('ES')).toBe(MENSAJE_CUPO_DIARIO_ES);
-  });
-
-  it('reconoce el 429 cupo_diario sin consumir el cuerpo y no confunde otros 429', async () => {
-    const diario = new Response(JSON.stringify({ code: 'cupo_diario' }), { status: 429, headers: { 'content-type': 'application/json' } });
-    expect(await esRespuestaCupoDiario(diario)).toBe(true);
-    expect((await diario.json()).code).toBe('cupo_diario');
-    const gemini = new Response(JSON.stringify({ code: 'cupo_agotado' }), { status: 429, headers: { 'content-type': 'application/json' } });
-    expect(await esRespuestaCupoDiario(gemini)).toBe(false);
-    expect(await esRespuestaCupoDiario(new Response('x', { status: 500 }))).toBe(false);
-    expect(await esRespuestaCupoDiario(new Response('no json', { status: 429 }))).toBe(false);
-  });
-
-  it('ErrorCupoDiario lleva el mensaje en el idioma', () => {
-    const e = new ErrorCupoDiario('EN');
-    expect(esErrorCupoDiario(e)).toBe(true);
-    expect(e.message).toBe(MENSAJE_CUPO_DIARIO_EN);
-    expect(esErrorCupoDiario(new Error('x'))).toBe(false);
-  });
-
-  it('el chat de Finn muestra el aviso en el idioma de la app', async () => {
-    const mk = () => new Response(JSON.stringify({ code: 'cupo_diario', error: 'x' }), { status: 429, headers: { 'content-type': 'application/json' } });
-    expect(await interpretarRespuestaChat(mk(), 'ES')).toEqual({ ok: false, message: MENSAJE_CUPO_DIARIO_ES });
-    expect(await interpretarRespuestaChat(mk(), 'EN')).toEqual({ ok: false, message: MENSAJE_CUPO_DIARIO_EN });
-  });
-});
-
 describe('código fuente', () => {
   const raiz = join(__dirname, '../..');
   const leer = (p: string) => readFileSync(join(raiz, p), 'utf8');
@@ -226,11 +186,30 @@ describe('código fuente', () => {
     expect(app).toContain('seccionPlan=');
   });
 
-  it('el copy nuevo no usa «gratis»', () => {
-    for (const f of ['src/planesTextos.ts', 'src/cupoDiarioIA.ts', 'src/components/PlanesUi.tsx', 'src/components/CodigoCanje.tsx']) {
+  it('«gratis» / «free» solo aparece en el mensaje de los códigos con planes apagados', () => {
+    const t = leer('src/planesTextos.ts');
+    const lineas = t.split('\n').filter(l => /gratis|\bfree\b/i.test(l));
+    expect(lineas).toHaveLength(2); // ES y EN de PLANES_APAGADOS
+    for (const l of lineas) expect(l).toContain('PLANES_APAGADOS');
+    for (const f of ['src/cupoDiarioIA.ts', 'src/components/PlanesUi.tsx', 'src/components/CodigoCanje.tsx', 'src/hooks/usePlan.ts']) {
       expect(leer(f).toLowerCase(), f).not.toContain('gratis');
     }
-    expect(leer('src/planesTextos.ts')).not.toMatch(/\bfree\b/i);
+  });
+
+  it('planes apagados: la app solo monta el campo del código; banner, pantalla y tarjeta de plan van detrás de plan.activos', () => {
+    const app = leer('src/App.tsx');
+    expect(app).toContain('{plan.activos && <BannerPlan');
+    expect(app).toContain('abierto={plan.activos && isPlanesOpen && Boolean(planUid)}');
+    expect(app).toContain('plan.activos ? (');
+    expect(app).toContain('<TarjetaCodigo idioma={idiomaPlanes} onCanjear={plan.canjear} />');
+  });
+
+  it('el hook no lee config/* de Firestore (el interruptor llega por /api/planes/estado) y apagado nunca bloquea', () => {
+    const hook = leer('src/hooks/usePlan.ts');
+    expect(hook).not.toContain("'config'");
+    expect(hook).not.toContain('getDoc');
+    expect(hook).toContain('data.activos !== true');
+    expect(hook).toContain('estadoDelPlan(null, ahora, false)');
   });
 
   it('el asistente se llama Finn en los textos nuevos', () => {
@@ -250,5 +229,28 @@ describe('Mi Ruta accesible', () => {
     for (const m of clics) expect(ruta.slice(m.index!, m.index! + m[0].length + 40), m[0]).toContain('role="button"');
     const i = ruta.indexOf("setActiveBalanceSubTab('recurrentes')");
     expect(ruta.slice(i, i + 300)).toContain('role="button"');
+  });
+});
+
+describe('planes apagados: solo el campo del código', () => {
+  const tarjeta = (idioma: 'ES' | 'EN') => renderToStaticMarkup(h(TarjetaCodigo, { idioma, onCanjear: canjear }));
+
+  it('Mi Cuenta muestra «¿Tienes un código?» y no hay plan, precios, «Ver planes» ni «Mi plan»', () => {
+    const es = tarjeta('ES');
+    expect(es).toContain('¿Tienes un código?');
+    expect(es).toContain('Canjear');
+    for (const prohibido of ['Ver planes', 'Mi plan', 'Prueba', 'Te quedan', 'Recomendado', 'COP', 'CLP', 'FAMILIA3', 'Mejorar']) {
+      expect(es, prohibido).not.toContain(prohibido);
+    }
+    const en = tarjeta('EN');
+    expect(en).toContain('Have a code?');
+    for (const prohibido of ['See plans', 'My plan', 'Trial', 'days left', 'Recommended', 'COP', 'CLP', 'FAMILIA3', 'Upgrade']) {
+      expect(en, prohibido).not.toContain(prohibido);
+    }
+  });
+
+  it('el mensaje de planes apagados está en ES y EN y es informativo', () => {
+    expect(textosPlanes('ES').errores.PLANES_APAGADOS).toBe('Los códigos de descuento se activarán más adelante, cuando lancemos los planes. Por ahora FinDream es gratis.');
+    expect(textosPlanes('EN').errores.PLANES_APAGADOS).toBe('Discount codes will be available later, when we launch plans. For now FinDream is free.');
   });
 });

@@ -5,7 +5,7 @@ import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paper
 import { motion, AnimatePresence } from 'motion/react';
 import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurrente } from '../types';
 import { apiFetch } from '../apiClient';
-import { ErrorCupoDiario, esErrorCupoDiario, esRespuestaCupoDiario } from '../cupoDiarioIA';
+import { ErrorCupoDiario, esErrorCupoDiario, grupoCupoDiario, grupoDeErrorCupo, grupoDeTextoCupo, mensajeCupoDiario, debeAgregarAvisoCupo } from '../cupoDiarioIA';
 // pdfjs-dist se carga bajo demanda (import dinámico) dentro de extractPdfText, en documentParsing.ts
 import { spreadsheetToCsv, normalizarMonto, monedaDePais } from '../documentParsing';
 import {
@@ -104,11 +104,18 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
 
   // Auto-scroll al ultimo mensaje cuando llega uno nuevo
   useEffect(() => {
-    if (chatEndRef.current) {
-      chatEndRef.current.scrollIntoView({
-        behavior: "smooth",
-        block: "end"
-      });
+    const fin = chatEndRef.current;
+    if (!fin) return;
+    fin.scrollIntoView({ behavior: "smooth", block: "end" });
+    // En pantallas bajas la burbuja del tope (varias líneas) puede quedar tapada por la barra de escritura:
+    // se lleva el contenedor hasta el final cuando termina la animación.
+    const ultima = chatMessages[chatMessages.length - 1];
+    if (ultima && (ultima.cupoGrupo || grupoDeTextoCupo(ultima.text))) {
+      const t = window.setTimeout(() => {
+        const cont = document.getElementById('chat-messages-container');
+        if (cont) cont.scrollTop = cont.scrollHeight;
+      }, 350);
+      return () => window.clearTimeout(t);
     }
   }, [chatMessages, isAIProcessing]);
 
@@ -210,7 +217,8 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ frames, country: selectedCountry })
         });
-        if (await esRespuestaCupoDiario(resp)) throw new ErrorCupoDiario(selectedLanguage);
+        const grupoLimiteVideo = await grupoCupoDiario(resp, 'extraccion');
+        if (grupoLimiteVideo) throw new ErrorCupoDiario(selectedLanguage, grupoLimiteVideo);
         const data = await resp.json();
         const txs = data.transacciones || [];
         if (txs.length > 0) {
@@ -231,9 +239,17 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
               text: 'No encontre transacciones. Intenta grabar mas cerca con buena iluminacion.' } : m));
         }
       } catch (err: any) {
-        setChatMessages(prev => prev.map(m =>
-          m.id === processingMsg.id ? { ...m,
-            text: esErrorCupoDiario(err) ? err.message : 'Error procesando el video: ' + (err.message || 'intenta de nuevo.') } : m));
+        setChatMessages(prev => {
+          if (esErrorCupoDiario(err)) {
+            const grupo = grupoDeErrorCupo(err);
+            const sinProceso = prev.filter(m => m.id !== processingMsg.id);
+            const ultima = sinProceso[sinProceso.length - 1];
+            // Si la última burbuja ya es el aviso del tope, no se añade otra.
+            if (ultima && ultima.sender === 'model' && ((ultima.cupoGrupo || grupoDeTextoCupo(ultima.text)) === grupo)) return sinProceso;
+            return prev.map(m => m.id === processingMsg.id ? { ...m, text: mensajeCupoDiario(selectedLanguage, grupo), cupoGrupo: grupo } : m);
+          }
+          return prev.map(m => m.id === processingMsg.id ? { ...m, text: 'Error procesando el video: ' + (err.message || 'intenta de nuevo.') } : m);
+        });
       }
       return;
     }
@@ -732,13 +748,19 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
       const interpretado = await interpretarRespuestaChat(res, selectedLanguage);
       if (interpretado.ok === false) {
         const textoError = interpretado.message;
+        const grupoLimite = interpretado.cupoGrupo;
         const errorMsg: ChatMessage = {
           id: `chat-${Date.now()}-error`,
           sender: 'model',
           text: textoError,
-          timestamp: new Date().toISOString()
+          timestamp: new Date().toISOString(),
+          ...(grupoLimite ? { cupoGrupo: grupoLimite } : {}),
         };
-        setChatMessages(prev => [...prev, errorMsg]);
+        setChatMessages(prev => {
+          // Tope diario: si ya hay un aviso de ese grupo hoy (aunque haya mensajes del usuario en medio), no se añade otro.
+          if (grupoLimite && !debeAgregarAvisoCupo(prev, grupoLimite)) return prev;
+          return [...prev, errorMsg];
+        });
         return;
       }
 
@@ -1161,7 +1183,10 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
                     </div>
                   )}
                   <div className={`${isUser ? 'whitespace-pre-wrap' : ''} select-text`}>
-                    {isUser ? msg.text : renderMarkdownMsg(msg.text)}
+                    {isUser ? msg.text : renderMarkdownMsg((() => {
+                      const g = msg.cupoGrupo || grupoDeTextoCupo(msg.text);
+                      return g ? mensajeCupoDiario(selectedLanguage, g) : msg.text;
+                    })())}
                   </div>
                 </div>
                 <div className="flex items-center gap-2 mt-1 px-1">

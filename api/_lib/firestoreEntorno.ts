@@ -1,4 +1,4 @@
-// Firestore del servidor para las rutas de Vercel (planes y cupo diario de IA): token OIDC + federación de Google, o
+// Firestore del servidor para las rutas de Vercel (cupo diario de IA): token OIDC + federación de Google, o
 // llave JSON. Devuelve null si el entorno no tiene credenciales (previews, desarrollo). Mismo patrón que el push.
 import type { Firestore } from '@google-cloud/firestore';
 import { leerConfigGcp, leerCuentaServicio } from './push/config.js';

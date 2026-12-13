@@ -23,8 +23,16 @@ export const sinCamposDePlan = <T extends Record<string, any>>(obj: T): T => {
 /** Campos de datos que se bloquean en solo lectura (viven en users/{uid} y en users/{uid}/paises/*). */
 export const CAMPOS_DATOS_BLOQUEABLES = ['transacciones', 'suenos', 'gastosRecurrentes'] as const;
 
-/** Colección y documento de la configuración (el interruptor de solo lectura vive en config/planes). */
+/** Colección y documento de la configuración (los interruptores viven en config/planes). */
 export const DOC_CONFIG_PLANES = ['config', 'planes'] as const;
+
+/**
+ * Interruptor general de planes: config/planes.activos (se lee en el SERVIDOR; el cliente se entera por /api/planes/estado).
+ * Valor por defecto: APAGADO. Apagado, todos tienen acceso completo (nunca solo lectura), no hay prueba ni contador,
+ * no se muestran planes ni precios, y los códigos no suman ni consumen usos. Para encenderlo hace falta escribir
+ * config/planes.activos = true (script del administrador); no se necesita un despliegue.
+ */
+export const PLANES_ACTIVOS_DEFECTO = false;
 
 export const MESES_PRUEBA = 1;
 export const CODIGO_DEFECTO = 'FAMILIA3';

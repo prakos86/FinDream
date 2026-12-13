@@ -119,17 +119,18 @@ describe('codigos y registro del servidor: sin acceso desde el cliente', () => {
   });
 });
 
-describe('config/planes: interruptor de solo lectura', () => {
-  it('cualquier sesión de usuario lo lee; nadie lo escribe; sin sesión no se lee', async () => {
-    await sembrar({}, { soloLectura: false });
-    await assertSucceeds(getDoc(doc(asAlice(), 'config', 'planes')));
-    await assertFails(setDoc(doc(asAlice(), 'config', 'planes'), { soloLectura: true }));
-    await assertFails(updateDoc(doc(asAlice(), 'config', 'planes'), { soloLectura: true }));
+describe('config/planes: interruptores solo del servidor', () => {
+  it('ningún cliente lee ni escribe config/planes (la app se entera por /api/planes/estado)', async () => {
+    await sembrar({}, { activos: false, soloLectura: false });
+    await assertFails(getDoc(doc(asAlice(), 'config', 'planes')));
+    await assertFails(setDoc(doc(asAlice(), 'config', 'planes'), { activos: true }));
+    await assertFails(updateDoc(doc(asAlice(), 'config', 'planes'), { activos: true, soloLectura: true }));
     await assertFails(getDoc(doc(anon(), 'config', 'planes')));
   });
 
-  it('otros documentos de config no son legibles ni escribibles', async () => {
+  it('otros documentos de config (p. ej. cuposIA) tampoco son legibles ni escribibles', async () => {
     await assertFails(setDoc(doc(asAlice(), 'config', 'otro'), { x: 1 }));
+    await assertFails(getDoc(doc(asAlice(), 'config', 'cuposIA')));
   });
 });
 
@@ -149,9 +150,16 @@ describe('solo lectura con el plan vencido', () => {
     await assertSucceeds(updateDoc(doc(asAlice(), 'users', ALICE), { transacciones: [{ id: '1' }] }));
   });
 
+  it('soloLectura:true pero planes APAGADOS (activos ausente o false): un plan vencido sigue escribiendo todo', async () => {
+    await sembrar({ [ALICE]: { ...datos, plan: 'prueba', planHasta: PASADO } }, { soloLectura: true });
+    await assertSucceeds(updateDoc(doc(asAlice(), 'users', ALICE), { transacciones: [{ id: '1' }] }));
+    await sembrar({ [ALICE]: { ...datos, plan: 'prueba', planHasta: PASADO } }, { activos: false, soloLectura: true });
+    await assertSucceeds(updateDoc(doc(asAlice(), 'users', ALICE), { suenos: [{ id: 's' }] }));
+  });
+
   describe('interruptor ENCENDIDO', () => {
     it('plan vencido: no puede agregar ni editar movimientos, sueños ni recurrentes', async () => {
-      await sembrar({ [ALICE]: { ...datos, plan: 'prueba', planHasta: PASADO } }, { soloLectura: true });
+      await sembrar({ [ALICE]: { ...datos, plan: 'prueba', planHasta: PASADO } }, { activos: true, soloLectura: true });
       const ref = doc(asAlice(), 'users', ALICE);
       await assertFails(updateDoc(ref, { transacciones: [{ id: '1' }] }));
       await assertFails(updateDoc(ref, { suenos: [{ id: 's' }] }));
@@ -161,26 +169,26 @@ describe('solo lectura con el plan vencido', () => {
     });
 
     it('plan vencido: lee todo y sigue guardando perfil, categorías y presupuestos', async () => {
-      await sembrar({ [ALICE]: { ...datos, plan: 'prueba', planHasta: PASADO } }, { soloLectura: true });
+      await sembrar({ [ALICE]: { ...datos, plan: 'prueba', planHasta: PASADO } }, { activos: true, soloLectura: true });
       const ref = doc(asAlice(), 'users', ALICE);
       await assertSucceeds(getDoc(ref));
       await assertSucceeds(updateDoc(ref, { nombre: 'Alice B', celular: '300', categorias: [{ nombre: 'x' }], presupuestos: [] }));
     });
 
     it('plan vencido: puede borrar sus datos y su cuenta', async () => {
-      await sembrar({ [ALICE]: { ...datos, plan: 'prueba', planHasta: PASADO } }, { soloLectura: true });
+      await sembrar({ [ALICE]: { ...datos, plan: 'prueba', planHasta: PASADO } }, { activos: true, soloLectura: true });
       await assertSucceeds(deleteDoc(doc(asAlice(), 'users', ALICE)));
     });
 
     it('plan vigente: escribe todo', async () => {
-      await sembrar({ [ALICE]: { ...datos, plan: 'familia', planHasta: FUTURO } }, { soloLectura: true });
+      await sembrar({ [ALICE]: { ...datos, plan: 'familia', planHasta: FUTURO } }, { activos: true, soloLectura: true });
       const ref = doc(asAlice(), 'users', ALICE);
       await assertSucceeds(updateDoc(ref, { transacciones: [{ id: '1' }] }));
       await assertSucceeds(updateDoc(ref, { gastosRecurrentes: [{ id: 'g' }] }));
     });
 
     it('sin plan todavía (el servidor aún no lo inicia): no se bloquea nada', async () => {
-      await sembrar({ [ALICE]: { ...datos } }, { soloLectura: true });
+      await sembrar({ [ALICE]: { ...datos } }, { activos: true, soloLectura: true });
       await assertSucceeds(updateDoc(doc(asAlice(), 'users', ALICE), { transacciones: [{ id: '1' }] }));
     });
 
@@ -188,13 +196,13 @@ describe('solo lectura con el plan vencido', () => {
       await sembrar({
         [ALICE]: { ...datos, plan: 'prueba', planHasta: PASADO },
         [BOB]: { ...datos, plan: 'prueba', planHasta: FUTURO },
-      }, { soloLectura: true });
+      }, { activos: true, soloLectura: true });
       await assertFails(updateDoc(doc(asAlice(), 'users', ALICE), { transacciones: [{ id: '1' }] }));
       await assertSucceeds(updateDoc(doc(asBob(), 'users', BOB), { transacciones: [{ id: '1' }] }));
     });
 
     it('cuenta administradora (datos por país en users/{uid}/paises/*): también se bloquea con el plan vencido', async () => {
-      await sembrar({ [ALICE]: { nombre: 'Alice', plan: 'prueba', planHasta: PASADO } }, { soloLectura: true });
+      await sembrar({ [ALICE]: { nombre: 'Alice', plan: 'prueba', planHasta: PASADO } }, { activos: true, soloLectura: true });
       await env.withSecurityRulesDisabled(async ctx => {
         await setDoc(doc(ctx.firestore(), 'users', ALICE, 'paises', 'CO'), { transacciones: [], suenos: [] });
       });
@@ -207,7 +215,7 @@ describe('solo lectura con el plan vencido', () => {
     });
 
     it('cuenta administradora con plan vigente: escribe sus países', async () => {
-      await sembrar({ [ALICE]: { nombre: 'Alice', plan: 'familia', planHasta: FUTURO } }, { soloLectura: true });
+      await sembrar({ [ALICE]: { nombre: 'Alice', plan: 'familia', planHasta: FUTURO } }, { activos: true, soloLectura: true });
       await assertSucceeds(setDoc(doc(asAlice(), 'users', ALICE, 'paises', 'CL'), { transacciones: [{ id: '1' }] }));
     });
   });

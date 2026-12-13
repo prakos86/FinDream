@@ -4,7 +4,7 @@ import type { ErrorCanje, Plan, PlanPago } from './planes';
 export type Idioma = 'ES' | 'EN';
 
 /** Errores del canje de código: los del servidor más los del cliente. */
-export type ErrorCodigo = ErrorCanje | 'FORMATO' | 'NO_DISPONIBLE' | 'SIN_SESION' | 'DEMASIADOS' | 'RED';
+export type ErrorCodigo = ErrorCanje | 'FORMATO' | 'NO_DISPONIBLE' | 'SIN_SESION' | 'DEMASIADOS' | 'RED' | 'PLANES_APAGADOS';
 
 const MESES_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const MESES_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -36,6 +36,7 @@ export const textosPlanes = (idioma: Idioma) => {
         SIN_SESION: 'Inicia sesión para canjear un código.',
         DEMASIADOS: 'Demasiados intentos. Espera unos minutos e inténtalo de nuevo.',
         RED: 'No se pudo canjear el código. Revisa tu conexión e inténtalo de nuevo.',
+        PLANES_APAGADOS: 'Los códigos de descuento se activarán más adelante, cuando lancemos los planes. Por ahora FinDream es gratis.',
       }
     : {
         CODIGO_NO_VALIDO: 'That code is not valid.',
@@ -49,6 +50,7 @@ export const textosPlanes = (idioma: Idioma) => {
         SIN_SESION: 'Sign in to redeem a code.',
         DEMASIADOS: 'Too many attempts. Wait a few minutes and try again.',
         RED: 'Could not redeem the code. Check your connection and try again.',
+        PLANES_APAGADOS: 'Discount codes will be available later, when we launch plans. For now FinDream is free.',
       };
   return {
     nombresPlan,

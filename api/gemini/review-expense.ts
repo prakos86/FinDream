@@ -77,7 +77,6 @@ ${JSON.stringify(categoriasUsuario)}`;
     reserva = await reservarCupoIA(authUser.uid, 'review-expense', res, depsCupoReales());
     if (!reserva) return;
 
-    // Modelo más ligero (gratuito y rápido): es una revisión corta en segundo plano.
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
       contents: [{ role: "user", parts: [{ text: userPrompt }] }],

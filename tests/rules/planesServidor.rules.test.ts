@@ -105,7 +105,11 @@ describe('servidor real sobre el emulador', () => {
   it('lee el interruptor config/planes', async () => {
     const almacen = await crearAlmacenFirestore(admin);
     expect(await almacen.soloLectura()).toBe(false);
+    expect(await almacen.activos()).toBe(false); // sin documento: planes APAGADOS
     await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'config', 'planes'), { soloLectura: true }); });
     expect(await almacen.soloLectura()).toBe(true);
+    expect(await almacen.activos()).toBe(false); // soloLectura sin activos no enciende los planes
+    await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'config', 'planes'), { activos: true, soloLectura: true }); });
+    expect(await almacen.activos()).toBe(true);
   });
 });

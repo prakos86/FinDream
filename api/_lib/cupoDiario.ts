@@ -30,10 +30,24 @@ export const COLECCION_USO_IA = 'usoIA';
 export const DOC_CUPOS_IA = 'config/cuposIA';
 export const CODIGO_CUPO_DIARIO = 'cupo_diario';
 
-export const MENSAJE_CUPO_DIARIO = {
-  ES: 'Llegaste al límite diario de respuestas de Finn. Podrás volver a preguntarle mañana. Mientras tanto, puedes seguir registrando tus movimientos y sueños.',
-  EN: "You've reached Finn's daily limit. You can ask again tomorrow. Meanwhile, you can keep logging your transactions and dreams.",
-} as const;
+/** Un mensaje por grupo: en importaciones o recomendaciones el usuario no estaba «preguntando» a Finn. */
+export const MENSAJES_CUPO_DIARIO: Record<GrupoIA, { ES: string; EN: string }> = {
+  chat: {
+    ES: 'Llegaste al límite diario de respuestas de Finn. Podrás volver a preguntarle mañana. Mientras tanto, puedes seguir registrando tus movimientos y sueños.',
+    EN: "You've reached Finn's daily response limit. You can ask again tomorrow. Meanwhile, you can keep logging your transactions and dreams.",
+  },
+  extraccion: {
+    ES: 'Llegaste al límite diario de importaciones con IA. Podrás volver a importar mañana. Mientras tanto, puedes agregar tus movimientos a mano.',
+    EN: "You've reached today's limit for AI imports. You can import again tomorrow. Meanwhile, you can add your transactions manually.",
+  },
+  auxiliares: {
+    ES: 'Llegaste al límite diario de recomendaciones con IA. Podrás volver a pedirlas mañana.',
+    EN: "You've reached today's limit for AI recommendations. You can ask for them again tomorrow.",
+  },
+};
+
+/** Compatibilidad: el texto del chat. */
+export const MENSAJE_CUPO_DIARIO = MENSAJES_CUPO_DIARIO.chat;
 
 /** AAAA-MM-DD en hora de Bogotá (UTC-5, sin horario de verano): a medianoche de Bogotá empieza un día nuevo. */
 export const fechaBogota = (d: Date): string => new Date(d.getTime() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -169,8 +183,8 @@ export const reservarCupoIA = async (
   }
   if (!r.ok) {
     res.status(429).json({
-      error: MENSAJE_CUPO_DIARIO.ES,
-      mensaje: MENSAJE_CUPO_DIARIO,
+      error: MENSAJES_CUPO_DIARIO[grupo].ES,
+      mensaje: MENSAJES_CUPO_DIARIO[grupo],
       code: CODIGO_CUPO_DIARIO,
       grupo,
       limite: cupo,

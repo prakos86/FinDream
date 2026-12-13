@@ -15,6 +15,15 @@ import {
 export const crearAlmacenFirestore = async (db: Firestore): Promise<AlmacenPlanes> => {
   const { Timestamp } = await import('@google-cloud/firestore');
   return {
+    activos: async () => {
+      try {
+        const snap = await db.doc(DOC_CONFIG).get();
+        return snap.exists && snap.get('activos') === true;
+      } catch (e) {
+        console.warn('[planes] no se pudo leer config/planes', (e as any)?.message ?? e);
+        return false; // ante la duda, apagado: acceso completo y sin cambios en las cuentas
+      }
+    },
     soloLectura: async () => {
       try {
         const snap = await db.doc(DOC_CONFIG).get();

@@ -8,11 +8,13 @@ const crearAlmacen = (inicial: {
   registros?: Record<string, any>;
   codigos?: Record<string, any>;
   soloLectura?: boolean;
+  activos?: boolean;
 } = {}) => {
   const usuarios = new Map<string, any>(Object.entries(inicial.usuarios ?? {}).map(([k, v]) => [k, { ...v }]));
   const registros = new Map<string, any>(Object.entries(inicial.registros ?? {}));
   const codigos = new Map<string, any>(Object.entries(inicial.codigos ?? {}).map(([k, v]) => [k, { ...v }]));
   const almacen: AlmacenPlanes = {
+    activos: async () => inicial.activos ?? true,
     soloLectura: async () => inicial.soloLectura ?? false,
     transaccion: async f => {
       const pendientes: Array<() => void> = [];
@@ -160,7 +162,7 @@ describe('canjearCodigo', () => {
 });
 
 // ---- Rutas HTTP: la guardia (token) y el entorno sin credenciales ----
-const h = vi.hoisted(() => ({ usuario: { uid: 'u1' } as { uid: string } | null }));
+const h = vi.hoisted(() => ({ usuario: { uid: 'u1' } as { uid: string } | null, entorno: { almacen: null, motivo: 'sin credenciales' } as any }));
 vi.mock('../../api/_lib/security.js', () => ({
   guardRequest: async (_req: any, res: any, opts: any) => {
     (h as any).guardOpts = opts;
@@ -170,6 +172,7 @@ vi.mock('../../api/_lib/security.js', () => ({
   getFirebaseProjectId: () => 'p',
 }));
 vi.mock('../../api/_lib/push/servicios.js', () => ({ recordarTokenOidc: () => {}, firestoreServidor: async () => ({}) }));
+vi.mock('../../api/_lib/planes/servicios.js', () => ({ almacenDeEntorno: async () => h.entorno }));
 
 const resFalsa = () => {
   const r: any = { code: 0, body: undefined };
@@ -183,7 +186,7 @@ const resFalsa = () => {
 describe('rutas /api/planes/*', () => {
   const ENV = ['FIREBASE_SERVICE_ACCOUNT', 'GCP_PROJECT_NUMBER', 'GCP_WORKLOAD_IDENTITY_POOL_ID', 'GCP_WORKLOAD_IDENTITY_POOL_PROVIDER_ID', 'GCP_SERVICE_ACCOUNT_EMAIL'];
   const guardado: Record<string, string | undefined> = {};
-  beforeEach(() => { h.usuario = { uid: 'u1' }; for (const k of ENV) { guardado[k] = process.env[k]; delete process.env[k]; } });
+  beforeEach(() => { h.usuario = { uid: 'u1' }; h.entorno = { almacen: null, motivo: 'sin credenciales' }; for (const k of ENV) { guardado[k] = process.env[k]; delete process.env[k]; } });
   afterEach(() => { for (const k of ENV) { if (guardado[k] === undefined) delete process.env[k]; else process.env[k] = guardado[k]; } });
 
   it('sin token válido responden 401 y no tocan Firestore', async () => {
@@ -196,14 +199,73 @@ describe('rutas /api/planes/*', () => {
     expect(b.code).toBe(401);
   });
 
-  it('sin credenciales de Google en el entorno responden 503 deshabilitado (la app sigue sin bloquear)', async () => {
-    const estado = (await import('../../api/planes/estado')).default;
-    const canjear = (await import('../../api/planes/canjear')).default;
-    const a = resFalsa(); await estado({ method: 'POST', headers: {}, body: {} } as any, a);
-    const b = resFalsa(); await canjear({ method: 'POST', headers: {}, body: { codigo: 'FAMILIA3' } } as any, b);
-    expect(a.code).toBe(503);
-    expect(a.body.deshabilitado).toBe(true);
-    expect(b.code).toBe(503);
+  const llamar = async (ruta: 'estado' | 'canjear', body: any = {}) => {
+    const f = (await import('../../api/planes/' + ruta)).default;
+    const r = resFalsa();
+    await f({ method: 'POST', headers: {}, body } as any, r);
+    return r;
+  };
+  const conAlmacen = (inicial: Parameters<typeof crearAlmacen>[0]) => {
+    const s = crearAlmacen(inicial);
+    h.entorno = { almacen: s.almacen };
+    return s;
+  };
+  const sembrado = (activos: boolean) => conAlmacen({
+    usuarios: { u1: { creadoEn: new Date('2026-12-13T10:00:00Z') } },
+    codigos: { FAMILIA3: { ...FAMILIA3, venceEl: new Date('2099-01-01T00:00:00Z') } },
+    activos,
+  });
+
+  it('PLANES APAGADOS (sin credenciales de Google): estado responde activos:false y el canje no hace nada', async () => {
+    const a = await llamar('estado');
+    expect(a.code).toBe(200);
+    expect(a.body).toEqual({ ok: true, activos: false });
+    const b = await llamar('canjear', { codigo: 'FAMILIA3' });
+    expect(b.code).toBe(200);
+    expect(b.body).toMatchObject({ ok: false, codigo: 'PLANES_APAGADOS' });
+    expect(b.body.error).toContain('Los códigos de descuento se activarán más adelante');
+  });
+
+  it('PLANES APAGADOS (interruptor config/planes.activos en falso): no inicia prueba, no otorga plan y no consume usos', async () => {
+    const s = sembrado(false);
+    const a = await llamar('estado');
+    expect(a.body).toEqual({ ok: true, activos: false });
+    const b = await llamar('canjear', { codigo: 'FAMILIA3' });
+    expect(b.body).toMatchObject({ ok: false, codigo: 'PLANES_APAGADOS' });
+    // un código inexistente o ya usado responde igual: no se toca nada
+    const c = await llamar('canjear', { codigo: 'NOEXISTE' });
+    expect(c.body).toMatchObject({ ok: false, codigo: 'PLANES_APAGADOS' });
+    expect(s.codigos.get('FAMILIA3').usos).toBe(0);
+    expect(s.registros.size).toBe(0);
+    expect(s.usuarios.get('u1').plan).toBeUndefined();
+  });
+
+  it('apagado: se valida el formato antes (código vacío o con símbolos -> 400 FORMATO)', async () => {
+    sembrado(false);
+    for (const codigo of ['', ' ', 'AB', 'A'.repeat(40), 'FAM ILIA!', { $gt: '' }, undefined]) {
+      const r = await llamar('canjear', { codigo });
+      expect(r.code, JSON.stringify(codigo)).toBe(400);
+      expect(r.body.codigo).toBe('FORMATO');
+    }
+  });
+
+  it('si no se puede leer el interruptor o falla el almacén: apagado, sin error para el usuario', async () => {
+    h.entorno = { almacen: { activos: async () => { throw new Error('boom'); } } };
+    const a = await llamar('estado');
+    expect(a.code).toBe(200);
+    expect(a.body).toEqual({ ok: true, activos: false });
+    const b = await llamar('canjear', { codigo: 'FAMILIA3' });
+    expect(b.code).toBe(500);
+  });
+
+  it('ENCENDIDO (config/planes.activos = true): estado inicia la prueba y el canje suma el uso (código bien escrito)', async () => {
+    const s = sembrado(true);
+    const a = await llamar('estado');
+    expect(a.body).toMatchObject({ ok: true, activos: true, plan: 'prueba' });
+    const b = await llamar('canjear', { codigo: ' familia3 ' });
+    expect(b.code).toBe(200);
+    expect(b.body).toMatchObject({ ok: true, meses: 3, plan: 'familia', codigoCanjeado: 'FAMILIA3' });
+    expect(s.codigos.get('FAMILIA3').usos).toBe(1);
   });
 
   it('el canje tiene un límite bajo por cuenta (frena la adivinación de códigos)', async () => {

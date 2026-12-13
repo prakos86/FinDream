@@ -75,14 +75,21 @@ export const CodigoCanje: React.FC<CodigoCanjeProps> = ({ idioma, codigoCanjeado
           </button>
         </div>
       )}
-      {mensaje && (
-        <p
-          role={mensaje.tipo === 'error' ? 'alert' : 'status'}
-          className={`text-xs font-bold rounded-xl px-3 py-2 border break-words ${mensaje.tipo === 'ok' ? 'text-teal-800 bg-teal-50 border-teal-100' : 'text-rose-700 bg-rose-50 border-rose-100'}`}
-        >
-          {mensaje.tipo === 'ok' ? t.exitoCodigo(mensaje.meses, mensaje.planHasta) : t.errores[mensaje.error]}
-        </p>
-      )}
+      {mensaje && (() => {
+        const apagado = mensaje.tipo === 'error' && mensaje.error === 'PLANES_APAGADOS';
+        const clase = mensaje.tipo === 'ok'
+          ? 'text-teal-800 bg-teal-50 border-teal-100'
+          : apagado ? 'text-slate-700 bg-slate-50 border-slate-200' : 'text-rose-700 bg-rose-50 border-rose-100';
+        return (
+          <p
+            role={mensaje.tipo === 'error' && !apagado ? 'alert' : 'status'}
+            data-testid={apagado ? 'codigo-planes-apagados' : undefined}
+            className={'text-xs font-bold rounded-xl px-3 py-2 border break-words ' + clase}
+          >
+            {mensaje.tipo === 'ok' ? t.exitoCodigo(mensaje.meses, mensaje.planHasta) : t.errores[mensaje.error]}
+          </p>
+        );
+      })()}
     </form>
   );
 };

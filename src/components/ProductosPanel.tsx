@@ -1,3 +1,4 @@
+import { mensajeCupoDiario } from '../cupoDiarioIA';
 import React from 'react';
 import { Check, CreditCard, Loader2, Mic, MoreHorizontal, Plus, Sparkles, Trash2, X, Zap } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -602,11 +603,15 @@ export default function ProductosPanel({
                         </button>
                       </div>
 
-                      {customProductError && (
+                      {customProductError && (customProductError.startsWith('cupo:') ? (
+                        <div role="status" className="p-3 bg-slate-50 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold">
+                          {mensajeCupoDiario(selectedLanguage, customProductError.slice(5) as 'chat' | 'extraccion' | 'auxiliares')}
+                        </div>
+                      ) : (
                         <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-[10.5px] font-bold">
                           ⚠️ {customProductError}
                         </div>
-                      )}
+                      ))}
 
                       <button
                         type="submit"
@@ -788,7 +793,7 @@ export default function ProductosPanel({
 
                             {/* Reason based on expenses */}
                             <p className="text-[10.5px] text-slate-600 bg-teal-50/20 p-3 rounded-xl border border-teal-200/10 italic leading-normal">
-                              💡 <strong>AI Insights:</strong> {rec.razon}
+                              💡 <strong>{selectedLanguage === 'ES' ? 'Ideas de IA:' : 'AI Insights:'}</strong> {rec.razon}
                             </p>
 
                             {/* Bullet Benefits list */}

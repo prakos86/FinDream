@@ -27,7 +27,7 @@ service cloud.firestore {
     // ---- Planes y solo lectura -------------------------------------------------------------------
     // El plan de la cuenta (plan, planHasta, codigoCanjeado) lo escribe SOLO el servidor (api/planes/*, con
     // credenciales de Google que no pasan por estas reglas). El cliente no puede crearlos ni cambiarlos.
-    // Solo lectura (interruptor en config/planes.soloLectura, apagado si el documento no existe): cuando está
+    // Solo lectura (interruptores config/planes.activos y config/planes.soloLectura, ambos apagados si el documento no existe): cuando está
     // encendido y el plan de la cuenta venció, el dueño no puede crear ni modificar sus movimientos,
     // sueños ni recurrentes (borrar sus datos o su cuenta sigue permitido). Ver docs/planes-codigos.md.
 
@@ -39,8 +39,10 @@ service cloud.firestore {
       return campos.hasAny(['transacciones', 'suenos', 'gastosRecurrentes']);
     }
 
+    // Solo cuenta si los planes están encendidos (config/planes.activos, apagado por defecto) Y el solo lectura también.
     function soloLecturaEncendida() {
       return exists(/databases/$(database)/documents/config/planes)
+        && get(/databases/$(database)/documents/config/planes).data.get('activos', false) == true
         && get(/databases/$(database)/documents/config/planes).data.get('soloLectura', false) == true;
     }
 
@@ -96,13 +98,8 @@ service cloud.firestore {
       }
     }
 
-    // Interruptor global de planes: cualquier sesión puede leerlo; solo se cambia desde la consola o el script
-    // del administrador.
-    match /config/{docId} {
-      allow get: if request.auth != null;
-    }
-
-    // codigos/{CODIGO}, planesServidor/{uid} y usoIA/{uid}_{fecha}: sin acceso desde el cliente (los usa solo el servidor;
-    // caen en la negación por defecto del inicio).
+    // Interruptores de planes (config/planes: activos, soloLectura), codigos/{CODIGO}, planesServidor/{uid}, y el cupo diario de
+    // IA (usoIA/{uid}_{fecha}, config/cuposIA): los usa solo el servidor. Ningún cliente puede leerlos ni escribirlos: caen en la
+    // negación por defecto del inicio. (El cliente se entera del interruptor por /api/planes/estado.)
   }
 }

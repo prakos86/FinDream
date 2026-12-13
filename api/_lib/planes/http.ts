@@ -19,7 +19,6 @@ export const MENSAJE_CANJE: Record<ErrorCanje, string> = {
   SIN_PERFIL: 'Tu perfil aún no está listo; inténtalo de nuevo en unos segundos',
 };
 
-export const RESPUESTA_NO_DISPONIBLE = {
-  error: 'Los planes no están disponibles en este entorno',
-  deshabilitado: true,
-} as const;
+/** Planes apagados: los códigos no hacen nada todavía. */
+export const MENSAJE_PLANES_APAGADOS =
+  'Los códigos de descuento se activarán más adelante, cuando lancemos los planes. Por ahora FinDream es gratis.';

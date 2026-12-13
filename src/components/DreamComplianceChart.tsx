@@ -11,7 +11,7 @@ import { MetaEnUF } from './MetaEnUF';
 import { EsqueletoSueno } from './EsqueletoSueno';
 import { ejemploMonto } from '../primerUso';
 import { ValorUF, formatearUF } from '../uf';
-import { ErrorCupoDiario, esRespuestaCupoDiario } from '../cupoDiarioIA';
+import { ErrorCupoDiario, esErrorCupoDiario, grupoCupoDiario, grupoDeErrorCupo, mensajeCupoDiario } from '../cupoDiarioIA';
 import { ahorroDelPlan, mesesParaMeta, movimientosDeMoneda, restanteSueno, textoDuracion } from '../suenos';
 
 interface DreamComplianceChartProps {
@@ -394,7 +394,8 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
         }),
       });
 
-      if (await esRespuestaCupoDiario(response)) throw new ErrorCupoDiario(esp ? 'ES' : 'EN');
+      const grupoLimite = await grupoCupoDiario(response, 'auxiliares');
+      if (grupoLimite) throw new ErrorCupoDiario(esp ? 'ES' : 'EN', grupoLimite);
       if (!response.ok) {
         throw new Error(esp ? "No se pudo obtener la recomendación de la IA." : "Could not get the AI recommendation.");
       }
@@ -416,7 +417,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
       }
     } catch (err: any) {
       console.error(err);
-      setErrorMsg(err.message || (esp ? "Ocurrió un error." : "Something went wrong."));
+      setErrorMsg(esErrorCupoDiario(err) ? `cupo:${grupoDeErrorCupo(err)}` : (err.message || (esp ? "Ocurrió un error." : "Something went wrong.")));
     } finally {
       setIsRecommending(false);
     }
@@ -547,9 +548,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
               />
             )}
 
-            {errorMsg && (
+            {errorMsg && (errorMsg.startsWith('cupo:') ? (
+              <p role="status" className="text-xs text-slate-700 font-semibold bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                {mensajeCupoDiario(esp ? 'ES' : 'EN', errorMsg.slice(5) as 'chat' | 'extraccion' | 'auxiliares')}
+              </p>
+            ) : (
               <p className="text-[10px] text-rose-600 font-bold bg-rose-50 p-2 rounded-lg border border-rose-100">{errorMsg}</p>
-            )}
+            ))}
 
             <button
               type="submit"

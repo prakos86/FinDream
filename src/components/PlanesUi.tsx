@@ -71,6 +71,21 @@ export const TarjetaPlan: React.FC<TarjetaPlanProps> = ({ idioma, estado, provis
   );
 };
 
+interface TarjetaCodigoProps {
+  idioma: Idioma;
+  onCanjear: (codigo: string) => Promise<ResultadoCanjeCliente>;
+}
+
+/** Planes apagados: solo el campo «¿Tienes un código?» en Mi Cuenta (sin estado de plan, precios ni «Ver planes»). */
+export const TarjetaCodigo: React.FC<TarjetaCodigoProps> = ({ idioma, onCanjear }) => {
+  const t = textosPlanes(idioma);
+  return (
+    <section id="codigo-card" aria-label={t.tienesCodigo} className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm text-left">
+      <CodigoCanje idioma={idioma} idBase="cuenta" codigoCanjeado={null} onCanjear={onCanjear} />
+    </section>
+  );
+};
+
 interface PlanesPantallaProps extends EstadoUi {
   abierto: boolean;
   onCerrar: () => void;
