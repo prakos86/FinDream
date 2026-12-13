@@ -4,13 +4,13 @@ import { useState } from 'react';
 import { Transaccion, Categoria } from '../types';
 import { apiFetch } from '../apiClient';
 import { inferirFormaPago } from '../importacion';
-import { ErrorCupoDiario, esErrorCupoDiario, esRespuestaCupoDiario } from '../cupoDiarioIA';
+import { ErrorCupoDiario, esErrorCupoDiario, grupoCupoDiario, grupoDeErrorCupo, mensajeCupoDiario } from '../cupoDiarioIA';
 
 interface UseGoogleSheetsOptions {
   categorias: Categoria[];
   getMergedPaymentMethods: () => string[];
   selectedLanguage: string;
-  triggerDynamicIsland: (text: string, subtext: string, isPositive: boolean) => void;
+  triggerDynamicIsland: (text: string, subtext: string, isPositive: boolean, durationMs?: number, opciones?: { neutro?: boolean }) => void;
   requestConfirmation: (title: string, message: string, onConfirm: () => void) => void;
   setIsAddingOpen: (open: boolean) => void;
   isMuted: boolean;
@@ -77,7 +77,8 @@ export function useGoogleSheets({
         body: JSON.stringify({ textContent })
       });
 
-      if (await esRespuestaCupoDiario(responseBackend)) throw new ErrorCupoDiario(selectedLanguage);
+      const grupoLimite = await grupoCupoDiario(responseBackend, 'extraccion');
+      if (grupoLimite) throw new ErrorCupoDiario(selectedLanguage, grupoLimite);
       if (!responseBackend.ok) {
         throw new Error('Error extracting document via backend');
       }
@@ -129,7 +130,7 @@ export function useGoogleSheets({
       );
     } catch(e) {
       if (esErrorCupoDiario(e)) {
-        triggerDynamicIsland('Finn', e.message, false);
+        triggerDynamicIsland('Finn', mensajeCupoDiario(selectedLanguage, grupoDeErrorCupo(e)), true, 8000, { neutro: true });
         return;
       }
       const especifico = mensajeErrorGoogle(e, selectedLanguage === 'ES' ? 'ES' : 'EN', Date.now() - inicioMs);

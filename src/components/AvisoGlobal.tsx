@@ -6,9 +6,9 @@ export const DURACION_AVISO_MS = 4500;
 /** Duración del aviso de modo local en `useFirestore`. */
 export const DURACION_AVISO_LOCAL_MS = 8000;
 
-export type AvisoNotch = { text: string; subtext: string; isPositive: boolean };
+export type AvisoNotch = { text: string; subtext: string; isPositive: boolean; /** Aviso informativo: sin icono de alerta (p. ej. tope diario de IA). */ neutro?: boolean };
 
-export type TriggerAviso = (text: string, subtext: string, isPositive: boolean, durationMs?: number) => void;
+export type TriggerAviso = (text: string, subtext: string, isPositive: boolean, durationMs?: number, opciones?: { neutro?: boolean }) => void;
 
 /**
  * Estado y temporizador de los avisos globales (la "Dynamic Island").
@@ -32,9 +32,9 @@ export function useAvisoGlobal() {
     setAviso(null);
   }, [limpiarTimeout]);
 
-  const triggerDynamicIsland = useCallback<TriggerAviso>((text, subtext, isPositive, durationMs = DURACION_AVISO_MS) => {
+  const triggerDynamicIsland = useCallback<TriggerAviso>((text, subtext, isPositive, durationMs = DURACION_AVISO_MS, opciones) => {
     limpiarTimeout();
-    setAviso({ text, subtext, isPositive });
+    setAviso({ text, subtext, isPositive, neutro: opciones?.neutro === true });
     timeoutRef.current = setTimeout(() => {
       setAviso(null);
       timeoutRef.current = null;
@@ -66,14 +66,16 @@ export const AvisoGlobal: React.FC<AvisoGlobalProps> = ({
       data-testid="aviso-global"
       data-positivo={positivo ? 'si' : 'no'}
       className={`pointer-events-auto flex items-start gap-2 w-full px-3.5 py-2.5 rounded-2xl shadow-xl border backdrop-blur-md animate-fade-in ${
-        positivo
+        positivo || aviso.neutro
           ? 'bg-slate-900/95 border-teal-400/40 text-white'
           : 'bg-slate-900/95 border-rose-400/40 text-white'
       }`}
     >
-      {positivo
-        ? <Check className="w-4 h-4 mt-0.5 shrink-0 text-teal-300" aria-hidden="true" />
-        : <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-rose-300" aria-hidden="true" />}
+      {aviso.neutro
+        ? null
+        : positivo
+          ? <Check className="w-4 h-4 mt-0.5 shrink-0 text-teal-300" aria-hidden="true" />
+          : <AlertTriangle className="w-4 h-4 mt-0.5 shrink-0 text-rose-300" aria-hidden="true" />}
       <div className="flex-1 min-w-0">
         <p className="text-xs font-black leading-tight">{aviso.text}</p>
         {aviso.subtext
