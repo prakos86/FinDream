@@ -6,7 +6,7 @@ Estado: **código listo, sin publicar** (PR abierto, sin fusionar). Sin las vari
 
 Mi Cuenta → **Reportar un problema** (EN: *Report a problem*). Se despliega un formulario pequeño:
 
-- Tipo: *Algo no funciona* / *Tengo una duda* / *Sugerencia* (EN: *Something isn't working* / *I have a question* / *Suggestion*).
+- Tipo: *Algo no funciona* / *Otra cosa* / *Sugerencia* (EN: *Something isn't working* / *Something else* / *Suggestion*).
 - Mensaje (obligatorio, máximo **2000** caracteres, con contador).
 - Casilla opcional *Pueden contactarme por correo* (usa el correo de la cuenta; desmarcada por defecto).
 - Línea de privacidad con lo que se envía.

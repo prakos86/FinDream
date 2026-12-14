@@ -12,7 +12,9 @@ import {
   versionApp,
 } from '../../src/soporte';
 import { textosSoporte } from '../../src/soporteTextos';
-import { ReportarProblema } from '../../src/components/ReportarProblema';
+import { MensajeErrorReporte, ReportarProblema } from '../../src/components/ReportarProblema';
+import { pantallaReporte } from '../../src/navegacion';
+import { checkRateLimit } from '../../api/_lib/security';
 import {
   _vaciarMemoriaSoporte,
   construirDocumento,
@@ -340,7 +342,7 @@ describe('textos y pantalla', () => {
 
   it('en español: tipos, descripción obligatoria (máx. 2000), casilla de correo y línea de privacidad', () => {
     const s = html('ES');
-    for (const txt of ['Algo no funciona', 'Tengo una duda', 'Sugerencia', 'Pueden contactarme por correo', '0/2000', 'No enviamos tus movimientos, saldos ni datos bancarios', 'Enviar reporte']) {
+    for (const txt of ['Algo no funciona', 'Otra cosa', 'Sugerencia', 'Pueden contactarme por correo', '0/2000', 'No enviamos tus movimientos, saldos ni datos bancarios', 'Enviar reporte']) {
       expect(s, txt).toContain(txt);
     }
     expect(s).toContain('required');
@@ -350,7 +352,7 @@ describe('textos y pantalla', () => {
 
   it('en inglés: mismos controles con textos en inglés y sin español', () => {
     const s = html('EN');
-    for (const txt of ["Something isn&#x27;t working", 'I have a question', 'Suggestion', 'You may contact me by email', "We don&#x27;t send your transactions, balances or bank details", 'Send report']) {
+    for (const txt of ["Something isn&#x27;t working", 'Something else', 'Suggestion', 'You may contact me by email', "We don&#x27;t send your transactions, balances or bank details", 'Send report']) {
       expect(s, txt).toContain(txt);
     }
     expect(s).not.toContain('Algo no funciona');
@@ -377,7 +379,7 @@ describe('código fuente', () => {
 
   it('Mi Cuenta incluye «Reportar un problema» y App le pasa la pestaña actual', () => {
     expect(leer('src', 'components', 'ProfileModal.tsx')).toContain('<ReportarProblema');
-    expect(leer('src', 'App.tsx')).toContain('pestanaActual={activeTab}');
+    expect(leer('src', 'App.tsx')).toContain('pestanaActual={pantallaReporte(activeTab)}');
   });
 
   it('el formulario no importa datos financieros ni tokens', () => {
@@ -397,5 +399,109 @@ describe('código fuente', () => {
     const r = leer('firestore.rules');
     expect(r).toMatch(/match \/soporte\/\{reporteId\}\s*\{\s*allow read, write: if false;/);
     expect(r).toMatch(/match \/soporteLimites\/\{limiteId\}\s*\{\s*allow read, write: if false;/);
+  });
+});
+
+describe('revisión QA/UX del PR #55', () => {
+  const html = (idioma: 'ES' | 'EN', extra: Record<string, unknown> = {}) =>
+    renderToStaticMarkup(h(ReportarProblema, { idioma, pais: 'CO', pantalla: 'finance/finance', abiertoInicial: true, ...extra }));
+
+  it('título «Ayuda y comentarios» con la entrada «Reportar un problema» (y en inglés)', () => {
+    const es = html('ES', { abiertoInicial: false });
+    expect(es).toContain('Ayuda y comentarios');
+    expect(es).toContain('Reportar un problema');
+    const en = html('EN', { abiertoInicial: false });
+    expect(en).toContain('Help &amp; feedback');
+    expect(en).toContain('Report a problem');
+  });
+
+  it('el tipo interno sigue siendo «duda» (compatible con la API) pero se llama «Otra cosa» / «Something else»', () => {
+    expect(textosSoporte('ES').tipos.duda).toBe('Otra cosa');
+    expect(textosSoporte('EN').tipos.duda).toBe('Something else');
+    expect(html('ES')).toContain('value="duda"');
+    expect(html('ES')).not.toContain('Tengo una duda');
+    expect(validarSolicitud({ ...bueno, tipo: 'duda' }).ok).toBe(true);
+  });
+
+  it('línea de privacidad exacta en ES y EN, a 12 px', () => {
+    expect(textosSoporte('ES').privacidad).toBe('Enviamos tu mensaje, la pantalla en la que estabas, el idioma, el país, la versión de la app, el tipo de dispositivo y la fecha. El reporte queda asociado a tu cuenta. Tu correo solo se guarda si marcas la casilla de arriba. No enviamos tus movimientos, saldos ni datos bancarios. No escribas contraseñas ni datos de tarjetas.');
+    expect(textosSoporte('EN').privacidad).toBe("We send your message, the screen you were on, the language, the country, the app version, your device type and the date. The report is linked to your account. Your email is only saved if you check the box above. We don't send your transactions, balances or bank details. Please don't type passwords or card numbers.");
+    const s = html('ES');
+    expect(s).toMatch(/data-testid="reporte-privacidad" class="text-xs [^"]*text-slate-700/);
+    expect(s).not.toContain('text-[11px] font-medium text-slate-500');
+  });
+
+  it('el límite diario es un aviso neutro (role=status, gris) y el 503 sigue en rojo (role=alert)', () => {
+    const lim = renderToStaticMarkup(h(MensajeErrorReporte, { idioma: 'ES', error: 'LIMITE' }));
+    expect(lim).toContain('role="status"');
+    expect(lim).toContain('bg-slate-50');
+    expect(lim).not.toContain('rose');
+    expect(lim).toContain('Podrás enviar otro mañana');
+    const no = renderToStaticMarkup(h(MensajeErrorReporte, { idioma: 'EN', error: 'NO_DISPONIBLE' }));
+    expect(no).toContain('role="alert"');
+    expect(no).toContain('text-rose-700');
+  });
+
+  it('maxLength 2000 en el mensaje y explicación visible cuando está vacío (no solo el botón desactivado)', () => {
+    const s = html('ES');
+    expect(s).toContain('maxLength="2000"');
+    expect(s).toContain('Escribe qué pasó para poder enviar el reporte.');
+    expect(textosSoporte('ES').largo).toBe('Acorta tu mensaje a 2.000 caracteres.');
+    expect(textosSoporte('EN').largo).toBe('Shorten your message to 2,000 characters.');
+  });
+
+  it('foco visible en los tipos y el éxito puede recibir el foco', () => {
+    expect(html('ES')).toContain('has-[:focus-visible]:ring-2');
+    const src = readFileSync(join(__dirname, '..', '..', 'src', 'components', 'ReportarProblema.tsx'), 'utf8');
+    expect(src).toMatch(/ref=\{exitoRef\} tabIndex=\{-1\} role="status"/);
+    expect(src).toContain('exitoRef.current?.focus()');
+  });
+
+  it('invitado o sin sesión: lo explica de entrada y no muestra el formulario', () => {
+    const s = html('ES', { conSesion: false });
+    expect(s).toContain('Para reportar un problema, inicia sesión con tu cuenta.');
+    expect(s).not.toContain('<form');
+    expect(html('EN', { conSesion: false })).toContain('To report a problem, sign in to your account.');
+  });
+
+  it('«pantalla» = pestaña principal y sección de la última pantalla visitada antes de Mi Cuenta', () => {
+    expect(pantallaReporte('finance')).toBe('finance/finance');
+    expect(pantallaReporte('suscripciones')).toBe('finance/suscripciones');
+    expect(pantallaReporte('cloud')).toBe('cloud/cloud');
+    expect(pantallaReporte('insights')).toBe('insights/insights');
+    expect(validarSolicitud({ ...bueno, pantalla: 'finance/suscripciones' })).toMatchObject({ ok: true, datos: { pantalla: 'finance/suscripciones' } });
+    const app = readFileSync(join(__dirname, '..', '..', 'src', 'App.tsx'), 'utf8');
+    expect(app).toContain('pestanaActual={pantallaReporte(activeTab)}');
+    expect(app).toContain('conSesion={Boolean(planUid)}');
+  });
+
+  it('en Mi Cuenta el bloque va justo debajo de «¿Dudas sobre la app?» y antes de «Mis Bancos y Portafolio»', () => {
+    const src = readFileSync(join(__dirname, '..', '..', 'src', 'components', 'ProfileModal.tsx'), 'utf8');
+    const finn = src.indexOf('id="soporte-ia-card"');
+    const rep = src.indexOf('<ReportarProblema');
+    const bancos = src.indexOf('Colombia fintech products registry');
+    expect(finn).toBeGreaterThan(0);
+    expect(rep).toBeGreaterThan(finn);
+    expect(rep).toBeLessThan(bancos);
+    expect(src.indexOf('<ReportarProblema', rep + 1)).toBe(-1);
+  });
+
+  it('freno por ráfagas: la clave soporte-reportar admite 10 en 10 minutos por usuario y la 11.ª no', () => {
+    const k = 'soporte-reportar:rafaga-' + Math.random();
+    for (let i = 0; i < 10; i++) expect(checkRateLimit(k, 10, 600_000).ok).toBe(true);
+    const r = checkRateLimit(k, 10, 600_000);
+    expect(r.ok).toBe(false);
+    expect(r.retryAfterSec).toBeGreaterThan(0);
+    expect(checkRateLimit('soporte-reportar:otro-' + Math.random(), 10, 600_000).ok).toBe(true);
+  });
+
+  it('límite diario por día de Bogotá (almacén determinista): 5 el 14 dic hasta las 23:59:59 Bogotá; a medianoche se reinicia', async () => {
+    let ahora = new Date('2026-12-14T05:00:00Z'); // 00:00 Bogotá
+    const deps = depsDe({ ahora: () => ahora });
+    for (let i = 0; i < 5; i++) expect((await procesarReporte(deps, { uid: 'u1' }, bueno, 'UA')).status).toBe(200);
+    ahora = new Date('2026-12-15T04:59:59Z'); // 23:59:59 Bogotá, mismo día
+    expect((await procesarReporte(deps, { uid: 'u1' }, bueno, 'UA')).status).toBe(429);
+    ahora = new Date('2026-12-15T05:00:00Z'); // medianoche Bogotá: día nuevo
+    expect((await procesarReporte(deps, { uid: 'u1' }, bueno, 'UA')).status).toBe(200);
   });
 });

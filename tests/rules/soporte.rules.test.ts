@@ -127,6 +127,25 @@ describe('almacén real de soporte sobre el emulador', () => {
     expect((await procesarReporte(manana, { uid: 'u1' }, cuerpo(), 'UA')).status).toBe(200);
   });
 
+  it('secuencial y determinista: exactamente 5 se guardan, el 6.º recibe 429 y el contador queda en 5', async () => {
+    const deps = await depsReales();
+    const codigos: number[] = [];
+    for (let i = 0; i < 7; i++) codigos.push((await procesarReporte(deps, { uid: 'u1' }, cuerpo(), 'UA')).status);
+    expect(codigos).toEqual([200, 200, 200, 200, 200, 429, 429]);
+    expect((await admin.collection('soporte').where('uid', '==', 'u1').get()).size).toBe(5);
+    expect((await admin.collection('soporteLimites').doc('u1_2026-12-14').get()).get('n')).toBe(5);
+  });
+
+  it('el día es el de Bogotá: 23:59:59 sigue contando en el mismo día y a las 00:00 empieza otro documento', async () => {
+    const tarde = await depsReales({ ahora: () => new Date('2026-12-15T04:59:59Z') }); // 14 dic 23:59:59 Bogotá
+    for (let i = 0; i < 5; i++) expect((await procesarReporte(tarde, { uid: 'u1' }, cuerpo(), 'UA')).status).toBe(200);
+    expect((await procesarReporte(tarde, { uid: 'u1' }, cuerpo(), 'UA')).status).toBe(429);
+    const medianoche = await depsReales({ ahora: () => new Date('2026-12-15T05:00:00Z') });
+    expect((await procesarReporte(medianoche, { uid: 'u1' }, cuerpo(), 'UA')).status).toBe(200);
+    expect((await admin.collection('soporteLimites').doc('u1_2026-12-14').get()).get('n')).toBe(5);
+    expect((await admin.collection('soporteLimites').doc('u1_2026-12-15').get()).get('n')).toBe(1);
+  });
+
   it('anota el reenvío al webhook en el documento', async () => {
     const deps = await depsReales({ env: { SOPORTE_WEBHOOK_URL: 'https://hooks.example.com/x', SOPORTE_WEBHOOK_SECRET: 'secreto-1234' } });
     const r = await procesarReporte(deps, { uid: 'u1' }, cuerpo(), 'UA');

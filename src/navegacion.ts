@@ -38,6 +38,12 @@ export const SECCIONES_MOVIMIENTOS: { tab: Pestana; etiqueta: Record<Idioma, str
 export const pestanaActivaPrincipal = (tab: Pestana): PestanaPrincipal['id'] =>
   PESTANAS_PRINCIPALES.find(p => p.incluye.includes(tab))?.id ?? 'ruta';
 
+/**
+ * «pantalla» que se adjunta a «Reportar un problema»: pestaña principal y sección donde estaba el usuario antes de abrir
+ * Mi Cuenta (que es una hoja encima, así que activeTab sigue siendo la última pantalla visitada). Ej.: finance/suscripciones.
+ */
+export const pantallaReporte = (tab: Pestana): string => `${pestanaActivaPrincipal(tab)}/${tab}`;
+
 export const esSeccionDeMovimientos = (tab: Pestana): boolean =>
   SECCIONES_MOVIMIENTOS.some(s => s.tab === tab);
 

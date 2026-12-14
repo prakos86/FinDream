@@ -118,6 +118,8 @@ interface ProfileModalProps {
   seccionPlan?: React.ReactNode;
   /** Pestaña en la que estaba el usuario (se adjunta a «Reportar un problema»). */
   pestanaActual?: string;
+  /** Sesión real (no invitado), para «Reportar un problema». */
+  conSesion?: boolean;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -148,7 +150,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   multipaisHabilitado = true,
   detenerSincronizacion = () => {},
   seccionPlan,
-  pestanaActual = 'desconocida'
+  pestanaActual = 'desconocida',
+  conSesion = true
 }) => {
   const tn = textosNav(selectedLanguage === 'EN' ? 'EN' : 'ES');
   const [confirmandoSalida, setConfirmandoSalida] = React.useState(false);
@@ -532,6 +535,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
               </button>
             </div>
 
+            {/* Ayuda y comentarios: justo debajo de la ayuda con Finn (UX PR #55, M2) */}
+            <ReportarProblema idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'} pais={selectedCountry} pantalla={pestanaActual} conSesion={conSesion} />
+
             {/* Colombia fintech products registry */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm">
               <div className="flex items-center justify-between gap-3">
@@ -800,8 +806,6 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
 
             {seccionPlan}
-
-            <ReportarProblema idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'} pais={selectedCountry} pantalla={pestanaActual} />
 
             <ZonaCuenta
               selectedLanguage={selectedLanguage}
