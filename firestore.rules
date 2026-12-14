@@ -101,5 +101,16 @@ service cloud.firestore {
     // Interruptores de planes (config/planes: activos, soloLectura), codigos/{CODIGO}, planesServidor/{uid}, y el cupo diario de
     // IA (usoIA/{uid}_{fecha}, config/cuposIA): los usa solo el servidor. Ningún cliente puede leerlos ni escribirlos: caen en la
     // negación por defecto del inicio. (El cliente se entera del interruptor por /api/planes/estado.)
+
+    // Reportes de soporte («Reportar un problema», api/soporte/reportar): soporte/{id} y el contador diario soporteLimites/{uid}_{fecha}.
+    // Los escribe y lee SOLO el servidor (credenciales de Google que no pasan por estas reglas). Ningún cliente, ni siquiera el dueño
+    // del reporte, puede leerlos, crearlos, cambiarlos ni borrarlos. (Ya caían en la negación por defecto; se declara para que
+    // un cambio futuro del inicio no los abra por accidente y para que quede probado en tests/rules/soporte.rules.test.ts.)
+    match /soporte/{reporteId} {
+      allow read, write: if false;
+    }
+    match /soporteLimites/{limiteId} {
+      allow read, write: if false;
+    }
   }
 }

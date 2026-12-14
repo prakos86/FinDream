@@ -5066,6 +5066,7 @@ export default function App() {
         setShowSplash={setShowSplash}
         selectedCountry={effectiveCountry}
         detenerSincronizacion={detenerSincronizacion}
+        pestanaActual={activeTab}
         seccionPlan={planUid ? (
           // Planes apagados (por defecto): solo el campo del código, sin estado de plan ni precios.
           plan.activos ? (

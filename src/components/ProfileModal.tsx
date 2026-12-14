@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { FinDreamLogo } from './FinDreamLogo';
 import { ZonaCuenta } from './ZonaCuenta';
+import { ReportarProblema } from './ReportarProblema';
 import { textosNav } from '../navegacion';
 import { errorTelefono } from '../telefono';
 import { cerrarSesionOrdenado } from '../cerrarSesion';
@@ -115,6 +116,8 @@ interface ProfileModalProps {
   detenerSincronizacion?: () => void;
   /** Sección «Mi plan» (estado de la prueba/plan y código de amigos y familia); solo con sesión real. */
   seccionPlan?: React.ReactNode;
+  /** Pestaña en la que estaba el usuario (se adjunta a «Reportar un problema»). */
+  pestanaActual?: string;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -144,7 +147,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   setSelectedLanguage,
   multipaisHabilitado = true,
   detenerSincronizacion = () => {},
-  seccionPlan
+  seccionPlan,
+  pestanaActual = 'desconocida'
 }) => {
   const tn = textosNav(selectedLanguage === 'EN' ? 'EN' : 'ES');
   const [confirmandoSalida, setConfirmandoSalida] = React.useState(false);
@@ -796,6 +800,8 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             </div>
 
             {seccionPlan}
+
+            <ReportarProblema idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'} pais={selectedCountry} pantalla={pestanaActual} />
 
             <ZonaCuenta
               selectedLanguage={selectedLanguage}
