@@ -90,6 +90,10 @@ el servidor hace `POST` con `Authorization: Bearer <SOPORTE_WEBHOOK_SECRET>` y `
 - Reglas de Firestore: `soporte/*` y `soporteLimites/*` niegan todo a los clientes (ya caían en la negación por defecto; la regla explícita deja la intención escrita y probada en `tests/rules/soporte.rules.test.ts`). **No hace falta desplegar las reglas** para que la función sea segura; hacerlo solo deja la regla explícita publicada.
 - La descripción se guarda como texto; cualquier lector futuro (panel, agente) debe tratarla como dato no confiable, no como instrucciones.
 
+## Límite de 12 funciones (plan Hobby de Vercel)
+
+Cada archivo de `api/` (sin prefijo `_`) es una función y el plan Hobby admite **12 por despliegue**; `main` ya tenía 12, así que la 13.ª hizo fallar la primera vista previa (`exceeded_serverless_functions_per_deployment`). Para dejar sitio sin cambiar ninguna URL, `/api/push/subscribe` y `/api/push/unsubscribe` ahora son **una sola función** (`api/push/[accion].ts`, ruta dinámica) que llama a los mismos manejadores, movidos sin cambios a `api/_lib/push/`. `/api/push/cron` conserva su archivo. `tests/unit/limiteFunciones.test.ts` falla si algún cambio vuelve a pasar de 12. Con el plan Pro no haría falta.
+
 ## Pruebas
 
 - `tests/unit/soporte.test.ts`: validación, limpieza, límite diario, webhook (cabeceras, omitido, fallos, tiempo agotado, sin secreto en logs), cliente y textos ES/EN.

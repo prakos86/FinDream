@@ -63,7 +63,7 @@ describe('endpoints /api/push/*', () => {
   const sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys: { p256dh: PUB, auth: 'abcdefghijklmnop' } };
 
   it('subscribe sin configuración: 503 deshabilitado (la app sigue solo con notificaciones locales)', async () => {
-    const { default: handler } = await import('../../api/push/subscribe');
+    const { default: handler } = await import('../../api/_lib/push/subscribe');
     const res = resFalsa();
     await handler({ method: 'POST', headers: {}, body: { subscription: sub } } as any, res);
     expect(res.code).toBe(503);
@@ -71,14 +71,14 @@ describe('endpoints /api/push/*', () => {
   });
   it('subscribe sin token: 401 (guardia de seguridad)', async () => {
     configurar(); h.estado.usuario = null;
-    const { default: handler } = await import('../../api/push/subscribe');
+    const { default: handler } = await import('../../api/_lib/push/subscribe');
     const res = resFalsa();
     await handler({ method: 'POST', headers: {}, body: { subscription: sub } } as any, res);
     expect(res.code).toBe(401);
   });
   it('subscribe válido guarda uid, llaves y preferencias; cuerpo inválido -> 400', async () => {
     configurar();
-    const { default: handler } = await import('../../api/push/subscribe');
+    const { default: handler } = await import('../../api/_lib/push/subscribe');
     const res = resFalsa();
     await handler({ method: 'POST', headers: {}, body: { subscription: sub, idioma: 'EN', ocultarMontos: false } } as any, res);
     expect(res.code).toBe(200);
@@ -91,7 +91,7 @@ describe('endpoints /api/push/*', () => {
   it('unsubscribe solo borra suscripciones del mismo usuario', async () => {
     configurar();
     h.db.store.set(idSuscripcion(sub.endpoint), { uid: 'otro' });
-    const { default: handler } = await import('../../api/push/unsubscribe');
+    const { default: handler } = await import('../../api/_lib/push/unsubscribe');
     const res = resFalsa();
     await handler({ method: 'POST', headers: {}, body: { endpoint: sub.endpoint } } as any, res);
     expect(res.body).toEqual({ ok: true, borrada: false });
@@ -103,14 +103,14 @@ describe('endpoints /api/push/*', () => {
   });
   it('subscribe con federación OIDC (sin llave JSON) también funciona', async () => {
     configurar('gcp');
-    const { default: handler } = await import('../../api/push/subscribe');
+    const { default: handler } = await import('../../api/_lib/push/subscribe');
     const res = resFalsa();
     await handler({ method: 'POST', headers: {}, body: { subscription: sub } } as any, res);
     expect(res.code).toBe(200);
   });
   it('solo VAPID sin credenciales de Google: 503 deshabilitado', async () => {
     configurar('llave'); delete process.env.FIREBASE_SERVICE_ACCOUNT;
-    const { default: handler } = await import('../../api/push/subscribe');
+    const { default: handler } = await import('../../api/_lib/push/subscribe');
     const res = resFalsa();
     await handler({ method: 'POST', headers: {}, body: { subscription: sub } } as any, res);
     expect(res.code).toBe(503);
