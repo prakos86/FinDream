@@ -51,7 +51,7 @@ id, uid, tipo, descripcion, pantalla, idioma, version, pais, moneda, agente, fec
 contacto (correo de la sesión o null), estado: 'nuevo', reenvio?: { estado: 'ok'|'fallo', en }
 ```
 
-`soporteLimites/{uid}_{AAAA-MM-DD Bogotá}` → `{ uid, fecha, n, actualizadoEn }`. El reporte y el contador se escriben en **la misma transacción**: no se guarda de más aunque lleguen muchos a la vez (probado en el emulador: 12 simultáneos → 5 guardados) y no se cuenta un reporte que no se guardó.
+`soporteLimites/{uid}_{AAAA-MM-DD Bogotá}` → `{ uid, fecha, n, actualizadoEn }`. El reporte y el contador se escriben en **la misma transacción**: no se guarda de más aunque lleguen muchos a la vez (probado en el emulador: con 12 simultáneos nunca se guardan más de 5 y el contador coincide con lo guardado) y no se cuenta un reporte que no se guardó.
 
 Sin credenciales de Firestore (previews, desarrollo) se usa un respaldo en memoria, igual que `usoIA` (ver `cupo-diario-ia`): responde 200 y aplica el mismo límite por instancia, pero **el reporte no se persiste** (solo se reenvía al webhook si está configurado). Producción sí tiene las variables `GCP_*`.
 
