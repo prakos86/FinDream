@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { guardRequest, getFirebaseProjectId } from '../_lib/security.js';
-import { leerConfigPush } from '../_lib/push/config.js';
-import { COLECCION_SUSCRIPCIONES, idSuscripcion, validarSuscripcion } from '../_lib/push/logica.js';
-import { firestoreServidor, recordarTokenOidc } from '../_lib/push/servicios.js';
+import { guardRequest, getFirebaseProjectId } from '../security.js';
+import { leerConfigPush } from './config.js';
+import { COLECCION_SUSCRIPCIONES, idSuscripcion, validarSuscripcion } from './logica.js';
+import { firestoreServidor, recordarTokenOidc } from './servicios.js';
 
 /**
  * Guarda la suscripción Web Push del dispositivo del usuario (Firestore vía Admin, colección pushSuscripciones).

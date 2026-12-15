@@ -6,6 +6,10 @@ import {defineConfig} from 'vite';
 export default defineConfig(() => {
   return {
     plugins: [react(), tailwindcss()],
+    // Versión que se adjunta a «Reportar un problema»: commit con el que se compiló (Vercel lo define en el build).
+    define: {
+      __APP_VERSION__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA || 'dev').slice(0, 7)),
+    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

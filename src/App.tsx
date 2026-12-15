@@ -124,7 +124,7 @@ import ResumenPanel from './components/ResumenPanel';
 import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { PrimerUso } from './components/PrimerUso';
-import { PESTANA_INICIO, PESTANAS_PRINCIPALES, SECCIONES_MOVIMIENTOS, pestanaActivaPrincipal, esSeccionDeMovimientos, mostrarTableroConPortada, textosNav, type Pestana } from './navegacion';
+import { PESTANA_INICIO, PESTANAS_PRINCIPALES, SECCIONES_MOVIMIENTOS, pestanaActivaPrincipal, pantallaReporte, esSeccionDeMovimientos, mostrarTableroConPortada, textosNav, type Pestana } from './navegacion';
 import { clavePrimerUso, debeMostrarPrimerUso } from './primerUso';
 import { CAMPO_MI_RUTA_VISTA, claveMiRutaVista, decidirPestanaEntrada, documentoTieneDatos, type PestanaEntrada } from './pestanaEntrada';
 import { FinDreamLogo } from './components/FinDreamLogo';
@@ -5066,6 +5066,8 @@ export default function App() {
         setShowSplash={setShowSplash}
         selectedCountry={effectiveCountry}
         detenerSincronizacion={detenerSincronizacion}
+        pestanaActual={pantallaReporte(activeTab)}
+        conSesion={Boolean(planUid)}
         seccionPlan={planUid ? (
           // Planes apagados (por defecto): solo el campo del código, sin estado de plan ni precios.
           plan.activos ? (

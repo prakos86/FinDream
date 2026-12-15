@@ -1,8 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { guardRequest, getFirebaseProjectId } from '../_lib/security.js';
-import { leerConfigPush } from '../_lib/push/config.js';
-import { COLECCION_SUSCRIPCIONES, idSuscripcion } from '../_lib/push/logica.js';
-import { firestoreServidor, recordarTokenOidc } from '../_lib/push/servicios.js';
+import { guardRequest, getFirebaseProjectId } from '../security.js';
+import { leerConfigPush } from './config.js';
+import { COLECCION_SUSCRIPCIONES, idSuscripcion } from './logica.js';
+import { firestoreServidor, recordarTokenOidc } from './servicios.js';
 
 /** Borra la suscripción del dispositivo (solo si pertenece al usuario del token). */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
