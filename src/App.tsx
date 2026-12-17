@@ -133,6 +133,7 @@ import { FinDreamLogo } from './components/FinDreamLogo';
 import { BarraLateral } from './components/BarraLateral';
 import { pedirNuevoRecurrente } from './pedidoRecurrente';
 import { ProfileModal } from './components/ProfileModal';
+import { BandejaPorConfirmar, useCargaCorreo } from './components/CargaCorreo';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
 import { conCantidad, textoLimpiarMovimientos, textoCambioPais } from './textos';
 
@@ -1861,6 +1862,9 @@ export default function App() {
   // Planes APAGADOS por defecto (config/planes.activos en el servidor): acceso completo, sin prueba, sin pantalla de planes
   // y solo el campo del código en Mi Cuenta. Encendidos, el solo lectura (config/planes.soloLectura) se aplica aquí y en las reglas.
   const planUid: string | null = user && !user.isAnonymous ? user.uid : null;
+  // Carga automática desde el correo (Beta): apagada por defecto; la preferencia vive en users/{uid}/correoConfig/ajustes.
+  const cargaCorreo = useCargaCorreo(planUid);
+  const [porConfirmarAbierto, setPorConfirmarAbierto] = useState(false);
   const plan = usePlan({
     uid: planUid,
     camposDoc: planDoc && planDoc.uid === planUid ? planDoc.campos : undefined,
@@ -5178,6 +5182,8 @@ export default function App() {
         detenerSincronizacion={detenerSincronizacion}
         pestanaActual={pantallaReporte(activeTab)}
         conSesion={Boolean(planUid)}
+        cargaCorreo={cargaCorreo}
+        onAbrirPorConfirmar={() => setPorConfirmarAbierto(true)}
         seccionPlan={planUid ? (
           // Planes apagados (por defecto): solo el campo del código, sin estado de plan ni precios.
           plan.activos ? (
@@ -5194,6 +5200,24 @@ export default function App() {
           )
         ) : undefined}
       />
+
+      {/* Bandeja «Por confirmar» de la carga desde el correo (Beta): solo si la función está encendida. */}
+      {cargaCorreo.activa && Boolean(planUid) && (
+        <BandejaPorConfirmar
+          abierta={porConfirmarAbierto}
+          onCerrar={() => setPorConfirmarAbierto(false)}
+          idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+          pais={effectiveCountry === 'CL' ? 'CL' : 'CO'}
+          estado={cargaCorreo}
+          transacciones={transacciones}
+          categorias={categorias.map(c => c.nombre)}
+          onGuardarTransacciones={nuevas => {
+            if (!puedeEditarDatos()) return false;
+            saveTransacciones(nuevas);
+            return true;
+          }}
+        />
+      )}
 
       <PlanesPantalla
         abierto={plan.activos && isPlanesOpen && Boolean(planUid)}

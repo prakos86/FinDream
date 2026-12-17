@@ -50,7 +50,15 @@ const depsReales = async (detenerSincronizacion: () => void): Promise<DepsCuenta
     user,
     uid: user.uid,
     detenerSincronizacion,
-    borrarDocumento: async ruta => { await deleteDoc(doc(db, ruta[0], ...ruta.slice(1))); },
+    borrarDocumento: async ruta => {
+      // Antes del documento principal: la bandeja «Por confirmar» y la preferencia de la carga desde el correo
+      // (borrar users/{uid} no borra sus subcolecciones).
+      if (ruta.length === 2 && ruta[0] === 'users') {
+        const { borrarDatosCorreo } = await import('./CargaCorreo');
+        await borrarDatosCorreo(ruta[1]);
+      }
+      await deleteDoc(doc(db, ruta[0], ...ruta.slice(1)));
+    },
     darDeBajaPush: async () => {
       try {
         const { darDeBajaPush, depsPushNavegador } = await import('../pushServidor');
