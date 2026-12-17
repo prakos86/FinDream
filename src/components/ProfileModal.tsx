@@ -253,6 +253,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
                       <option value="CO">🇨🇴 Colombia (COP)</option>
                       <option value="CL">🇨🇱 Chile (CLP)</option>
                     </select>
+                    <span className="text-[10.5px] text-slate-500 leading-snug">
+                      {selectedLanguage === 'ES' ? 'También queda como tu país por defecto al abrir la app.' : 'It also becomes your default country when the app opens.'}
+                    </span>
                   </label>
                 )}
                 {setSelectedLanguage && (
