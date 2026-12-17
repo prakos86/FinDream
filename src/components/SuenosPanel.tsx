@@ -51,7 +51,7 @@ export default function SuenosPanel({
   cargando = false,
 }: SuenosPanelProps) {
   return (
-      <div id="dream-tab-content" className="p-5 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] space-y-5 text-left flex-1 flex flex-col justify-between">
+      <div id="dream-tab-content" className="p-5 pb-[calc(7rem+env(safe-area-inset-bottom,0px))] space-y-5 text-left flex-1 flex flex-col justify-between lg:pb-8">
         <div className="space-y-5">
           <DreamComplianceChart
             suenos={suenosPais}

@@ -130,6 +130,8 @@ import { PESTANA_INICIO, PESTANAS_PRINCIPALES, SECCIONES_MOVIMIENTOS, pestanaAct
 import { clavePrimerUso, debeMostrarPrimerUso } from './primerUso';
 import { CAMPO_MI_RUTA_VISTA, claveMiRutaVista, decidirPestanaEntrada, documentoTieneDatos, type PestanaEntrada } from './pestanaEntrada';
 import { FinDreamLogo } from './components/FinDreamLogo';
+import { BarraLateral } from './components/BarraLateral';
+import { pedirNuevoRecurrente } from './pedidoRecurrente';
 import { ProfileModal } from './components/ProfileModal';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
 import { conCantidad, textoLimpiarMovimientos, textoCambioPais } from './textos';
@@ -3410,12 +3412,50 @@ export default function App() {
     }
 
     return (
-      <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-950 overflow-hidden relative">
+      <div id="ios-app-container" className="flex flex-col h-full bg-[#f4f5f9] text-gray-950 overflow-hidden relative lg:pl-[72px] xl:pl-60">
+      {/* Escritorio (≥1024 px): barra lateral en lugar de la barra inferior y los «+» flotantes (JAR-29, fase 1) */}
+      <BarraLateral
+        idioma={selectedLanguage === 'ES' ? 'ES' : 'EN'}
+        pestanaActiva={pestanaActivaPrincipal(activeTab)}
+        onPestana={(id) => {
+          handleTap();
+          entradaTocadaRef.current = true;
+          setActiveTab(id);
+          document.getElementById("main-scroll-container")?.scrollTo({ top: 0, behavior: "smooth" });
+        }}
+        onAgregar={() => {
+          if (plan.estado.bloqueaEscritura) { handleTap(); puedeEditarDatos(); setIsPlanesOpen(true); return; }
+          if (!isAddingOpen) {
+            handleTap();
+            setInitialTransactionForModal(null);
+            setPopupInitialChoice('form');
+            setIsAddingOpen(true);
+            setShowPlusHint(false);
+            try { localStorage.setItem('findream_plus_hint_dismissed', 'true'); } catch {}
+          }
+        }}
+        onNuevoRecurrente={(tipo) => {
+          handleTap();
+          if (plan.estado.bloqueaEscritura) { puedeEditarDatos(); setIsPlanesOpen(true); return; }
+          entradaTocadaRef.current = true;
+          setActiveTab('finance');
+          setActiveBalanceSubTab('recurrentes');
+          pedirNuevoRecurrente(tipo);
+        }}
+        onMiCuenta={() => { handleTap(); setIsCuentaOpen(true); }}
+        etiquetaMiCuenta={t('mi_cuenta')}
+        inicialUsuario={userProfile.nombre ? userProfile.nombre.charAt(0).toUpperCase() : 'P'}
+        sugerencia={showPluHint && activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') ? {
+          texto: selectedLanguage === 'ES' ? '✨ ¡Prueba importar tu extracto bancario!' : '✨ Try importing your bank statement!',
+          etiquetaCerrar: selectedLanguage === 'ES' ? 'Cerrar sugerencia' : 'Dismiss tip',
+          onCerrar: () => { setShowPlusHint(false); try { localStorage.setItem('findream_plus_hint_dismissed', 'true'); } catch {} },
+        } : null}
+      />
       {/* iOS App Top Bar Style */}
       <div className="flex justify-between items-center gap-2 px-4 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-3 bg-white border-b border-gray-100 sticky top-0 z-20 shadow-xs">
         <div className="flex items-center gap-2.5 min-w-0">
           {/* Detailed beautiful turquoise vector logo of FinDream attached reference */}
-          <div className="relative w-11 h-11 flex items-center justify-center bg-white rounded-xl border border-teal-100 p-0.5 flex-shrink-0 shadow-xs">
+          <div className="relative w-11 h-11 flex items-center justify-center bg-white rounded-xl border border-teal-100 p-0.5 flex-shrink-0 shadow-xs lg:hidden">
             <FinDreamLogo size="sm" variant="icon-only" animated={false} />
           </div>
           <div className="min-w-0">
@@ -3450,7 +3490,7 @@ export default function App() {
             aria-label={t('mi_cuenta')}
             title={t('mi_cuenta')}
             onClick={() => { handleTap(); setIsCuentaOpen(true); }}
-            className="flex items-center gap-1 px-2 py-1 bg-gradient-to-tr from-[#00897B]/5 to-[#00897B]/15 hover:from-[#00897B]/15 hover:to-[#00897B]/25 text-[#00796B] rounded-xl text-[10.5px] font-black tracking-tight transition-all cursor-pointer border border-[#00897B]/20 active:scale-95 shadow-sm"
+            className="lg:hidden flex items-center gap-1 px-2 py-1 bg-gradient-to-tr from-[#00897B]/5 to-[#00897B]/15 hover:from-[#00897B]/15 hover:to-[#00897B]/25 text-[#00796B] rounded-xl text-[10.5px] font-black tracking-tight transition-all cursor-pointer border border-[#00897B]/20 active:scale-95 shadow-sm"
           >
             <div className="w-4.5 h-4.5 rounded-full bg-[#00897B] text-white flex items-center justify-center font-bold text-[9px]">
               {userProfile.nombre ? userProfile.nombre.charAt(0).toUpperCase() : 'P'}
@@ -3464,7 +3504,9 @@ export default function App() {
       {plan.activos && <BannerPlan idioma={idiomaPlanes} estado={plan.estado} onVerPlanes={() => setIsPlanesOpen(true)} />}
 
       {/* Main Screen Scroll Viewport */}
-      <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-6 mb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] relative">
+      <div id="main-scroll-container" className="flex-1 overflow-y-auto overflow-x-hidden no-scrollbar pb-6 mb-[calc(7.5rem+env(safe-area-inset-bottom,0px))] relative lg:mb-0">
+        {/* Escritorio: ancho máximo centrado. En móvil «contents» no crea caja (sin cambios). */}
+        <div id="contenido-escritorio" className="contents lg:block lg:max-w-6xl xl:max-w-7xl lg:mx-auto lg:w-full lg:px-8">
         {/* Secciones de «Movimientos»: Balance, Suscripciones, Tarjetas y cuentas, Activos (UX 1, A5) */}
         {esSeccionDeMovimientos(activeTab) && (
           <nav aria-label={tn.navMovimientos} className="px-5 pt-4 -mb-2">
@@ -3697,12 +3739,13 @@ export default function App() {
             setActiveBalanceSubTab={setActiveBalanceSubTab}
           />
         ) : null}
+        </div>
       </div>
 
       {/* Hint animado en el boton '+' */}
       {showPluHint && activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') && (
         <div 
-          className="absolute left-1/2 -translate-x-1/2 z-50"
+          className="absolute left-1/2 -translate-x-1/2 z-50 lg:hidden"
           style={{
             bottom: 'calc(4rem + 45px + env(safe-area-inset-bottom, 0px))'
           }}
@@ -3725,7 +3768,7 @@ export default function App() {
 
       {/* Floating Action Button (Moved to bottom right to avoid overlap with 5 tabs) */}
       {activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') && !(activeTab === 'cloud' && formularioSuenoAbierto) && (
-        <div className="absolute left-1/2 -translate-x-1/2 z-40"
+        <div className="absolute left-1/2 -translate-x-1/2 z-40 lg:hidden"
           style={{
             bottom: 'calc(4rem - 11px + env(safe-area-inset-bottom, 0px))'
           }}>
@@ -3758,7 +3801,7 @@ export default function App() {
       )}
 
       {/* Barra inferior: 4 pestañas y el «+» al centro (UX 1, A5) */}
-      <nav id="bottom-nav-scroll" aria-label={tn.navPrincipal} className="absolute bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-gray-200 grid grid-cols-5 items-center justify-items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] px-1 overflow-hidden">
+      <nav id="bottom-nav-scroll" aria-label={tn.navPrincipal} className="absolute bottom-0 inset-x-0 h-[calc(4rem+env(safe-area-inset-bottom,0px))] pb-[env(safe-area-inset-bottom,0px)] bg-white/95 backdrop-blur-md border-t border-gray-200 grid grid-cols-5 items-center justify-items-center z-30 shadow-[0_-4px_12px_rgba(0,0,0,0.03)] px-1 overflow-hidden lg:hidden">
         {[...PESTANAS_PRINCIPALES.slice(0, 2), null, ...PESTANAS_PRINCIPALES.slice(2)].map((tab, i) => {
           if (!tab) return <div key="centro" className="w-full h-8 pointer-events-none" aria-hidden="true" />;
           const isActive = pestanaActivaPrincipal(activeTab) === tab.id;
@@ -4061,7 +4104,7 @@ export default function App() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 24, stiffness: 220 }}
-              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden"
+              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden lg:inset-0 lg:m-auto lg:h-fit lg:w-[calc(100%-2rem)] lg:max-w-lg lg:rounded-[30px]"
             >
               <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4" />
 
@@ -4329,7 +4372,7 @@ export default function App() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 24, stiffness: 220 }}
-              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden"
+              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden lg:inset-0 lg:m-auto lg:h-fit lg:w-[calc(100%-2rem)] lg:max-w-lg lg:rounded-[30px]"
             >
               <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4 animate-pulse" />
 
@@ -4550,7 +4593,7 @@ export default function App() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 24, stiffness: 220 }}
-              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden"
+              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden lg:inset-0 lg:m-auto lg:h-fit lg:w-[calc(100%-2rem)] lg:max-w-lg lg:rounded-[30px]"
             >
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest">
@@ -4634,7 +4677,7 @@ export default function App() {
     <div className="h-[100dvh] bg-[#0d0e14] flex flex-col justify-center items-center font-sans antialiased overflow-hidden">
       
       {/* Main Core Viewport Wrapper - Native feeling on mobile, clean preview on desktop screens */}
-      <div className="w-full max-w-md h-[100dvh] md:min-h-0 md:h-[840px] md:max-h-[92vh] bg-[#f4f5f9] md:rounded-[40px] overflow-hidden shadow-2xl relative md:border md:border-slate-800/60 flex flex-col">
+      <div className="w-full max-w-md h-[100dvh] md:min-h-0 md:h-[840px] md:max-h-[92vh] bg-[#f4f5f9] md:rounded-[40px] overflow-hidden shadow-2xl relative md:border md:border-slate-800/60 flex flex-col lg:max-w-none lg:h-[100dvh] lg:max-h-none lg:rounded-none lg:border-0 lg:shadow-none">
         
         {isLocalMode === true && (
           <div className="bg-yellow-50 border-b border-yellow-200 px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0 relative z-50 shadow-sm">

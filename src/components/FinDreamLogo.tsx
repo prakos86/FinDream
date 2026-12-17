@@ -8,6 +8,9 @@ interface FinDreamLogoProps {
   animated?: boolean;
   /** Idioma del lema bajo el logo (revisión UX de PRs: salía en español con la portada en EN). */
   idioma?: 'ES' | 'EN';
+  /** Prefijo de los id del SVG. Si hay dos logos en la página (cabecera y barra lateral de escritorio), cada uno
+   *  necesita los suyos: con id repetidos, url(#…) apunta al primero y, si ese está oculto, el otro pierde los degradados. */
+  idPrefijo?: string;
 }
 
 export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
@@ -15,7 +18,8 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
   size = 'md',
   variant = 'full',
   animated = true,
-  idioma = 'ES'
+  idioma = 'ES',
+  idPrefijo = 'fd'
 }) => {
   // Dimensions based on size preset
   const dims = {
@@ -37,27 +41,27 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
       >
         <defs>
           {/* Brand Green-Gradient */}
-          <linearGradient id="fd-brand-green" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={`${idPrefijo}-brand-green`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#25B0BA" />
             <stop offset="100%" stopColor="#125F6E" />
           </linearGradient>
           
           {/* Gold Outline Gradient for compass and loupe */}
-          <linearGradient id="fd-gold-gradient" x1="0" y1="0" x2="0" y2="1">
+          <linearGradient id={`${idPrefijo}-gold-gradient`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#FDE047" />
             <stop offset="60%" stopColor="#CA8A04" />
             <stop offset="100%" stopColor="#854D0E" />
           </linearGradient>
 
           {/* Golden Loupe Fill with Glare */}
-          <linearGradient id="fd-loupe-glass" x1="0" y1="0" x2="1" y2="1">
+          <linearGradient id={`${idPrefijo}-loupe-glass`} x1="0" y1="0" x2="1" y2="1">
             <stop offset="0%" stopColor="#FEF08A" stopOpacity="0.8" />
             <stop offset="40%" stopColor="#FDE047" stopOpacity="0.4" />
             <stop offset="100%" stopColor="#EAB308" stopOpacity="0.9" />
           </linearGradient>
 
           {/* Soft Shadow Filter for ultra-polished look */}
-          <filter id="fd-soft-shadow" x="-10%" y="-10%" width="120%" height="120%">
+          <filter id={`${idPrefijo}-soft-shadow`} x="-10%" y="-10%" width="120%" height="120%">
             <feDropShadow dx="1" dy="4" stdDeviation="5" floodColor="#0F172A" floodOpacity="0.12" />
           </filter>
         </defs>
@@ -118,7 +122,7 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
           strokeWidth="9"
           strokeLinecap="round"
           strokeLinejoin="round"
-          filter="url(#fd-soft-shadow)"
+          filter={`url(#${idPrefijo}-soft-shadow)`}
           initial={animated ? { pathLength: 0, opacity: 0 } : undefined}
           animate={animated ? { pathLength: 1, opacity: 1 } : undefined}
           transition={{ duration: 1.4, ease: "easeInOut" }}
@@ -126,7 +130,7 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
 
         {/* --- THE LOOPING ASCENDING ARROW --- */}
         {/* Curated loop arrow forming financial track & sweeping out to the top right */}
-        <g id="fd-loop-arrow">
+        <g id={`${idPrefijo}-loop-arrow`}>
           {/* Arrow ribbon/path with looping effect centered under Euro symbol */}
           <motion.path
             d="M 68 142 C 55 125, 85 98, 116 102 C 142 105, 148 135, 122 144 C 95 152, 72 130, 96 112 C 115 98, 142 84, 168 81"
@@ -199,7 +203,7 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
 
         {/* --- HAND AND GOLD LOUPE (MAGNIFYING GLASS) --- */}
         {/* Hand reaching from cloud border holding loupe */}
-        <g id="fd-hand-loupe">
+        <g id={`${idPrefijo}-hand-loupe`}>
           {/* Hand vector stylized */}
           <motion.path
             d="M148 136 C144 136, 140 139, 142 142 C143 145, 146 146, 150 144 C154 142, 156 146, 153 149 C150 152, 152 155, 155 154 L164 147"
@@ -243,10 +247,10 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
             cx="188"
             cy="133"
             r="16"
-            fill="url(#fd-loupe-glass)"
-            stroke="url(#fd-gold-gradient)"
+            fill={`url(#${idPrefijo}-loupe-glass)`}
+            stroke={`url(#${idPrefijo}-gold-gradient)`}
             strokeWidth="4"
-            filter="url(#fd-soft-shadow)"
+            filter={`url(#${idPrefijo}-soft-shadow)`}
             initial={animated ? { scale: 0, opacity: 0 } : undefined}
             animate={animated ? { scale: 1, opacity: 1 } : undefined}
             transition={{ delay: 0.9, duration: 0.6, type: "spring" }}
@@ -271,16 +275,16 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
 
         {/* --- TWO GOLD COMPASSES --- */}
         {/* COMPASS A (Higher - Small) */}
-        <g id="fd-compass-a">
+        <g id={`${idPrefijo}-compass-a`}>
           {/* Compass ring */}
           <motion.circle
             cx="192"
             cy="52"
             r="12"
             fill="#FFFFFF"
-            stroke="url(#fd-gold-gradient)"
+            stroke={`url(#${idPrefijo}-gold-gradient)`}
             strokeWidth="3.2"
-            filter="url(#fd-soft-shadow)"
+            filter={`url(#${idPrefijo}-soft-shadow)`}
             initial={animated ? { scale: 0, opacity: 0 } : undefined}
             animate={animated ? { scale: 1, opacity: 1 } : undefined}
             transition={{ delay: 1.1, duration: 0.5, type: "spring" }}
@@ -310,16 +314,16 @@ export const FinDreamLogo: React.FC<FinDreamLogoProps> = ({
         </g>
 
         {/* COMPASS B (Lower - Bigger with Directions) */}
-        <g id="fd-compass-b">
+        <g id={`${idPrefijo}-compass-b`}>
           {/* Compass circle */}
           <motion.circle
             cx="182"
             cy="92"
             r="18"
             fill="#FFFFFF"
-            stroke="url(#fd-gold-gradient)"
+            stroke={`url(#${idPrefijo}-gold-gradient)`}
             strokeWidth="4"
-            filter="url(#fd-soft-shadow)"
+            filter={`url(#${idPrefijo}-soft-shadow)`}
             initial={animated ? { scale: 0, opacity: 0 } : undefined}
             animate={animated ? { scale: 1, opacity: 1 } : undefined}
             transition={{ delay: 1.2, duration: 0.6, type: "spring" }}

@@ -119,7 +119,7 @@ export const CapaAvisos: React.FC<CapaAvisosProps> = ({
   return (
     <div
       data-testid="capa-avisos"
-      className="absolute top-3 inset-x-0 z-[10000] flex flex-col items-center gap-2 px-12 pointer-events-none"
+      className="absolute top-3 inset-x-0 z-[10000] flex flex-col items-center gap-2 px-12 pointer-events-none lg:inset-x-auto lg:right-6 lg:top-6 lg:w-96 lg:px-0 lg:items-end"
       style={{ paddingTop: 'max(0.25rem, env(safe-area-inset-top, 0px))' }}
     >
       <div className="w-full max-w-sm space-y-2 flex flex-col items-center">

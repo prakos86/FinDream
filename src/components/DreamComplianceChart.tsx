@@ -833,7 +833,10 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
   // --- FIN NUEVO ---
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
+      {/* Escritorio (JAR-29): dos columnas desde lg. En móvil las columnas son «contents» y el orden no cambia.
+          Columna izquierda: lista de sueños y «Crear Nuevo Sueño». («mb-5» del último hijo reemplaza el espacio que daba space-y-5.) */}
+      <div className="contents lg:block lg:col-span-6 xl:col-span-5 space-y-5">
       {/* --- SUEÑOS SELECTOR RAIL --- */}
       <div className="bg-white rounded-[25px] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.02)] border border-gray-100 space-y-4">
         <div className="flex justify-between items-center">
@@ -1208,7 +1211,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
       )}
 
       {/* --- NUEVO SUEÑO SECTION --- */}
-      <div className={`bg-white rounded-[25px] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.02)] border border-gray-100 flex flex-col justify-center transition-all ${showAddForm ? 'ring-2 ring-[#008B81]/20' : ''}`}>
+      <div className={`bg-white rounded-[25px] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.02)] border border-gray-100 flex flex-col justify-center transition-all mb-5 lg:mb-0 ${showAddForm ? 'ring-2 ring-[#008B81]/20' : ''}`}>
         <div className="flex justify-between items-center cursor-pointer group" onClick={alternarFormularioSueno}>
           <div className="flex items-center gap-3">
             <div className={`p-2.5 rounded-xl flex-shrink-0 transition-colors ${showAddForm ? 'bg-[#008B81] text-white' : 'bg-teal-50 text-teal-700'}`}>
@@ -1327,6 +1330,9 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
           )}
         </AnimatePresence>
       </div>
+      </div>
+      {/* Columna derecha en escritorio: metas, curva y recomendación */}
+      <div className="contents lg:block lg:col-span-6 xl:col-span-7 space-y-5">
 
       {/* CARD DE METAS DE AHORRO INTELIGENTES (FASE 1) */}
       {(() => {
@@ -1972,6 +1978,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
           )}
         </motion.div>
       )}
+      </div>
     </div>
   );
 }, (prevProps, nextProps) => {
