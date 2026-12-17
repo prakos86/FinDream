@@ -3445,7 +3445,7 @@ export default function App() {
         onMiCuenta={() => { handleTap(); setIsCuentaOpen(true); }}
         etiquetaMiCuenta={t('mi_cuenta')}
         inicialUsuario={userProfile.nombre ? userProfile.nombre.charAt(0).toUpperCase() : 'P'}
-        sugerencia={showPluHint ? {
+        sugerencia={showPluHint && activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') ? {
           texto: selectedLanguage === 'ES' ? '✨ ¡Prueba importar tu extracto bancario!' : '✨ Try importing your bank statement!',
           etiquetaCerrar: selectedLanguage === 'ES' ? 'Cerrar sugerencia' : 'Dismiss tip',
           onCerrar: () => { setShowPlusHint(false); try { localStorage.setItem('findream_plus_hint_dismissed', 'true'); } catch {} },
@@ -4104,7 +4104,7 @@ export default function App() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 24, stiffness: 220 }}
-              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden"
+              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden lg:inset-0 lg:m-auto lg:h-fit lg:w-[calc(100%-2rem)] lg:max-w-lg lg:rounded-[30px]"
             >
               <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4" />
 
@@ -4372,7 +4372,7 @@ export default function App() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 24, stiffness: 220 }}
-              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden"
+              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden lg:inset-0 lg:m-auto lg:h-fit lg:w-[calc(100%-2rem)] lg:max-w-lg lg:rounded-[30px]"
             >
               <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4 animate-pulse" />
 
@@ -4593,7 +4593,7 @@ export default function App() {
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 24, stiffness: 220 }}
-              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden"
+              className="absolute bottom-0 inset-x-0 bg-white rounded-t-[30px] z-50 p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-hidden lg:inset-0 lg:m-auto lg:h-fit lg:w-[calc(100%-2rem)] lg:max-w-lg lg:rounded-[30px]"
             >
               <div className="flex justify-between items-center mb-4">
                 <h3 className="text-sm font-black text-slate-900 uppercase tracking-widest">

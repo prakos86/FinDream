@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Navigation, Wallet, Cloud, Sparkles, Plus, X } from 'lucide-react';
+import { Navigation, Wallet, Cloud, Sparkles, Plus, Repeat, X } from 'lucide-react';
 import { FinDreamLogo } from './FinDreamLogo';
 import { PESTANAS_PRINCIPALES, type PestanaPrincipal, type Idioma } from '../navegacion';
 import type { TipoMovimiento } from '../types';
@@ -30,6 +30,7 @@ export const TEXTOS_BARRA = {
     nav: 'Navegación principal',
     agregar: 'Agregar movimiento',
     recurrente: 'Agregar gasto o ingreso fijo',
+    recurrenteCorto: 'Gasto o ingreso fijo',
     menuRecurrente: 'Nuevo recurrente',
     gastoFijo: '+ Gasto fijo',
     ingresoFijo: '+ Ingreso fijo',
@@ -38,6 +39,7 @@ export const TEXTOS_BARRA = {
     nav: 'Main navigation',
     agregar: 'Add transaction',
     recurrente: 'Add fixed expense or income',
+    recurrenteCorto: 'Fixed expense or income',
     menuRecurrente: 'New recurring',
     gastoFijo: '+ Fixed expense',
     ingresoFijo: '+ Fixed income',
@@ -90,22 +92,35 @@ export const BarraLateral: React.FC<BarraLateralProps> = ({
             <span className="hidden xl:inline text-sm font-black whitespace-nowrap">{tx.agregar}</span>
           </button>
           {sugerencia && (
-            <div className="absolute left-full top-1/2 -translate-y-1/2 ml-3 z-50" data-testid="barra-sugerencia">
-              <div role="status" className="relative bg-[#312E81] text-white text-[11px] font-black pl-4 pr-1.5 py-1.5 rounded-2xl shadow-xl whitespace-nowrap border border-indigo-700 flex items-center gap-1.5">
-                {sugerencia.texto}
-                <button
-                  type="button"
-                  onClick={sugerencia.onCerrar}
-                  aria-label={sugerencia.etiquetaCerrar}
-                  className={'ml-1 w-6 h-6 rounded-full bg-white/15 hover:bg-white/30 flex items-center justify-center cursor-pointer ' + FOCO}
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-                <div className="absolute -left-1.5 top-1/2 -translate-y-1/2 w-3 h-3 bg-[#312E81] rotate-45 border-l border-b border-indigo-700" />
-              </div>
-            </div>
+            /* Barra contraída (lg): solo una marca ✨ en la esquina del «+», dentro de los 72 px (UX PR #57, M1) */
+            <span
+              data-testid="barra-sugerencia-marca"
+              aria-hidden="true"
+              title={sugerencia.texto}
+              className="xl:hidden absolute -top-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#312E81] text-white text-[12px] leading-none flex items-center justify-center ring-2 ring-white shadow-md pointer-events-none"
+            >
+              ✨
+            </span>
           )}
         </div>
+
+        {sugerencia && (
+          /* Barra expandida (xl): tarjeta debajo del «+», dentro de los 240 px, sin tapar el contenido */
+          <div data-testid="barra-sugerencia" className="hidden xl:block">
+            <div role="status" className="relative bg-[#312E81] text-white text-[11px] font-black pl-3 pr-1.5 py-1.5 rounded-2xl shadow-xl border border-indigo-700 flex items-center gap-1.5">
+              <span className="flex-1 leading-snug">{sugerencia.texto}</span>
+              <button
+                type="button"
+                onClick={sugerencia.onCerrar}
+                aria-label={sugerencia.etiquetaCerrar}
+                className={'w-6 h-6 rounded-full bg-white/15 hover:bg-white/30 flex items-center justify-center cursor-pointer flex-shrink-0 ' + FOCO}
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+              <div className="absolute -top-1.5 left-6 w-3 h-3 bg-[#312E81] rotate-45 border-l border-t border-indigo-700" />
+            </div>
+          </div>
+        )}
 
         <div className="relative">
           <button
@@ -119,8 +134,9 @@ export const BarraLateral: React.FC<BarraLateralProps> = ({
             onClick={() => setMenuRecurrente(v => !v)}
             className={'w-full h-10 rounded-2xl border border-[#0d9488]/40 bg-white hover:bg-teal-50 text-[#00796B] flex items-center justify-center xl:justify-start gap-2 xl:px-4 transition cursor-pointer select-none ' + FOCO}
           >
-            <Plus className={'w-5 h-5 stroke-[3px] flex-shrink-0 transition-transform ' + (menuRecurrente ? 'rotate-45' : '')} aria-hidden="true" />
-            <span className="hidden xl:inline text-xs font-black text-left leading-tight">{tx.recurrente}</span>
+            {/* Icono propio (repetir), distinto del «+» de agregar movimiento (UX PR #57, M2) */}
+            <Repeat className="w-5 h-5 stroke-[2.5px] flex-shrink-0" aria-hidden="true" />
+            <span className="hidden xl:inline text-xs font-black text-left leading-tight">{tx.recurrenteCorto}</span>
           </button>
           {menuRecurrente && (
             <div role="menu" aria-label={tx.menuRecurrente} className="absolute left-full top-0 ml-3 z-50 flex flex-col gap-2 p-1.5 rounded-2xl bg-white shadow-xl ring-1 ring-slate-200">

@@ -836,7 +836,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
     <div className="space-y-5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start">
       {/* Escritorio (JAR-29): dos columnas desde lg. En móvil las columnas son «contents» y el orden no cambia.
           Columna izquierda: lista de sueños y «Crear Nuevo Sueño». («mb-5» del último hijo reemplaza el espacio que daba space-y-5.) */}
-      <div className="contents lg:block lg:col-span-5 space-y-5">
+      <div className="contents lg:block lg:col-span-6 xl:col-span-5 space-y-5">
       {/* --- SUEÑOS SELECTOR RAIL --- */}
       <div className="bg-white rounded-[25px] p-5 shadow-[0_4px_16px_rgba(0,0,0,0.02)] border border-gray-100 space-y-4">
         <div className="flex justify-between items-center">
@@ -1332,7 +1332,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
       </div>
       </div>
       {/* Columna derecha en escritorio: metas, curva y recomendación */}
-      <div className="contents lg:block lg:col-span-7 space-y-5">
+      <div className="contents lg:block lg:col-span-6 xl:col-span-7 space-y-5">
 
       {/* CARD DE METAS DE AHORRO INTELIGENTES (FASE 1) */}
       {(() => {

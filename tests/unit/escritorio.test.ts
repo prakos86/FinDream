@@ -43,6 +43,17 @@ describe('BarraLateral (escritorio)', () => {
     expect(html).toContain('<span class="hidden xl:inline text-sm whitespace-nowrap font-black" lang="es">Sueños</span>');
   });
 
+  it('la entrada de Recurrentes usa el icono de repetir (no un «+») y la etiqueta corta (UX PR #57, M2/B1)', () => {
+    const html = barra();
+    const i = html.indexOf('id="barra-recurrente"');
+    const boton = html.slice(i, html.indexOf('</button>', i));
+    expect(boton).toContain('lucide-repeat');
+    expect(boton).not.toContain('lucide-plus');
+    expect(boton).toContain('>Gasto o ingreso fijo</span>');
+    expect(boton).toContain('aria-label="Agregar gasto o ingreso fijo"');
+    expect(barra({ idioma: 'EN' })).toContain('>Fixed expense or income</span>');
+  });
+
   it('en inglés usa las etiquetas en inglés', () => {
     const html = barra({ idioma: 'EN', etiquetaMiCuenta: 'My Account' });
     expect(html).toContain('aria-label="Add transaction"');
@@ -50,11 +61,16 @@ describe('BarraLateral (escritorio)', () => {
     expect(html).toContain('aria-label="Activity"');
   });
 
-  it('la sugerencia de extracto sale junto al «+» de la barra', () => {
+  it('la sugerencia de extracto va debajo del «+», dentro de la barra (xl), y como marca en el «+» en lg (UX PR #57, M1)', () => {
     expect(barra()).not.toContain('barra-sugerencia');
     const html = barra({ sugerencia: { texto: '✨ ¡Prueba importar tu extracto bancario!', etiquetaCerrar: 'Cerrar sugerencia', onCerrar: nada } });
     expect(html).toContain('data-testid="barra-sugerencia"');
-    expect(html).toContain('left-full');
+    expect(html).not.toContain('left-full');
+    expect(html).toContain('data-testid="barra-sugerencia" class="hidden xl:block"');
+    expect(html).toContain('data-testid="barra-sugerencia-marca"');
+    // la tarjeta va después del «+» y antes de la entrada de Recurrentes
+    expect(html.indexOf('data-testid="barra-sugerencia"')).toBeGreaterThan(html.indexOf('id="barra-agregar"'));
+    expect(html.indexOf('data-testid="barra-sugerencia"')).toBeLessThan(html.indexOf('id="barra-recurrente"'));
     expect(html).toContain('aria-label="Cerrar sugerencia"');
   });
 
@@ -113,11 +129,23 @@ describe('solo clases lg:/xl: sobre lo que ya había (móvil idéntico)', () => 
     } as any));
     expect(html).toMatch(/id="recurrentes-fab" class="[^"]*lg:hidden"/);
   });
+  it('la sugerencia de la barra usa las mismas condiciones de pantalla que en móvil', () => {
+    expect(app).toContain("sugerencia={showPluHint && activeTab !== 'insights' && (activeTab !== 'finance' || activeBalanceSubTab !== 'recurrentes') ? {");
+  });
+  it('Nuevo Movimiento, Modificar Movimiento y Editar Activo: diálogo centrado desde lg (UX PR #57, M3)', () => {
+    for (const id of ['movement-popup-sheet', 'edit-movement-popup-sheet', 'edit-portafolio-popup-sheet']) {
+      const i = app.indexOf('id="' + id + '"');
+      expect(i, id).toBeGreaterThan(0);
+      const cls = app.slice(i, app.indexOf('>', i));
+      expect(cls, id).toContain('absolute bottom-0 inset-x-0');
+      expect(cls, id).toContain('lg:inset-0 lg:m-auto lg:h-fit lg:w-[calc(100%-2rem)] lg:max-w-lg lg:rounded-[30px]');
+    }
+  });
   it('Sueños: dos columnas desde lg sin reordenar el DOM en móvil', () => {
     const d = fuente('components/DreamComplianceChart.tsx');
     expect(d).toContain('"space-y-5 lg:space-y-0 lg:grid lg:grid-cols-12 lg:gap-6 lg:items-start"');
-    const izq = d.indexOf('"contents lg:block lg:col-span-5 space-y-5"');
-    const der = d.indexOf('"contents lg:block lg:col-span-7 space-y-5"');
+    const izq = d.indexOf('"contents lg:block lg:col-span-6 xl:col-span-5 space-y-5"');
+    const der = d.indexOf('"contents lg:block lg:col-span-6 xl:col-span-7 space-y-5"');
     expect(izq).toBeGreaterThan(0);
     expect(der).toBeGreaterThan(izq);
     expect(d.indexOf('SUEÑOS SELECTOR RAIL')).toBeGreaterThan(izq);
