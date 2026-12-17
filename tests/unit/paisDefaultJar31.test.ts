@@ -64,4 +64,25 @@ describe('país por defecto al abrir (JAR-31)', () => {
     expect(pm).toContain('También queda como tu país por defecto al abrir la app.');
     expect(pm).toContain('It also becomes your default country when the app opens.');
   });
+
+  it('B1 (UX PR #58): cada opción del selector de país mide al menos 40 px de alto y ancho', () => {
+    const app = fuente('App.tsx');
+    const i = app.indexOf('id="selector-pais-cabecera"');
+    const bloque = app.slice(i, app.indexOf('</button>', i));
+    expect(bloque).toContain('min-h-[40px] min-w-[40px]');
+    expect(bloque).not.toContain('min-h-[32px]');
+  });
+
+  it('B2 (UX PR #58): los avisos salen debajo del encabezado y no tapan el selector', () => {
+    const a = fuente('components/AvisoGlobal.tsx');
+    expect(a).toContain('top-[calc(4.75rem+env(safe-area-inset-top,0px))]');
+    expect(a).toContain('lg:top-20');
+    expect(a).not.toContain('lg:top-6');
+  });
+
+  it('B4 (UX PR #58): el primer uso dice que el país se cambia desde el encabezado o en Mi Cuenta', () => {
+    const pu = fuente('primerUso.ts');
+    expect(pu).toContain('Puedes cambiarlo después desde el encabezado o en Mi Cuenta › Preferencias.');
+    expect(pu).toContain('You can change it later from the header or in My Account › Preferences.');
+  });
 });

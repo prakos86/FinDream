@@ -80,11 +80,12 @@ describe('primer uso guiado', () => {
     expect(app).toContain('<PrimerUso');
   });
 
-  it('el paso 1 dice dónde se cambia el país: Mi Cuenta › Preferencias (QA dic 11)', () => {
+  it('el paso 1 dice dónde se cambia el país: encabezado o Mi Cuenta › Preferencias (QA dic 11, UX PR #58 B4)', () => {
     expect(TEXTOS_PRIMER_USO.ES.paisTexto).toContain('Mi Cuenta › Preferencias');
     expect(TEXTOS_PRIMER_USO.EN.paisTexto).toContain('My Account › Preferences');
-    expect(TEXTOS_PRIMER_USO.ES.paisTexto).not.toContain('encabezado');
-    expect(TEXTOS_PRIMER_USO.EN.paisTexto).not.toContain('header');
+    // JAR-31 / UX PR #58 B4: el país también se cambia desde el selector del encabezado
+    expect(TEXTOS_PRIMER_USO.ES.paisTexto).toContain('desde el encabezado o en Mi Cuenta › Preferencias');
+    expect(TEXTOS_PRIMER_USO.EN.paisTexto).toContain('from the header or in My Account › Preferences');
     const html = renderToStaticMarkup(React.createElement(PrimerUso, {
       idioma: 'ES', pais: 'CO', datosCargados: true, categorias: [],
       onElegirPais: () => {}, onCrearSueno: () => {}, onCrearMovimiento: () => {}, onTerminar: () => {},

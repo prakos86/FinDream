@@ -3510,7 +3510,7 @@ export default function App() {
                     aria-pressed={activo}
                     aria-label={nombre}
                     onClick={() => { if (activo) return; handleTap(); cambiarPaisConAviso(pais); }}
-                    className={'min-h-[32px] min-w-[36px] px-1.5 rounded-[10px] flex items-center justify-center gap-1 text-[11px] font-black transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00897B] focus-visible:ring-offset-1 ' + (activo ? 'bg-white text-[#00796B] shadow-sm ring-1 ring-[#00897B]/30' : 'text-slate-500 hover:text-slate-700')}
+                    className={'min-h-[40px] min-w-[40px] px-1.5 rounded-[10px] flex items-center justify-center gap-1 text-[11px] font-black transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00897B] focus-visible:ring-offset-1 ' + (activo ? 'bg-white text-[#00796B] shadow-sm ring-1 ring-[#00897B]/30' : 'text-slate-500 hover:text-slate-700')}
                   >
                     <span aria-hidden="true" className="text-[15px] leading-none">{pais === 'CO' ? '🇨🇴' : '🇨🇱'}</span>
                     <span className="hidden min-[360px]:inline">{pais}</span>

@@ -78,7 +78,7 @@ describe('CapaAvisos', () => {
     expect(html).toContain('Presupuesto excedido');
     expect(html).toContain('Alimentación');
     // Una sola capa de posicionamiento absoluto (la de CapaAvisos), no otra de ToastsPresupuesto.
-    expect(html.split('absolute top-3').length - 1).toBe(1);
+    expect(html.split('absolute top-[calc(4.75rem').length - 1).toBe(1);
     expect(html.indexOf('aviso-global')).toBeLessThan(html.indexOf('toast-presupuesto'));
   });
 });

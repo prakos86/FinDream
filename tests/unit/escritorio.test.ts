@@ -121,7 +121,7 @@ describe('solo clases lg:/xl: sobre lo que ya había (móvil idéntico)', () => 
   });
   it('avisos arriba a la derecha desde lg', () => {
     const html = renderToStaticMarkup(h(CapaAvisos, { aviso: null, onCerrarAviso: nada, etiquetaCerrar: 'Cerrar' }, h('span', null, 'x')));
-    expect(html).toContain('absolute top-3 inset-x-0 z-[10000] flex flex-col items-center gap-2 px-12 pointer-events-none lg:inset-x-auto lg:right-6 lg:top-6 lg:w-96 lg:px-0 lg:items-end');
+    expect(html).toContain('absolute top-[calc(4.75rem+env(safe-area-inset-top,0px))] inset-x-0 z-[10000] flex flex-col items-center gap-2 px-12 pointer-events-none lg:inset-x-auto lg:right-6 lg:top-20 lg:w-96 lg:px-0 lg:items-end');
   });
   it('el «+» flotante de Recurrentes se oculta desde lg (lo reemplaza la barra)', () => {
     const html = renderToStaticMarkup(h(GastosRecurrentes, {
