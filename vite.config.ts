@@ -22,20 +22,22 @@ export default defineConfig(() => {
     build: {
       rollupOptions: {
         output: {
-          manualChunks: {
-            // React core - siempre necesario
-            'vendor-react': ['react', 'react-dom'],
-            // Firebase - se carga al login
-            'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
-            // Charts - solo en pantalla Suenos/Balance
-            'vendor-charts': ['recharts'],
+          manualChunks: (id: string) => {
+            // React core: siempre necesario. Antes (forma de objeto) react-dom acababa dentro de vendor-charts, así que la
+            // librería de gráficos (~115 kB gzip) se descargaba siempre al abrir, incluso en la portada.
+            if (/node_modules\/(react|react-dom|scheduler)\//.test(id)) return 'vendor-react';
+            // Firebase
+            if (/node_modules\/(firebase|@firebase|idb|re2js)\//.test(id)) return 'vendor-firebase';
+            // Charts y sus dependencias: solo en Movimientos/Sueños (carga diferida)
+            if (/node_modules\/(recharts|recharts-scale|d3-[^/]+|@reduxjs\/toolkit|react-redux|redux|redux-thunk|reselect|immer|decimal\.js-light|es-toolkit|victory-vendor|internmap|eventemitter3|react-is|clsx|tiny-invariant|use-sync-external-store)\//.test(id)) return 'vendor-charts';
             // Animaciones
-            'vendor-motion': ['motion'],
-            // Iconos Lucide
-            'vendor-lucide': ['lucide-react'],
-            // PDF y Excel - solo al importar documentos (lazy ya aplicado)
-            'vendor-pdf': ['pdfjs-dist'],
-            'vendor-xlsx': ['xlsx'],
+            if (/node_modules\/(motion|motion-dom|motion-utils|framer-motion)\//.test(id)) return 'vendor-motion';
+            // Iconos
+            if (/node_modules\/lucide-react\//.test(id)) return 'vendor-lucide';
+            // PDF y Excel: se cargan bajo demanda al importar documentos
+            if (/node_modules\/pdfjs-dist\//.test(id)) return 'vendor-pdf';
+            if (/node_modules\/xlsx\//.test(id)) return 'vendor-xlsx';
+            return undefined;
           },
         },
       },

@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'; 
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'; 
 import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { InputMiles } from './components/InputMiles';
 import { InputFecha } from './components/InputFecha';
@@ -90,7 +90,6 @@ import { ufACLP } from './uf';
 import { CATEGORIAS_POR_DEFECTO } from './categorias';
 import { categoriaPorPalabras } from './categoriasPalabras';
 import { Gmf4x1000 } from './components/Gmf4x1000';
-import { TendenciaMensual } from './components/TendenciaMensual';
 import { Presupuestos, BannerPresupuestos, ToastsPresupuesto, agregarToastsPresupuesto, SEGUNDOS_TOAST_PRESUPUESTO } from './components/Presupuestos';
 import { useNotificacionesPresupuesto } from './hooks/useNotificacionesPresupuesto';
 import { MENSAJE_ABRIR_BALANCE, limpiarParametroAbrir, pideAbrirBalance } from './notificacionesPresupuesto';
@@ -111,7 +110,6 @@ import { separarMovimientosPorPais } from './movimientos';
 import { errorActivoPortafolio } from './validaciones';
 import { formatearNumero } from './formatoMoneda';
 import { formasDePagoPorDefecto, formatearSaldo, progresoGasto, etiquetaFiltro, delPais } from './pais';
-import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
 import { TransactionForm } from './components/TransactionForm';
 import { SuscripcionesPanel } from './components/SuscripcionesPanel';
@@ -119,8 +117,12 @@ import RutaFinanciera from './components/RutaFinanciera';
 import PortafolioPanel from './components/PortafolioPanel';
 import InsightsPanel from './components/InsightsPanel';
 import ProductosPanel from './components/ProductosPanel';
-import SuenosPanel from './components/SuenosPanel';
-import ResumenPanel from './components/ResumenPanel';
+// Carga diferida: ResumenPanel y SuenosPanel traen recharts (~115 kB gzip). La portada no los necesita, así que se
+// descargan al abrir su pestaña (la de inicio, Movimientos, los pide en cuanto se monta).
+const cargaResumen = crearCargaDiferida(() => import('./components/ResumenPanel'), 'ResumenPanel');
+const cargaSuenos = crearCargaDiferida(() => import('./components/SuenosPanel'), 'SuenosPanel');
+import { EsqueletoPestana, EsqueletoSuenoDiferido } from './components/EsqueletoPestana';
+import { LimiteCargaPantalla, precargarEnReposo, crearCargaDiferida, convienePrecargar, guardarPestanaParaRecarga, tomarPestanaTrasRecarga } from './cargaDiferida';
 import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { PrimerUso } from './components/PrimerUso';
@@ -131,7 +133,6 @@ import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
 import { conCantidad, textoLimpiarMovimientos, textoCambioPais } from './textos';
-import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 /** Segundos que el globo "Prueba importar tu extracto" queda visible por sesión (QA B8). */
 const SEGUNDOS_GLOBO_IMPORTAR = 8;
@@ -881,7 +882,9 @@ export default function App() {
         const snap = await getDoc(doc(db, 'users', uid));
         if (!cancelado) setPrimerUsoHecho(Boolean(snap.exists() && snap.data()?.primerUsoCompletado));
       } catch {
-        if (!cancelado) setPrimerUsoHecho(false);
+        // Sin conexión (o sin poder leer la nube) no se sabe si ya se completó en otro dispositivo: no se abre el
+        // primer uso, que antes aparecía encima de la app al abrirla sin conexión (QA PR #56, baja a).
+        if (!cancelado) setPrimerUsoHecho(true);
       }
     })();
     return () => { cancelado = true; };
@@ -908,6 +911,7 @@ export default function App() {
   // La marca users/{uid}.miRutaVista se guarda en la cuenta (vale en otros dispositivos) y en localStorage.
   const entradaDecididaRef = useRef<string | null>(null);
   const entradaTocadaRef = useRef(false);
+  const pestanaRestauradaRef = useRef(false);
   const marcarMiRutaVista = (uid: string) => {
     try { localStorage.setItem(claveMiRutaVista(uid), 'true'); } catch {}
     (async () => {
@@ -921,6 +925,7 @@ export default function App() {
   useEffect(() => {
     const uid = user && !user.isAnonymous ? user.uid : null;
     if (!uid) { entradaDecididaRef.current = null; return; }
+    if (pestanaRestauradaRef.current) { pestanaRestauradaRef.current = false; entradaDecididaRef.current = uid; return; }
     if (entradaDecididaRef.current === uid) return;
     entradaDecididaRef.current = uid;
     entradaTocadaRef.current = false;
@@ -1089,6 +1094,28 @@ export default function App() {
   // Navigation tabs state
   // Movimientos es la pantalla de inicio al entrar o recargar (antes Mi Ruta, UX 1 A5)
   const [activeTab, setActiveTab] = useState<Pestana>(PESTANA_INICIO);
+  // Si se recargó porque el código de una pestaña ya no existía, se vuelve a esa pestaña (QA PR #56).
+  useLayoutEffect(() => {
+    const guardada = tomarPestanaTrasRecarga(['finance', 'cloud']) as Pestana | null;
+    if (guardada) {
+      // La decisión de pestaña de entrada no debe pisarla al conocer la sesión.
+      entradaTocadaRef.current = true;
+      pestanaRestauradaRef.current = true;
+      setActiveTab(guardada);
+    }
+  }, []);
+  // Precarga en reposo del código de Movimientos y Sueños: solo con sesión iniciada y la portada cerrada, unos segundos
+  // después, para no competir con la pantalla de inicio de sesión (QA PR #56, TBT).
+  const conSesionReal = Boolean(user && !user.isAnonymous);
+  useEffect(() => {
+    if (!conSesionReal || showSplash) return;
+    let cancelar = () => {};
+    const espera = window.setTimeout(() => {
+      if (!convienePrecargar()) return;
+      cancelar = precargarEnReposo(() => { cargaResumen.precargar(); cargaSuenos.precargar(); });
+    }, 3000);
+    return () => { window.clearTimeout(espera); cancelar(); };
+  }, [conSesionReal, showSplash]);
   // Pregunta sugerida para Finn al llegar desde el sueño, el Balance o Mi Cuenta (UX 1, M4)
   const [preguntaPrako, setPreguntaPrako] = useState<string | null>(null);
   const abrirPrako = (pregunta?: string) => {
@@ -3461,7 +3488,8 @@ export default function App() {
           </nav>
         )}
         {activeTab === 'finance' ? (
-          <ResumenPanel
+          <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaResumen.reintentar()} recargarSiNoExiste={() => { guardarPestanaParaRecarga(activeTab); return cargaResumen.recargarSiNoExiste(); }}><React.Suspense fallback={<EsqueletoPestana idioma={selectedLanguage} />}>
+          <cargaResumen.Vista
             activeBalanceSubTab={activeBalanceSubTab}
             busquedaGasto={busquedaGasto}
             categorias={categorias}
@@ -3527,8 +3555,10 @@ export default function App() {
             renderCategoriaIcon={renderCategoriaIcon}
             preguntarPrako={{ etiqueta: tn.preguntaBalance, onClick: () => abrirPrako(tn.preguntaBalanceTexto) }}
           />
+          </React.Suspense></LimiteCargaPantalla>
         ) : activeTab === 'cloud' ? (
-          <SuenosPanel
+          <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaSuenos.reintentar()} recargarSiNoExiste={() => { guardarPestanaParaRecarga(activeTab); return cargaSuenos.recargarSiNoExiste(); }}><React.Suspense fallback={<EsqueletoSuenoDiferido idioma={selectedLanguage} />}>
+          <cargaSuenos.Vista
             activeSuenoId={activeSuenoId}
             effectiveCountry={effectiveCountry}
             handleAddSueno={handleAddSueno}
@@ -3549,6 +3579,7 @@ export default function App() {
             preguntarPrako={{ etiqueta: tn.preguntaSueno, onClick: (nombre) => abrirPrako(tn.preguntaSuenoTexto(nombre)) }}
             cargando={!datosCargados && isLocalMode !== true && !esperaDatosAgotada}
           />
+          </React.Suspense></LimiteCargaPantalla>
         ) : activeTab === 'productos' ? (
           <ProductosPanel
             isListeningCustomProduct={isListeningCustomProduct}
