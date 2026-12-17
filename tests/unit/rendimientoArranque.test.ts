@@ -29,8 +29,8 @@ describe('arranque más rápido', () => {
 
   it('Movimientos y Sueños se cargan de forma diferida y recharts no está en el arranque', () => {
     const app = leer('src', 'App.tsx');
-    expect(app).toContain("crearCargaDiferida(() => import('./components/ResumenPanel'))");
-    expect(app).toContain("crearCargaDiferida(() => import('./components/SuenosPanel'))");
+    expect(app).toContain("crearCargaDiferida(() => import('./components/ResumenPanel'), 'ResumenPanel')");
+    expect(app).toContain("crearCargaDiferida(() => import('./components/SuenosPanel'), 'SuenosPanel')");
     expect(app).not.toMatch(/^import .*from 'recharts'/m);
     const vite = leer('vite.config.ts');
     expect(vite).toContain("return 'vendor-react'");
@@ -64,7 +64,9 @@ describe('seguimiento UX/QA del PR #56', () => {
     expect(leer('src', 'cargaDiferida.tsx')).toContain('ms = 150');
   });
 
-  it('precarga en reposo de Movimientos y Sueños tras la carga', () => {
-    expect(leer('src', 'App.tsx')).toContain('precargarEnReposo(() => { cargaResumen.precargar(); cargaSuenos.precargar(); })');
+  it('precarga en reposo de Movimientos y Sueños solo con sesión iniciada y la portada cerrada', () => {
+    const app = leer('src', 'App.tsx');
+    expect(app).toContain('precargarEnReposo(() => { cargaResumen.precargar(); cargaSuenos.precargar(); })');
+    expect(app).toContain('if (!conSesionReal || showSplash) return;');
   });
 });

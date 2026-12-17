@@ -11,6 +11,8 @@ export const EsqueletoPestana: React.FC<{ idioma: string }> = ({ idioma }) => {
   const es = idioma !== 'EN';
   return (
     <RetrasoAparicion>
+      {/* Mismo margen de 20 px que el contenido de la pantalla, para que la tarjeta no salte (UX retest PR #56, N1) */}
+      <div className="p-5">
       <div role="status" aria-busy="true" aria-live="polite" className="space-y-4" data-testid="esqueleto-pestana">
         <span className="sr-only">{es ? 'Cargando…' : 'Loading…'}</span>
         <div aria-hidden="true" className="space-y-4">
@@ -41,6 +43,7 @@ export const EsqueletoPestana: React.FC<{ idioma: string }> = ({ idioma }) => {
           </div>
         </div>
       </div>
+      </div>
     </RetrasoAparicion>
   );
 };
@@ -48,6 +51,8 @@ export const EsqueletoPestana: React.FC<{ idioma: string }> = ({ idioma }) => {
 /** Respaldo de Sueños: el mismo esqueleto del sueño que se usa mientras llegan los datos, para que no cambie de forma. */
 export const EsqueletoSuenoDiferido: React.FC<{ idioma: string }> = ({ idioma }) => (
   <RetrasoAparicion>
-    <EsqueletoSueno idioma={idioma} />
+    <div className="p-5">
+      <EsqueletoSueno idioma={idioma} />
+    </div>
   </RetrasoAparicion>
 );

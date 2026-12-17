@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useRef, useMemo } from 'react'; 
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'; 
 import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { InputMiles } from './components/InputMiles';
 import { InputFecha } from './components/InputFecha';
@@ -119,10 +119,10 @@ import InsightsPanel from './components/InsightsPanel';
 import ProductosPanel from './components/ProductosPanel';
 // Carga diferida: ResumenPanel y SuenosPanel traen recharts (~115 kB gzip). La portada no los necesita, así que se
 // descargan al abrir su pestaña (la de inicio, Movimientos, los pide en cuanto se monta).
-const cargaResumen = crearCargaDiferida(() => import('./components/ResumenPanel'));
-const cargaSuenos = crearCargaDiferida(() => import('./components/SuenosPanel'));
+const cargaResumen = crearCargaDiferida(() => import('./components/ResumenPanel'), 'ResumenPanel');
+const cargaSuenos = crearCargaDiferida(() => import('./components/SuenosPanel'), 'SuenosPanel');
 import { EsqueletoPestana, EsqueletoSuenoDiferido } from './components/EsqueletoPestana';
-import { LimiteCargaPantalla, precargarEnReposo, crearCargaDiferida } from './cargaDiferida';
+import { LimiteCargaPantalla, precargarEnReposo, crearCargaDiferida, convienePrecargar, guardarPestanaParaRecarga, tomarPestanaTrasRecarga } from './cargaDiferida';
 import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { PrimerUso } from './components/PrimerUso';
@@ -864,14 +864,6 @@ export default function App() {
   });
 
   const [user, setUser] = useState<any>(null);
-  // Precarga en reposo del código de Movimientos y Sueños, después de la primera pintura (PR #56, B6).
-  useEffect(() => {
-    let cancelar = () => {};
-    const iniciar = () => { cancelar = precargarEnReposo(() => { cargaResumen.precargar(); cargaSuenos.precargar(); }); };
-    if (document.readyState === 'complete') iniciar();
-    else window.addEventListener('load', iniciar, { once: true });
-    return () => { window.removeEventListener('load', iniciar); cancelar(); };
-  }, []);
   // Primer uso guiado (UX 1, A3): una vez por usuario, solo cuentas nuevas sin datos.
   // La marca vive en localStorage por uid y en users/{uid}.primerUsoCompletado (otros dispositivos).
   const [primerUsoHecho, setPrimerUsoHecho] = useState<boolean | null>(null);
@@ -919,6 +911,7 @@ export default function App() {
   // La marca users/{uid}.miRutaVista se guarda en la cuenta (vale en otros dispositivos) y en localStorage.
   const entradaDecididaRef = useRef<string | null>(null);
   const entradaTocadaRef = useRef(false);
+  const pestanaRestauradaRef = useRef(false);
   const marcarMiRutaVista = (uid: string) => {
     try { localStorage.setItem(claveMiRutaVista(uid), 'true'); } catch {}
     (async () => {
@@ -932,6 +925,7 @@ export default function App() {
   useEffect(() => {
     const uid = user && !user.isAnonymous ? user.uid : null;
     if (!uid) { entradaDecididaRef.current = null; return; }
+    if (pestanaRestauradaRef.current) { pestanaRestauradaRef.current = false; entradaDecididaRef.current = uid; return; }
     if (entradaDecididaRef.current === uid) return;
     entradaDecididaRef.current = uid;
     entradaTocadaRef.current = false;
@@ -1100,6 +1094,28 @@ export default function App() {
   // Navigation tabs state
   // Movimientos es la pantalla de inicio al entrar o recargar (antes Mi Ruta, UX 1 A5)
   const [activeTab, setActiveTab] = useState<Pestana>(PESTANA_INICIO);
+  // Si se recargó porque el código de una pestaña ya no existía, se vuelve a esa pestaña (QA PR #56).
+  useLayoutEffect(() => {
+    const guardada = tomarPestanaTrasRecarga(['finance', 'cloud']) as Pestana | null;
+    if (guardada) {
+      // La decisión de pestaña de entrada no debe pisarla al conocer la sesión.
+      entradaTocadaRef.current = true;
+      pestanaRestauradaRef.current = true;
+      setActiveTab(guardada);
+    }
+  }, []);
+  // Precarga en reposo del código de Movimientos y Sueños: solo con sesión iniciada y la portada cerrada, unos segundos
+  // después, para no competir con la pantalla de inicio de sesión (QA PR #56, TBT).
+  const conSesionReal = Boolean(user && !user.isAnonymous);
+  useEffect(() => {
+    if (!conSesionReal || showSplash) return;
+    let cancelar = () => {};
+    const espera = window.setTimeout(() => {
+      if (!convienePrecargar()) return;
+      cancelar = precargarEnReposo(() => { cargaResumen.precargar(); cargaSuenos.precargar(); });
+    }, 3000);
+    return () => { window.clearTimeout(espera); cancelar(); };
+  }, [conSesionReal, showSplash]);
   // Pregunta sugerida para Finn al llegar desde el sueño, el Balance o Mi Cuenta (UX 1, M4)
   const [preguntaPrako, setPreguntaPrako] = useState<string | null>(null);
   const abrirPrako = (pregunta?: string) => {
@@ -3472,8 +3488,8 @@ export default function App() {
           </nav>
         )}
         {activeTab === 'finance' ? (
-          <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaResumen.reintentar()}><React.Suspense fallback={<EsqueletoPestana idioma={selectedLanguage} />}>
-          <cargaResumen.Componente
+          <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaResumen.reintentar()} recargarSiNoExiste={() => { guardarPestanaParaRecarga(activeTab); return cargaResumen.recargarSiNoExiste(); }}><React.Suspense fallback={<EsqueletoPestana idioma={selectedLanguage} />}>
+          <cargaResumen.Vista
             activeBalanceSubTab={activeBalanceSubTab}
             busquedaGasto={busquedaGasto}
             categorias={categorias}
@@ -3541,8 +3557,8 @@ export default function App() {
           />
           </React.Suspense></LimiteCargaPantalla>
         ) : activeTab === 'cloud' ? (
-          <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaSuenos.reintentar()}><React.Suspense fallback={<EsqueletoSuenoDiferido idioma={selectedLanguage} />}>
-          <cargaSuenos.Componente
+          <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaSuenos.reintentar()} recargarSiNoExiste={() => { guardarPestanaParaRecarga(activeTab); return cargaSuenos.recargarSiNoExiste(); }}><React.Suspense fallback={<EsqueletoSuenoDiferido idioma={selectedLanguage} />}>
+          <cargaSuenos.Vista
             activeSuenoId={activeSuenoId}
             effectiveCountry={effectiveCountry}
             handleAddSueno={handleAddSueno}
