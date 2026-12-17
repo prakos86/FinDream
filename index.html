@@ -7,6 +7,9 @@
     
     <!-- Configuración de PWA e iOS Móvil -->
     <link rel="manifest" href="/manifest.json" />
+    <!-- Fuentes de Google: abrir la conexión antes de que el CSS las pida -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <meta name="theme-color" content="#008B81" />
     <meta name="mobile-web-app-capable" content="yes" />
     
@@ -53,8 +56,13 @@
         });
 
         // Add an automatic controller change listener to reload when the active service worker changes
+        // Recarga cuando una versión NUEVA del service worker toma el control. En la primera visita no había
+        // controlador y clients.claim() también dispara controllerchange: recargar ahí reiniciaba toda la carga
+        // (unos 4 s más en 4G lento) sin cambiar nada.
+        const teniaControlador = Boolean(navigator.serviceWorker.controller);
         let refreshing = false;
         navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!teniaControlador) return;
           if (!refreshing) {
             refreshing = true;
             window.location.reload();

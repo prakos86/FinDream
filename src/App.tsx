@@ -90,7 +90,6 @@ import { ufACLP } from './uf';
 import { CATEGORIAS_POR_DEFECTO } from './categorias';
 import { categoriaPorPalabras } from './categoriasPalabras';
 import { Gmf4x1000 } from './components/Gmf4x1000';
-import { TendenciaMensual } from './components/TendenciaMensual';
 import { Presupuestos, BannerPresupuestos, ToastsPresupuesto, agregarToastsPresupuesto, SEGUNDOS_TOAST_PRESUPUESTO } from './components/Presupuestos';
 import { useNotificacionesPresupuesto } from './hooks/useNotificacionesPresupuesto';
 import { MENSAJE_ABRIR_BALANCE, limpiarParametroAbrir, pideAbrirBalance } from './notificacionesPresupuesto';
@@ -111,7 +110,6 @@ import { separarMovimientosPorPais } from './movimientos';
 import { errorActivoPortafolio } from './validaciones';
 import { formatearNumero } from './formatoMoneda';
 import { formasDePagoPorDefecto, formatearSaldo, progresoGasto, etiquetaFiltro, delPais } from './pais';
-import { DreamComplianceChart } from './components/DreamComplianceChart';
 import { ChatPanel } from './components/ChatPanel';
 import { TransactionForm } from './components/TransactionForm';
 import { SuscripcionesPanel } from './components/SuscripcionesPanel';
@@ -119,8 +117,11 @@ import RutaFinanciera from './components/RutaFinanciera';
 import PortafolioPanel from './components/PortafolioPanel';
 import InsightsPanel from './components/InsightsPanel';
 import ProductosPanel from './components/ProductosPanel';
-import SuenosPanel from './components/SuenosPanel';
-import ResumenPanel from './components/ResumenPanel';
+// Carga diferida: ResumenPanel y SuenosPanel traen recharts (~115 kB gzip). La portada no los necesita, así que se
+// descargan al abrir su pestaña (la de inicio, Movimientos, los pide en cuanto se monta).
+const ResumenPanel = React.lazy(() => import('./components/ResumenPanel'));
+const SuenosPanel = React.lazy(() => import('./components/SuenosPanel'));
+import { EsqueletoPestana } from './components/EsqueletoPestana';
 import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { PrimerUso } from './components/PrimerUso';
@@ -131,7 +132,6 @@ import { FinDreamLogo } from './components/FinDreamLogo';
 import { ProfileModal } from './components/ProfileModal';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
 import { conCantidad, textoLimpiarMovimientos, textoCambioPais } from './textos';
-import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 /** Segundos que el globo "Prueba importar tu extracto" queda visible por sesión (QA B8). */
 const SEGUNDOS_GLOBO_IMPORTAR = 8;
@@ -3461,6 +3461,7 @@ export default function App() {
           </nav>
         )}
         {activeTab === 'finance' ? (
+          <React.Suspense fallback={<EsqueletoPestana />}>
           <ResumenPanel
             activeBalanceSubTab={activeBalanceSubTab}
             busquedaGasto={busquedaGasto}
@@ -3527,7 +3528,9 @@ export default function App() {
             renderCategoriaIcon={renderCategoriaIcon}
             preguntarPrako={{ etiqueta: tn.preguntaBalance, onClick: () => abrirPrako(tn.preguntaBalanceTexto) }}
           />
+          </React.Suspense>
         ) : activeTab === 'cloud' ? (
+          <React.Suspense fallback={<EsqueletoPestana />}>
           <SuenosPanel
             activeSuenoId={activeSuenoId}
             effectiveCountry={effectiveCountry}
@@ -3549,6 +3552,7 @@ export default function App() {
             preguntarPrako={{ etiqueta: tn.preguntaSueno, onClick: (nombre) => abrirPrako(tn.preguntaSuenoTexto(nombre)) }}
             cargando={!datosCargados && isLocalMode !== true && !esperaDatosAgotada}
           />
+          </React.Suspense>
         ) : activeTab === 'productos' ? (
           <ProductosPanel
             isListeningCustomProduct={isListeningCustomProduct}

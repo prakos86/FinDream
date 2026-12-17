@@ -64,6 +64,26 @@ self.addEventListener('fetch', event => {
     if (new URL(url).origin !== self.location.origin) return;
   } catch (e) { return; }
 
+  // Archivos con hash en el nombre (/assets/...): caché primero. El nombre cambia con cada versión, así que una copia
+  // guardada nunca queda vieja, y al abrir la app no hace falta esperar a la red (antes: network-first y max-age=0).
+  let esAsset = false;
+  try { esAsset = new URL(url).pathname.startsWith('/assets/'); } catch (e) { esAsset = false; }
+  if (esAsset) {
+    event.respondWith(
+      caches.match(event.request).then(cached => {
+        if (cached) return cached;
+        return fetch(event.request).then(response => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const copia = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copia));
+          }
+          return response;
+        });
+      }).catch(() => respuestaSinConexion())
+    );
+    return;
+  }
+
   // Network-First with cache fallback strategy
   event.respondWith(
     fetch(event.request)
