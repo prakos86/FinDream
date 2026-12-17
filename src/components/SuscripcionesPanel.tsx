@@ -172,7 +172,7 @@ export const SuscripcionesPanel: React.FC<SuscripcionesPanelProps> = React.memo(
   };
 
   return (
-    <div className="min-h-full bg-slate-50 pb-36">
+    <div className="min-h-full bg-slate-50 pb-36 lg:pb-8">
       {/* Header con total mensual */}
       <div className="bg-gradient-to-r from-indigo-600 to-teal-600 p-5 rounded-3xl m-4 text-white shadow-lg relative overflow-hidden">
         {/* Abstract background shapes */}

@@ -15,6 +15,7 @@ import {
   Plus, Edit2, Trash2, Calendar, Bell, Clock, Check, Pause, Play, X, Info, Tag, CreditCard, ChevronRight, AlertCircle
 } from 'lucide-react';
 import { GastoRecurrente, Transaccion, FrecuenciaRecurrente, TipoMovimiento } from '../types';
+import { EVENTO_NUEVO_RECURRENTE, tomarPedidoRecurrente } from '../pedidoRecurrente';
 import { DIAS_INGRESO_DEFECTO, FRECUENCIA_INGRESO_DEFECTO, diasAlCambiarFrecuencia, alternarDiaPago, factorMensual, proximaFechaPago, tipoRecurrente } from '../recurrentes';
 
 interface GastosRecurrentesProps {
@@ -129,6 +130,19 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
     setShowForm(true);
   };
 
+  // Escritorio (JAR-29): la barra lateral pide abrir «Gasto fijo» / «Ingreso fijo» (reemplaza al «+» flotante desde lg)
+  const abrirCrearRef = React.useRef(handleOpenCreate);
+  abrirCrearRef.current = handleOpenCreate;
+  React.useEffect(() => {
+    const atender = () => {
+      const tipo = tomarPedidoRecurrente();
+      if (tipo) { setMenuMas(false); abrirCrearRef.current(tipo); }
+    };
+    atender();
+    window.addEventListener(EVENTO_NUEVO_RECURRENTE, atender);
+    return () => window.removeEventListener(EVENTO_NUEVO_RECURRENTE, atender);
+  }, []);
+
   const handleOpenEdit = (g: GastoRecurrente) => {
     setEditando(g);
     diaMensualRef.current = undefined;
@@ -230,7 +244,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
   };
 
   return (
-    <div className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 pb-28 space-y-6">
+    <div className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-y-auto bg-slate-50 p-4 pb-28 space-y-6 lg:h-auto lg:overflow-visible lg:pb-8">
       
       {/* Resumen de comprometido */}
       <div className="bg-gradient-to-br from-[#1E293B] to-[#0F172A] p-5 rounded-3xl shadow-lg border border-slate-800 text-white relative overflow-visible shrink-0">
@@ -482,7 +496,7 @@ export const GastosRecurrentes: React.FC<GastosRecurrentesProps> = React.memo(({
       {enMarcoApp(
         <div
           id="recurrentes-fab"
-          className={`${marcoApp ? 'absolute' : 'fixed'} left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2`}
+          className={`${marcoApp ? 'absolute' : 'fixed'} left-1/2 -translate-x-1/2 z-40 flex flex-col items-center gap-2 lg:hidden`}
           style={{ bottom: 'calc(4rem - 11px + env(safe-area-inset-bottom, 0px))' }}
         >
           {menuMas && (

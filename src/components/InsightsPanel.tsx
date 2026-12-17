@@ -86,7 +86,7 @@ export default function InsightsPanel({
 }: InsightsPanelProps) {
   return (
       /* --- INSIGHTS AI CHATBOT TAB VIEW --- */
-      <div id="insights-tab-content" className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-hidden bg-slate-50/50 p-4 space-y-4 [@media(max-height:600px)]:overflow-y-auto [@media(max-height:600px)]:mb-2 [@media(max-height:600px)]:p-2 [@media(max-height:600px)]:space-y-2">
+      <div id="insights-tab-content" className="flex-1 flex flex-col h-[calc(100vh-190px)] mb-6 overflow-hidden bg-slate-50/50 p-4 space-y-4 [@media(max-height:600px)]:overflow-y-auto [@media(max-height:600px)]:mb-2 [@media(max-height:600px)]:p-2 [@media(max-height:600px)]:space-y-2 lg:h-[calc(100dvh-7rem)] lg:mb-0 lg:max-w-3xl lg:mx-auto lg:w-full">
         
         {/* iOS Segmented Control for Insights Subtabs */}
         <div className="bg-slate-100 p-1 rounded-2xl flex items-center justify-between border border-slate-200 shrink-0">
