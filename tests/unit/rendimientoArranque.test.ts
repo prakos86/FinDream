@@ -29,8 +29,8 @@ describe('arranque más rápido', () => {
 
   it('Movimientos y Sueños se cargan de forma diferida y recharts no está en el arranque', () => {
     const app = leer('src', 'App.tsx');
-    expect(app).toContain("React.lazy(() => import('./components/ResumenPanel'))");
-    expect(app).toContain("React.lazy(() => import('./components/SuenosPanel'))");
+    expect(app).toContain("crearCargaDiferida(() => import('./components/ResumenPanel'))");
+    expect(app).toContain("crearCargaDiferida(() => import('./components/SuenosPanel'))");
     expect(app).not.toMatch(/^import .*from 'recharts'/m);
     const vite = leer('vite.config.ts');
     expect(vite).toContain("return 'vendor-react'");
@@ -40,5 +40,31 @@ describe('arranque más rápido', () => {
     const sw = leer('public', 'sw.js');
     expect(sw).toContain("pathname.startsWith('/assets/')");
     expect(sw.indexOf('esAsset')).toBeLessThan(sw.indexOf('// Network-First with cache fallback strategy'));
+  });
+});
+
+describe('seguimiento UX/QA del PR #56', () => {
+  it('las pantallas diferidas tienen límite de errores con Reintentar en ES y EN', () => {
+    const app = leer('src', 'App.tsx');
+    expect(app.match(/<LimiteCargaPantalla /g)).toHaveLength(2);
+    const c = leer('src', 'cargaDiferida.tsx');
+    for (const t of ['No pudimos cargar esta pantalla. Revisa tu conexión e inténtalo de nuevo.', 'Reintentar', "We couldn't load this screen. Check your connection and try again.", 'Try again']) expect(c).toContain(t);
+  });
+
+  it('Sueños usa el esqueleto del sueño y Movimientos el estilo de tarjeta; ambos dicen «Cargando…» y respetan movimiento reducido', () => {
+    const app = leer('src', 'App.tsx');
+    expect(app).toContain('<EsqueletoSuenoDiferido idioma={selectedLanguage} />');
+    const e = leer('src', 'components', 'EsqueletoPestana.tsx');
+    expect(e).toContain('bg-white rounded-3xl p-6 shadow-md border border-slate-200');
+    expect(e).toContain("'Cargando…'");
+    expect(e).toContain("'Loading…'");
+    expect(e).toContain('motion-reduce:animate-none');
+    expect(e).toContain('<RetrasoAparicion>');
+    expect(leer('src', 'components', 'EsqueletoSueno.tsx')).toContain('motion-reduce:animate-none');
+    expect(leer('src', 'cargaDiferida.tsx')).toContain('ms = 150');
+  });
+
+  it('precarga en reposo de Movimientos y Sueños tras la carga', () => {
+    expect(leer('src', 'App.tsx')).toContain('precargarEnReposo(() => { cargaResumen.precargar(); cargaSuenos.precargar(); })');
   });
 });

@@ -119,9 +119,10 @@ import InsightsPanel from './components/InsightsPanel';
 import ProductosPanel from './components/ProductosPanel';
 // Carga diferida: ResumenPanel y SuenosPanel traen recharts (~115 kB gzip). La portada no los necesita, así que se
 // descargan al abrir su pestaña (la de inicio, Movimientos, los pide en cuanto se monta).
-const ResumenPanel = React.lazy(() => import('./components/ResumenPanel'));
-const SuenosPanel = React.lazy(() => import('./components/SuenosPanel'));
-import { EsqueletoPestana } from './components/EsqueletoPestana';
+const cargaResumen = crearCargaDiferida(() => import('./components/ResumenPanel'));
+const cargaSuenos = crearCargaDiferida(() => import('./components/SuenosPanel'));
+import { EsqueletoPestana, EsqueletoSuenoDiferido } from './components/EsqueletoPestana';
+import { LimiteCargaPantalla, precargarEnReposo, crearCargaDiferida } from './cargaDiferida';
 import { GastosRecurrentes } from './components/GastosRecurrentes';
 import { SplashIntro } from './components/SplashIntro';
 import { PrimerUso } from './components/PrimerUso';
@@ -863,6 +864,14 @@ export default function App() {
   });
 
   const [user, setUser] = useState<any>(null);
+  // Precarga en reposo del código de Movimientos y Sueños, después de la primera pintura (PR #56, B6).
+  useEffect(() => {
+    let cancelar = () => {};
+    const iniciar = () => { cancelar = precargarEnReposo(() => { cargaResumen.precargar(); cargaSuenos.precargar(); }); };
+    if (document.readyState === 'complete') iniciar();
+    else window.addEventListener('load', iniciar, { once: true });
+    return () => { window.removeEventListener('load', iniciar); cancelar(); };
+  }, []);
   // Primer uso guiado (UX 1, A3): una vez por usuario, solo cuentas nuevas sin datos.
   // La marca vive en localStorage por uid y en users/{uid}.primerUsoCompletado (otros dispositivos).
   const [primerUsoHecho, setPrimerUsoHecho] = useState<boolean | null>(null);
@@ -881,7 +890,9 @@ export default function App() {
         const snap = await getDoc(doc(db, 'users', uid));
         if (!cancelado) setPrimerUsoHecho(Boolean(snap.exists() && snap.data()?.primerUsoCompletado));
       } catch {
-        if (!cancelado) setPrimerUsoHecho(false);
+        // Sin conexión (o sin poder leer la nube) no se sabe si ya se completó en otro dispositivo: no se abre el
+        // primer uso, que antes aparecía encima de la app al abrirla sin conexión (QA PR #56, baja a).
+        if (!cancelado) setPrimerUsoHecho(true);
       }
     })();
     return () => { cancelado = true; };
@@ -3461,8 +3472,8 @@ export default function App() {
           </nav>
         )}
         {activeTab === 'finance' ? (
-          <React.Suspense fallback={<EsqueletoPestana />}>
-          <ResumenPanel
+          <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaResumen.reintentar()}><React.Suspense fallback={<EsqueletoPestana idioma={selectedLanguage} />}>
+          <cargaResumen.Componente
             activeBalanceSubTab={activeBalanceSubTab}
             busquedaGasto={busquedaGasto}
             categorias={categorias}
@@ -3528,10 +3539,10 @@ export default function App() {
             renderCategoriaIcon={renderCategoriaIcon}
             preguntarPrako={{ etiqueta: tn.preguntaBalance, onClick: () => abrirPrako(tn.preguntaBalanceTexto) }}
           />
-          </React.Suspense>
+          </React.Suspense></LimiteCargaPantalla>
         ) : activeTab === 'cloud' ? (
-          <React.Suspense fallback={<EsqueletoPestana />}>
-          <SuenosPanel
+          <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaSuenos.reintentar()}><React.Suspense fallback={<EsqueletoSuenoDiferido idioma={selectedLanguage} />}>
+          <cargaSuenos.Componente
             activeSuenoId={activeSuenoId}
             effectiveCountry={effectiveCountry}
             handleAddSueno={handleAddSueno}
@@ -3552,7 +3563,7 @@ export default function App() {
             preguntarPrako={{ etiqueta: tn.preguntaSueno, onClick: (nombre) => abrirPrako(tn.preguntaSuenoTexto(nombre)) }}
             cargando={!datosCargados && isLocalMode !== true && !esperaDatosAgotada}
           />
-          </React.Suspense>
+          </React.Suspense></LimiteCargaPantalla>
         ) : activeTab === 'productos' ? (
           <ProductosPanel
             isListeningCustomProduct={isListeningCustomProduct}

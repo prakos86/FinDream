@@ -15,7 +15,7 @@ export const EsqueletoSueno: React.FC<{ idioma: string }> = ({ idioma }) => {
       className="space-y-5"
     >
       <span className="sr-only">{es ? 'Cargando tu sueño…' : 'Loading your dream…'}</span>
-      <div className="bg-white rounded-3xl p-6 shadow-md border border-slate-200 space-y-4 animate-pulse" aria-hidden="true">
+      <div className="bg-white rounded-3xl p-6 shadow-md border border-slate-200 space-y-4 animate-pulse motion-reduce:animate-none" aria-hidden="true">
         <div className="h-3 w-28 rounded-full bg-slate-200" />
         <div className="h-5 w-3/4 rounded-full bg-slate-200" />
         <div className="h-3 w-full rounded-full bg-slate-100" />
