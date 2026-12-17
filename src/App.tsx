@@ -8,7 +8,7 @@ import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
 import { InputMiles } from './components/InputMiles';
 import { InputFecha } from './components/InputFecha';
 import { auth, setCachedAccessToken } from './firebase';
-import { paisDispositivo, guardarPaisDispositivo, paisCuentaEnCache, guardarPaisCuenta, leerPerfilCuenta, crearCargadorPais, clavePaisCuenta, type PaisApp } from './paisCuenta';
+import { paisDispositivo, guardarPaisDispositivo, paisCuentaEnCache, guardarPaisCuenta, leerPerfilCuenta, crearCargadorPais, clavePaisCuenta, decidirPaisAlAbrir, ultimoPaisDispositivo, type PaisApp } from './paisCuenta';
 import { stripSecrets } from './security';
 import { apiFetch } from './apiClient';
 import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged } from 'firebase/auth';
@@ -999,10 +999,12 @@ export default function App() {
   });
   // País por cuenta (ronda QA #28): carga y guardado en src/paisCuenta.ts (crearCargadorPais).
   // Nada se escribe en users/{uid} antes de leer ese perfil, y solo se guarda lo que la persona elige.
+  // País por defecto (JAR-31): cambia cada vez que se aplica un país, para reevaluar la pregunta de país cuando llega el perfil.
+  const [versionPais, setVersionPais] = useState(0);
   const cargadorPaisRef = useRef<ReturnType<typeof crearCargadorPais> | null>(null);
   if (!cargadorPaisRef.current) {
     cargadorPaisRef.current = crearCargadorPais({
-      aplicar: (p) => setSelectedCountry(p),
+      aplicar: (p) => { setSelectedCountry(p); setVersionPais(v => v + 1); },
       leerPerfil: (uid) => leerPerfilCuenta(uid),
       guardarCuenta: guardarPaisCuenta,
       leerCache: paisCuentaEnCache,
@@ -1995,8 +1997,14 @@ export default function App() {
   useEffect(() => {
     if (!showSplash && availableCountries) {
       if (availableCountries.length > 1 && !hasShownCountrySelector) {
-        setShowCountrySelector(true);
+        // País por defecto (JAR-31): se entra directo al país por defecto; solo se pregunta si no hay ninguno conocido.
+        const conSesion = Boolean(user && !user.isAnonymous);
+        const { cargado, origen } = cargadorPais.estado();
+        const decision = decidirPaisAlAbrir({ conSesion, paisesConDatos: availableCountries.length, cargado, origen, ultimoDispositivo: ultimoPaisDispositivo() });
+        if (decision === 'esperar') return;
         setHasShownCountrySelector(true);
+        if (decision === 'preguntar') setShowCountrySelector(true);
+        else if (decision === 'usar-ultimo-y-guardar') elegirPais(selectedCountry);
       } else if (availableCountries.length === 1) {
         const singleCountry = availableCountries[0];
         // El país guardado o elegido en la cuenta manda sobre la subcolección paises/ (ronda QA #28)
@@ -2007,7 +2015,7 @@ export default function App() {
         }
       }
     }
-  }, [availableCountries, showSplash, hasShownCountrySelector, selectedCountry]);
+  }, [availableCountries, showSplash, hasShownCountrySelector, selectedCountry, user, versionPais]);
 
   // C2 — Auto-registro diario
   useEffect(() => {
@@ -3483,6 +3491,34 @@ export default function App() {
         {/* --- COUNTRY, LANGUAGE AND USER PROFILE SECTION --- */}
         <div className="flex items-center gap-1.5 flex-shrink-0 ml-auto">
           {/* País e idioma se cambian desde Mi Cuenta > Preferencias */}
+          {/* Selector de país CO/CL (JAR-31): cambia la vista y deja ese país como el de defecto al abrir. */}
+          {MULTIPAIS_HABILITADO && (
+            <div
+              id="selector-pais-cabecera"
+              role="group"
+              aria-label={selectedLanguage === 'ES' ? 'País' : 'Country'}
+              title={selectedLanguage === 'ES' ? 'Cambiar de país. El país elegido queda como el de defecto al abrir.' : 'Change country. The chosen country becomes the default when opening.'}
+              className="flex items-center gap-0.5 p-0.5 rounded-xl bg-slate-100 border border-slate-200"
+            >
+              {(['CO', 'CL'] as const).map((pais) => {
+                const activo = effectiveCountry === pais;
+                const nombre = pais === 'CO' ? (selectedLanguage === 'ES' ? 'Colombia (COP)' : 'Colombia (COP)') : 'Chile (CLP)';
+                return (
+                  <button
+                    key={pais}
+                    type="button"
+                    aria-pressed={activo}
+                    aria-label={nombre}
+                    onClick={() => { if (activo) return; handleTap(); cambiarPaisConAviso(pais); }}
+                    className={'min-h-[32px] min-w-[36px] px-1.5 rounded-[10px] flex items-center justify-center gap-1 text-[11px] font-black transition cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#00897B] focus-visible:ring-offset-1 ' + (activo ? 'bg-white text-[#00796B] shadow-sm ring-1 ring-[#00897B]/30' : 'text-slate-500 hover:text-slate-700')}
+                  >
+                    <span aria-hidden="true" className="text-[15px] leading-none">{pais === 'CO' ? '🇨🇴' : '🇨🇱'}</span>
+                    <span className="hidden min-[360px]:inline">{pais}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {/* --- MI CUENTA BUTTON --- */}
           <button

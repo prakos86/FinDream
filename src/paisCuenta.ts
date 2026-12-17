@@ -191,3 +191,36 @@ export function crearCargadorPais(deps: DepsCargadorPais) {
     estado: () => ({ uid, cargado, pendiente, origen }),
   };
 }
+
+/**
+ * País por defecto al abrir (JAR-31). Antes, si la cuenta tenía datos en paises/CO y paises/CL,
+ * el modal «¿A qué país quieres ir?» salía en cada apertura, y solo después de leer esos documentos
+ * en Firestore (y de cerrar la portada). Ahora:
+ * - Si ya hay un país por defecto (guardado en el perfil, elegido en esta sesión, deducido de los datos
+ *   o el último usado en este dispositivo), se abre directo en él y no se pregunta.
+ * - Solo se pregunta si no hay ninguno conocido.
+ * - «esperar»: todavía no se sabe (el perfil de la cuenta no llegó); no se decide aún.
+ */
+export type DecisionPaisApertura = 'esperar' | 'entrar' | 'preguntar' | 'usar-ultimo-y-guardar';
+
+export function decidirPaisAlAbrir(opts: {
+  conSesion: boolean;
+  paisesConDatos: number;
+  cargado: boolean;
+  origen: 'perfil' | 'datos' | 'dispositivo' | 'defecto' | 'eleccion' | null;
+  ultimoDispositivo?: unknown;
+}): DecisionPaisApertura {
+  if (opts.paisesConDatos <= 1) return 'entrar';
+  if (!opts.conSesion) return esPais(opts.ultimoDispositivo) ? 'entrar' : 'preguntar';
+  if (!opts.cargado) return 'esperar';
+  if (opts.origen === 'perfil' || opts.origen === 'eleccion' || opts.origen === 'datos') return 'entrar';
+  // Sin país por defecto en la cuenta: el último usado en este dispositivo pasa a ser el default.
+  if (opts.origen === 'dispositivo' && esPais(opts.ultimoDispositivo)) return 'usar-ultimo-y-guardar';
+  return 'preguntar';
+}
+
+/** Último país usado en este dispositivo, o null si nunca se eligió uno. */
+export function ultimoPaisDispositivo(): PaisApp | null {
+  const v = leerLocal(CLAVE_PAIS_DISPOSITIVO);
+  return esPais(v) ? v : null;
+}
