@@ -11,6 +11,14 @@ import {
   transaccionDesdePendiente,
   marcasConDuplicado,
   cargaCorreoActiva,
+  pendienteVencido,
+  filtrarPendientesVigentes,
+  diasParaVencer,
+  generarTokenCorreo,
+  tokenValido,
+  direccionReenvio,
+  tokenDesdeDireccion,
+  ajustesDesdeDoc,
   type PendienteCorreo,
 } from '../../src/correoPendientes';
 import { leerCorreoBancario } from '../../src/correoBancos';
@@ -26,6 +34,9 @@ const estado = (extra: Partial<EstadoCargaCorreo> = {}): EstadoCargaCorreo => ({
   errorPendientes: false,
   recargar: async () => {},
   quitar: async () => {},
+  generandoDireccion: false,
+  regenerarDireccion: async () => true,
+  recargarAjustes: async () => {},
   ...extra,
 });
 
@@ -159,5 +170,77 @@ describe('bandeja abierta', () => {
   it('solo muestra los pendientes del país activo', () => {
     const cl = pendienteDesdeDoc('cl1', { reconocido: true, pais: 'CL', recibidoEn: '2026-03-05T10:00:00Z', tipo: 'Ingreso', monto: 5000, moneda: 'CLP', descripcion: 'ABONO CHILE EJEMPLO' })!;
     expect(abrir([cl])).toContain('No tienes movimientos por confirmar.');
+  });
+});
+
+describe('vencimiento a los 30 días', () => {
+  const ahora = Date.parse('2026-04-10T12:00:00Z');
+  it('usa expiraEn si viene', () => {
+    expect(pendienteVencido({ recibidoEn: '2026-04-01T00:00:00Z', expiraEn: '2026-04-09T00:00:00Z' }, ahora)).toBe(true);
+    expect(pendienteVencido({ recibidoEn: '2026-03-01T00:00:00Z', expiraEn: '2026-04-11T00:00:00Z' }, ahora)).toBe(false);
+  });
+  it('si no viene expiraEn, cuenta 30 días desde recibidoEn', () => {
+    expect(pendienteVencido({ recibidoEn: '2026-03-10T00:00:00Z' }, ahora)).toBe(true);
+    expect(pendienteVencido({ recibidoEn: '2026-03-12T00:00:00Z' }, ahora)).toBe(false);
+  });
+  it('filtra los vencidos y calcula los días restantes', () => {
+    const lista = [
+      { id: 'viejo', recibidoEn: '2026-03-01T00:00:00Z' },
+      { id: 'nuevo', recibidoEn: '2026-04-08T00:00:00Z' },
+    ];
+    expect(filtrarPendientesVigentes(lista, ahora).map(p => p.id)).toEqual(['nuevo']);
+    expect(diasParaVencer({ recibidoEn: '2026-04-08T00:00:00Z' }, ahora)).toBe(28);
+  });
+  it('lee expiraEn de un Timestamp', () => {
+    const p = pendienteDesdeDoc('t', { pais: 'CO', recibidoEn: '2026-03-05T00:00:00Z', expiraEn: { toDate: () => new Date('2026-04-04T00:00:00Z') } });
+    expect(p!.expiraEn).toBe('2026-04-04T00:00:00.000Z');
+  });
+  it('la bandeja avisa que los avisos se borran a los 30 días', () => {
+    const html = renderToStaticMarkup(React.createElement(BandejaPorConfirmar, {
+      abierta: true, onCerrar: () => {}, idioma: 'ES', pais: 'CO', estado: estado({ activa: true, pendientes: [compra] }), transacciones: [], categorias: [], onGuardarTransacciones: () => true,
+    }));
+    expect(html).toContain('Los avisos sin revisar se borran a los 30 días.');
+    expect(html).not.toContain('Confirmar todos');
+  });
+});
+
+describe('dirección de reenvío', () => {
+  it('genera tokens con el formato esperado', () => {
+    const tk = generarTokenCorreo();
+    expect(tokenValido(tk)).toBe(true);
+    expect(tokenValido('corto')).toBe(false);
+    expect(tokenValido('llllllllllllllllllll')).toBe(false);
+  });
+  it('arma la dirección y lee el token', () => {
+    expect(direccionReenvio('abcdefghijkmnpqrstuv')).toBe('u-abcdefghijkmnpqrstuv@findream.app');
+    expect(tokenDesdeDireccion('FinDream <u-abcdefghijkmnpqrstuv@findream.app>')).toBe('abcdefghijkmnpqrstuv');
+    expect(tokenDesdeDireccion('u-abc@findream.app')).toBeNull();
+  });
+  it('lee los ajustes, incluida la verificación de Gmail', () => {
+    const a = ajustesDesdeDoc({ activa: true, token: 'abcdefghijkmnpqrstuv', verificacion: { proveedor: 'gmail', codigo: '123456789', enlace: 'https://mail.google.com/mail/vf-abc' } });
+    expect(a).toMatchObject({ activa: true, token: 'abcdefghijkmnpqrstuv', verificacion: { codigo: '123456789', enlace: 'https://mail.google.com/mail/vf-abc' } });
+    expect(ajustesDesdeDoc({ activa: true, verificacion: { enlace: 'https://malo.example/x' } }).verificacion).toBeUndefined();
+    expect(ajustesDesdeDoc({ activa: true, token: 'malo' }).token).toBeUndefined();
+  });
+  it('activada, muestra la dirección, copiar, regenerar y los pasos', () => {
+    const html = renderToStaticMarkup(React.createElement(SeccionCargaCorreo, {
+      idioma: 'ES', conSesion: true, estado: estado({ activa: true, token: 'abcdefghijkmnpqrstuv' }), onAbrirBandeja: () => {},
+    }));
+    expect(html).toContain('u-abcdefghijkmnpqrstuv@findream.app');
+    expect(html).toContain('copiar-direccion');
+    expect(html).toContain('Generar otra dirección');
+    expect(html).toContain('Cómo configurar el reenvío');
+    expect(html).toContain('Función en pruebas: cada movimiento se confirma antes de guardarse');
+    expect(html).not.toContain('todavía no está disponible');
+  });
+  it('muestra la verificación de Gmail con código y enlace', () => {
+    const html = renderToStaticMarkup(React.createElement(SeccionCargaCorreo, {
+      idioma: 'EN', conSesion: true,
+      estado: estado({ activa: true, token: 'abcdefghijkmnpqrstuv', verificacion: { proveedor: 'gmail', codigo: '123456789', enlace: 'https://mail.google.com/mail/vf-abc' } }),
+      onAbrirBandeja: () => {},
+    }));
+    expect(html).toContain('Gmail sent you a verification');
+    expect(html).toContain('123456789');
+    expect(html).toContain('Confirm forwarding');
   });
 });

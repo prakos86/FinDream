@@ -4,8 +4,12 @@
 // - users/{uid}/correoPendientes/{id}: un aviso leído que espera la confirmación del usuario. Lo CREA solo el
 //   servidor (el futuro worker de correo, con credenciales de administrador). El dueño puede leerlo, listarlo
 //   y borrarlo (confirmar o descartar). Nadie puede crearlo ni cambiarlo desde el cliente (firestore.rules).
-// - users/{uid}/correoConfig/ajustes: { activa: boolean, actualizadaEn }. Preferencia de activación, apagada si no
-//   existe. El dueño la lee y la escribe. Se guarda aparte del documento principal para no tocar su sincronización.
+// - users/{uid}/correoConfig/ajustes: { activa, actualizadaEn, token?, verificacion?, ultimoCorreoEn? }. Preferencia de
+//   activación, apagada si no existe. El dueño la lee y cambia activa/token. El token forma su dirección de reenvío
+//   u-<token>@findream.app. La verificación (código y enlace de Gmail) y ultimoCorreoEn los escribe solo el worker.
+// - correoTokens/{token}: { uid }. Lo crea el dueño al generar su dirección; el worker lo lee para saber de quién es un
+//   correo. Ningún cliente puede leerlo.
+// - Los pendientes vencen a los 30 días (expiraEn): la app oculta los vencidos.
 // - users/{uid}/correoFormatos/{id}: formatos candidatos anonimizados de avisos «no reconocido», para que Prakash
 //   los revise y los convierta en plantillas. Solo los escribe y lee el servidor; ningún cliente los ve.
 //
@@ -43,6 +47,8 @@ export interface PendienteCorreo {
   hora?: string;
   ultimos4?: string;
   marcas: MarcaCorreo[];
+  /** ISO: momento en que el pendiente vence (recibidoEn + 30 días). */
+  expiraEn?: string;
 }
 
 const MARCAS: MarcaCorreo[] = ['pago_tarjeta', 'posible_cuenta_propia', 'monto_en_otra_moneda', 'posible_duplicado'];
@@ -60,6 +66,8 @@ export const pendienteDesdeDoc = (id: string, d: Record<string, unknown> | undef
   const monto = typeof d.monto === 'number' && isFinite(d.monto) && d.monto > 0 ? d.monto : undefined;
   const moneda = d.moneda === 'COP' || d.moneda === 'CLP' || d.moneda === 'USD' ? d.moneda : undefined;
   const tipo = d.tipo === 'Gasto' || d.tipo === 'Ingreso' ? d.tipo : undefined;
+  const aIso = (v: unknown): string | undefined => typeof v === 'string' ? v
+    : v && typeof (v as any).toDate === 'function' ? (v as any).toDate().toISOString() : undefined;
   const p: PendienteCorreo = {
     id,
     reconocido: d.reconocido === true && monto !== undefined && !!tipo,
@@ -77,6 +85,7 @@ export const pendienteDesdeDoc = (id: string, d: Record<string, unknown> | undef
     hora: typeof d.hora === 'string' && /^\d{2}:\d{2}$/.test(d.hora) ? d.hora : undefined,
     ultimos4: typeof d.ultimos4 === 'string' && /^\d{3,4}$/.test(d.ultimos4) ? d.ultimos4 : undefined,
     marcas: Array.isArray(d.marcas) ? (d.marcas.filter(m => MARCAS.includes(m)) as MarcaCorreo[]) : [],
+    expiraEn: aIso(d.expiraEn),
   };
   for (const k of Object.keys(p) as (keyof PendienteCorreo)[]) if (p[k] === undefined) delete p[k];
   return p;
@@ -178,3 +187,94 @@ export const rutasCorreoUsuario = (uid: string): { pendientes: string[]; ajustes
   pendientes: ['users', uid, COLECCION_PENDIENTES],
   ajustes: ['users', uid, COLECCION_CONFIG, DOC_AJUSTES],
 });
+
+// ---- Vencimiento a los 30 días -----------------------------------------------------------------
+
+export const DIAS_VENCIMIENTO = 30;
+const DIA_MS = 24 * 60 * 60 * 1000;
+
+/** Momento de vencimiento (ms) de un pendiente: expiraEn, o recibidoEn + 30 días si no viene. */
+export const vencimientoPendiente = (p: Pick<PendienteCorreo, 'expiraEn' | 'recibidoEn'>): number | null => {
+  const e = p.expiraEn ? Date.parse(p.expiraEn) : NaN;
+  if (isFinite(e)) return e;
+  const r = p.recibidoEn ? Date.parse(p.recibidoEn) : NaN;
+  return isFinite(r) ? r + DIAS_VENCIMIENTO * DIA_MS : null;
+};
+
+export const pendienteVencido = (p: Pick<PendienteCorreo, 'expiraEn' | 'recibidoEn'>, ahora: number = Date.now()): boolean => {
+  const v = vencimientoPendiente(p);
+  return v !== null && v <= ahora;
+};
+
+/** Quita los pendientes vencidos sin revisar. */
+export const filtrarPendientesVigentes = <T extends Pick<PendienteCorreo, 'expiraEn' | 'recibidoEn'>>(lista: T[], ahora: number = Date.now()): T[] =>
+  lista.filter(p => !pendienteVencido(p, ahora));
+
+/** Días que faltan para que venza (redondeado hacia arriba); 0 si ya venció. */
+export const diasParaVencer = (p: Pick<PendienteCorreo, 'expiraEn' | 'recibidoEn'>, ahora: number = Date.now()): number => {
+  const v = vencimientoPendiente(p);
+  return v === null ? DIAS_VENCIMIENTO : Math.max(0, Math.ceil((v - ahora) / DIA_MS));
+};
+
+// ---- Dirección de reenvío ----------------------------------------------------------------------
+
+export const DOMINIO_CORREO = 'findream.app';
+export const COLECCION_TOKENS = 'correoTokens';
+/** Token de 20 caracteres en base32 sin letras ambiguas: 100 bits. */
+export const PATRON_TOKEN = /^[a-km-z2-7]{20}$/;
+const ALFABETO_TOKEN = 'abcdefghijkmnopqrstuvwxyz234567';
+
+export const tokenValido = (t: unknown): t is string => typeof t === 'string' && PATRON_TOKEN.test(t);
+
+export const generarTokenCorreo = (aleatorio: (n: number) => Uint8Array = n => crypto.getRandomValues(new Uint8Array(n))): string => {
+  const bytes = aleatorio(20);
+  let out = '';
+  for (let i = 0; i < 20; i++) out += ALFABETO_TOKEN[bytes[i] % ALFABETO_TOKEN.length];
+  return out;
+};
+
+export const direccionReenvio = (token: string): string => 'u-' + token + '@' + DOMINIO_CORREO;
+
+/** Token de una dirección u-<token>@findream.app (sin distinguir mayúsculas); null si no tiene ese formato. */
+export const tokenDesdeDireccion = (direccion: string): string | null => {
+  const correo = (direccion || '').trim().toLowerCase().replace(/^.*<|>.*$/g, '');
+  const m = correo.match(/^u-([a-km-z2-7]{20})@findream\.app$/);
+  return m ? m[1] : null;
+};
+
+/** Verificación de reenvío que guarda el worker (Gmail). */
+export interface VerificacionReenvio {
+  proveedor: 'gmail';
+  codigo?: string;
+  enlace?: string;
+  recibidoEn?: string;
+}
+
+export interface AjustesCorreo {
+  activa: boolean;
+  token?: string;
+  verificacion?: VerificacionReenvio;
+  ultimoCorreoEn?: string;
+}
+
+const isoDe = (v: unknown): string | undefined => typeof v === 'string' ? v
+  : v && typeof (v as any).toDate === 'function' ? (v as any).toDate().toISOString() : undefined;
+
+export const ajustesDesdeDoc = (d: Record<string, unknown> | undefined | null): AjustesCorreo => {
+  const a: AjustesCorreo = { activa: cargaCorreoActiva(d) };
+  if (!d) return a;
+  if (tokenValido(d.token)) a.token = d.token;
+  const v = d.verificacion as Record<string, unknown> | undefined;
+  if (v && typeof v === 'object') {
+    const enlace = typeof v.enlace === 'string' && /^https:\/\/mail\.google\.com\//.test(v.enlace) ? v.enlace : undefined;
+    const codigo = typeof v.codigo === 'string' && /^\d{6,12}$/.test(v.codigo) ? v.codigo : undefined;
+    if (enlace || codigo) {
+      a.verificacion = { proveedor: 'gmail', ...(codigo ? { codigo } : {}), ...(enlace ? { enlace } : {}) };
+      const r = isoDe(v.recibidoEn);
+      if (r) a.verificacion.recibidoEn = r;
+    }
+  }
+  const u = isoDe(d.ultimoCorreoEn);
+  if (u) a.ultimoCorreoEn = u;
+  return a;
+};

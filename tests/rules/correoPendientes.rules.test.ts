@@ -95,3 +95,43 @@ describe('las demás subcolecciones siguen igual', () => {
     await assertFails(getDoc(doc(bob(), 'users', 'alice', 'paises', 'CO')));
   });
 });
+
+describe('direcciones de reenvío: correoTokens y token en ajustes', () => {
+  const TOKEN = 'abcdefghijkmnpqrstuv';
+  const OTRO = 'zyxwvutsrqpnmkjihgfe';
+
+  it('el dueño crea su token y nadie puede leerlo ni listarlo', async () => {
+    await assertSucceeds(setDoc(doc(alice(), 'correoTokens', TOKEN), { uid: 'alice', creadoEn: new Date() }));
+    for (const db of [alice(), bob(), anon()]) {
+      await assertFails(getDoc(doc(db, 'correoTokens', TOKEN)));
+    }
+    await assertFails(getDocs(collection(alice(), 'correoTokens')));
+  });
+  it('no se puede crear un token a nombre de otro, con formato inválido ni modificarlo', async () => {
+    await assertFails(setDoc(doc(bob(), 'correoTokens', TOKEN), { uid: 'alice' }));
+    await assertFails(setDoc(doc(alice(), 'correoTokens', 'corto'), { uid: 'alice' }));
+    await assertFails(setDoc(doc(alice(), 'correoTokens', OTRO), { uid: 'alice', extra: 1 }));
+    await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'correoTokens', TOKEN), { uid: 'alice' }); });
+    await assertFails(setDoc(doc(bob(), 'correoTokens', TOKEN), { uid: 'bob' }));
+    await assertFails(updateDoc(doc(alice(), 'correoTokens', TOKEN), { uid: 'bob' }));
+  });
+  it('solo el dueño borra su token', async () => {
+    await env.withSecurityRulesDisabled(async ctx => { await setDoc(doc(ctx.firestore(), 'correoTokens', TOKEN), { uid: 'alice' }); });
+    await assertFails(deleteDoc(doc(bob(), 'correoTokens', TOKEN)));
+    await assertSucceeds(deleteDoc(doc(alice(), 'correoTokens', TOKEN)));
+  });
+  it('el dueño guarda un token válido en sus ajustes sin pisar lo del worker', async () => {
+    await assertSucceeds(setDoc(doc(alice(), 'users', 'alice', 'correoConfig', 'ajustes'), { token: TOKEN, actualizadaEn: new Date() }, { merge: true }));
+    await assertFails(setDoc(doc(alice(), 'users', 'alice', 'correoConfig', 'ajustes'), { token: 'malo' }, { merge: true }));
+    await assertFails(setDoc(doc(bob(), 'users', 'alice', 'correoConfig', 'ajustes'), { token: OTRO }, { merge: true }));
+  });
+  it('el dueño no puede escribir la verificación ni ultimoCorreoEn', async () => {
+    await assertFails(setDoc(doc(alice(), 'users', 'alice', 'correoConfig', 'ajustes'), { verificacion: { codigo: '1' } }, { merge: true }));
+    await assertFails(setDoc(doc(alice(), 'users', 'alice', 'correoConfig', 'ajustes'), { ultimoCorreoEn: new Date() }, { merge: true }));
+    await env.withSecurityRulesDisabled(async ctx => {
+      await setDoc(doc(ctx.firestore(), 'users', 'alice', 'correoConfig', 'ajustes'), { activa: true, verificacion: { proveedor: 'gmail', codigo: '123456789' } });
+    });
+    await assertSucceeds(setDoc(doc(alice(), 'users', 'alice', 'correoConfig', 'ajustes'), { activa: false, actualizadaEn: new Date() }, { merge: true }));
+    await assertSucceeds(getDoc(doc(alice(), 'users', 'alice', 'correoConfig', 'ajustes')));
+  });
+});
