@@ -50,7 +50,15 @@ const depsReales = async (detenerSincronizacion: () => void): Promise<DepsCuenta
     user,
     uid: user.uid,
     detenerSincronizacion,
-    borrarDocumento: async ruta => { await deleteDoc(doc(db, ruta[0], ...ruta.slice(1))); },
+    borrarDocumento: async ruta => {
+      // Antes del documento principal: la bandeja «Por confirmar» y la preferencia de la carga desde el correo
+      // (borrar users/{uid} no borra sus subcolecciones).
+      if (ruta.length === 2 && ruta[0] === 'users') {
+        const { borrarDatosCorreo } = await import('./CargaCorreo');
+        await borrarDatosCorreo(ruta[1]);
+      }
+      await deleteDoc(doc(db, ruta[0], ...ruta.slice(1)));
+    },
     darDeBajaPush: async () => {
       try {
         const { darDeBajaPush, depsPushNavegador } = await import('../pushServidor');
@@ -129,11 +137,11 @@ export const ZonaCuenta: React.FC<ZonaCuentaProps> = ({ selectedLanguage, detene
     : (es ? 'Borrar mis datos' : 'Delete my data');
   const descripcion = accion === 'cuenta'
     ? (es
-      ? 'Se borrarán para siempre tus movimientos, sueños, presupuestos, productos y perfil de todos los países (Colombia y Chile), y también tu usuario de acceso. No se puede deshacer.'
-      : 'All your transactions, dreams, budgets, products and profile in every country (Colombia and Chile) will be permanently deleted, along with your login. This cannot be undone.')
+      ? 'Se borrarán para siempre tus movimientos, sueños, presupuestos, productos y perfil de todos los países (Colombia y Chile), y también tu usuario de acceso. También se apaga la carga automática desde el correo y se borran tu dirección de reenvío y los avisos por confirmar. No se puede deshacer.'
+      : 'All your transactions, dreams, budgets, products and profile in every country (Colombia and Chile) will be permanently deleted, along with your login. Automatic import from email is also turned off, and your forwarding address and pending alerts are deleted. This cannot be undone.')
     : (es
-      ? 'Se borrarán para siempre tus movimientos, sueños, presupuestos, productos y perfil de todos los países (Colombia y Chile). Tu cuenta de acceso seguirá activa y empezarás desde cero. No se puede deshacer.'
-      : 'All your transactions, dreams, budgets, products and profile in every country (Colombia and Chile) will be permanently deleted. Your login stays active and you will start from scratch. This cannot be undone.');
+      ? 'Se borrarán para siempre tus movimientos, sueños, presupuestos, productos y perfil de todos los países (Colombia y Chile). Tu cuenta de acceso seguirá activa y empezarás desde cero. También se apaga la carga automática desde el correo y se borran tu dirección de reenvío y los avisos por confirmar. No se puede deshacer.'
+      : 'All your transactions, dreams, budgets, products and profile in every country (Colombia and Chile) will be permanently deleted. Your login stays active and you will start from scratch. Automatic import from email is also turned off, and your forwarding address and pending alerts are deleted. This cannot be undone.');
 
   return (
     <section aria-labelledby="zona-cuenta-titulo" className="mt-2 p-3.5 rounded-2xl border border-rose-100 bg-rose-50/40 space-y-2">

@@ -89,12 +89,41 @@ service cloud.firestore {
 
       // Subcolecciones (p. ej. paises/CO, paises/CL). Ojo: en rules_version 2 `{x=**}` también coincide con cero
       // segmentos, es decir con el propio users/{userId}; por eso se exige al menos una subcolección.
+      // Carga desde el correo (Beta): la bandeja «Por confirmar» y la preferencia de activación tienen reglas propias
+      // más abajo. Como los permisos se suman (OR), se excluyen aquí para que esta regla general no las abra.
       match /{subcoleccion}/{rutaDoc=**} {
-        allow read: if isOwner(userId);
-        allow get: if isVerifiedLegacyEmailOwner(userId);
-        allow create: if puedeCrearSub(userId);
-        allow update: if puedeActualizarSub(userId);
-        allow delete: if isOwner(userId);
+        allow read: if isOwner(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
+        allow get: if isVerifiedLegacyEmailOwner(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
+        allow create: if puedeCrearSub(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
+        allow update: if puedeActualizarSub(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
+        allow delete: if isOwner(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
+      }
+
+      // Bandeja «Por confirmar» (users/{uid}/correoPendientes/{id}): la crea SOLO el servidor (worker de correo).
+      // El dueño la lee y la borra al confirmar o descartar; no puede crear ni modificar avisos.
+      match /correoPendientes/{pendienteId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if false;
+      }
+
+      // Preferencia de activación (users/{uid}/correoConfig/ajustes):
+      //   { activa: bool, actualizadaEn, token?, verificacion?, ultimoCorreoEn? }. Apagada si no existe.
+      // El dueño la lee. Puede cambiar «activa», «actualizadaEn» y «token» (su dirección de reenvío u-<token>@findream.app).
+      // «verificacion» y «ultimoCorreoEn» los escribe solo el worker de correo: el dueño no puede crearlos ni cambiarlos.
+      function tokenCorreoValido(datos) {
+        return !('token' in datos) || (datos.token is string && datos.token.matches('^[a-km-z2-7]{20}$'));
+      }
+      match /correoConfig/{docId} {
+        allow read: if isOwner(userId) && docId == 'ajustes';
+        allow create: if isOwner(userId) && docId == 'ajustes'
+          && request.resource.data.keys().hasOnly(['activa', 'actualizadaEn', 'token'])
+          && request.resource.data.activa is bool
+          && tokenCorreoValido(request.resource.data);
+        allow update: if isOwner(userId) && docId == 'ajustes'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['activa', 'actualizadaEn', 'token'])
+          && request.resource.data.activa is bool
+          && tokenCorreoValido(request.resource.data);
+        allow delete: if isOwner(userId) && docId == 'ajustes';
       }
     }
 
@@ -109,6 +138,25 @@ service cloud.firestore {
     match /soporte/{reporteId} {
       allow read, write: if false;
     }
+    // Formatos candidatos anonimizados de avisos «no reconocido» (carga desde el correo): los revisa Prakash a mano
+    // para crear plantillas nuevas. Solo el servidor; ningún cliente puede leerlos ni escribirlos.
+    // Direcciones de reenvío (correoTokens/{token} = { uid, creadoEn }): el dueño crea la suya y borra la suya al
+    // regenerar o al borrar sus datos. Nadie puede leerlas ni listarlas desde el cliente; el worker las lee con
+    // credenciales de administrador. El token es aleatorio (20 caracteres), así que no se puede adivinar.
+    match /correoTokens/{token} {
+      allow read: if false;
+      allow create: if request.auth != null
+        && token.matches('^[a-km-z2-7]{20}$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'creadoEn']);
+      allow update: if false;
+      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+    }
+
+    match /correoFormatos/{formatoId} {
+      allow read, write: if false;
+    }
+
     match /soporteLimites/{limiteId} {
       allow read, write: if false;
     }

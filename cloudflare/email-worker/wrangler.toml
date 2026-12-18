@@ -1,0 +1,15 @@
+# Cloudflare Email Worker de FinDream (carga automática desde el correo, Beta).
+# Recibe los correos reenviados a u-<token>@findream.app mediante Email Routing.
+# No tiene rutas HTTP: solo el manejador email().
+name = "findream-email-worker"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+account_id = "75c91a73cbba8223e072b1332d1e76f3"
+workers_dev = false
+preview_urls = false
+
+# Secreto (no va aquí): FIREBASE_WIF_CONFIG = JSON de la federación sin llaves (ver README).
+#   npx wrangler secret put FIREBASE_WIF_CONFIG
+
+[observability]
+enabled = true

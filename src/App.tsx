@@ -66,7 +66,8 @@ import {
   Briefcase,
   Upload,
   Repeat,
-  Navigation
+  Navigation,
+  Inbox
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -133,6 +134,7 @@ import { FinDreamLogo } from './components/FinDreamLogo';
 import { BarraLateral } from './components/BarraLateral';
 import { pedirNuevoRecurrente } from './pedidoRecurrente';
 import { ProfileModal } from './components/ProfileModal';
+import { BandejaPorConfirmar, useCargaCorreo } from './components/CargaCorreo';
 import { traducirFormaPago, traducirCategoria } from './etiquetas';
 import { conCantidad, textoLimpiarMovimientos, textoCambioPais } from './textos';
 
@@ -1861,6 +1863,9 @@ export default function App() {
   // Planes APAGADOS por defecto (config/planes.activos en el servidor): acceso completo, sin prueba, sin pantalla de planes
   // y solo el campo del código en Mi Cuenta. Encendidos, el solo lectura (config/planes.soloLectura) se aplica aquí y en las reglas.
   const planUid: string | null = user && !user.isAnonymous ? user.uid : null;
+  // Carga automática desde el correo (Beta): apagada por defecto; la preferencia vive en users/{uid}/correoConfig/ajustes.
+  const cargaCorreo = useCargaCorreo(planUid);
+  const [porConfirmarAbierto, setPorConfirmarAbierto] = useState(false);
   const plan = usePlan({
     uid: planUid,
     camposDoc: planDoc && planDoc.uid === planUid ? planDoc.campos : undefined,
@@ -3565,6 +3570,26 @@ export default function App() {
             </div>
           </nav>
         )}
+        {/* B15 (UX PR #59): acceso discreto a «Por confirmar» desde Movimientos, solo si hay avisos del país activo. */}
+        {activeTab === 'finance' && cargaCorreo.activa && Boolean(planUid) && (() => {
+          const paisCorreo = effectiveCountry === 'CL' ? 'CL' : 'CO';
+          const n = cargaCorreo.pendientes.filter(p => p.pais === paisCorreo).length;
+          if (n === 0) return null;
+          const es = selectedLanguage !== 'EN';
+          return (
+            <div className="px-5 pt-3">
+              <button
+                type="button"
+                data-testid="acceso-por-confirmar"
+                onClick={() => setPorConfirmarAbierto(true)}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-full border border-teal-200 bg-teal-50 text-[#00796B] text-xs font-bold cursor-pointer hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00796B] focus-visible:ring-offset-2"
+              >
+                <Inbox className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{es ? (n === 1 ? '1 aviso por confirmar' : `${n} avisos por confirmar`) : (n === 1 ? '1 alert to confirm' : `${n} alerts to confirm`)}</span>
+              </button>
+            </div>
+          );
+        })()}
         {activeTab === 'finance' ? (
           <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaResumen.reintentar()} recargarSiNoExiste={() => { guardarPestanaParaRecarga(activeTab); return cargaResumen.recargarSiNoExiste(); }}><React.Suspense fallback={<EsqueletoPestana idioma={selectedLanguage} />}>
           <cargaResumen.Vista
@@ -5178,6 +5203,8 @@ export default function App() {
         detenerSincronizacion={detenerSincronizacion}
         pestanaActual={pantallaReporte(activeTab)}
         conSesion={Boolean(planUid)}
+        cargaCorreo={cargaCorreo}
+        onAbrirPorConfirmar={() => setPorConfirmarAbierto(true)}
         seccionPlan={planUid ? (
           // Planes apagados (por defecto): solo el campo del código, sin estado de plan ni precios.
           plan.activos ? (
@@ -5194,6 +5221,25 @@ export default function App() {
           )
         ) : undefined}
       />
+
+      {/* Bandeja «Por confirmar» de la carga desde el correo (Beta): solo si la función está encendida. */}
+      {cargaCorreo.activa && Boolean(planUid) && (
+        <BandejaPorConfirmar
+          abierta={porConfirmarAbierto}
+          onCerrar={() => setPorConfirmarAbierto(false)}
+          idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+          pais={effectiveCountry === 'CL' ? 'CL' : 'CO'}
+          estado={cargaCorreo}
+          transacciones={transacciones}
+          categorias={categorias.map(c => c.nombre)}
+          onGuardarTransacciones={nuevas => {
+            if (!puedeEditarDatos()) return false;
+            saveTransacciones(nuevas);
+            return true;
+          }}
+          onGuardado={() => triggerDynamicIsland(selectedLanguage === 'EN' ? 'Transaction saved' : 'Movimiento guardado', '', true)}
+        />
+      )}
 
       <PlanesPantalla
         abierto={plan.activos && isPlanesOpen && Boolean(planUid)}

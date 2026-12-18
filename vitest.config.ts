@@ -11,7 +11,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['tests/unit/**/*.test.ts'],
+    include: ['tests/unit/**/*.test.ts', 'cloudflare/email-worker/test/**/*.test.ts'],
     restoreMocks: true,
   },
 });

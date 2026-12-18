@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types"],
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": false
+  },
+  "include": ["src", "test", "../../src/correoBancos.ts", "../../src/correoPendientes.ts", "../../src/documentParsing.ts", "../../src/importacion.ts", "../../src/categoriasPalabras.ts", "../../src/types.ts"]
+}

@@ -16,6 +16,7 @@ import {
 import { FinDreamLogo } from './FinDreamLogo';
 import { ZonaCuenta } from './ZonaCuenta';
 import { ReportarProblema } from './ReportarProblema';
+import { SeccionCargaCorreo, type EstadoCargaCorreo } from './CargaCorreo';
 import { textosNav } from '../navegacion';
 import { errorTelefono } from '../telefono';
 import { cerrarSesionOrdenado } from '../cerrarSesion';
@@ -120,6 +121,9 @@ interface ProfileModalProps {
   pestanaActual?: string;
   /** Sesión real (no invitado), para «Reportar un problema». */
   conSesion?: boolean;
+  /** Carga automática desde el correo (Beta): estado del interruptor y la bandeja «Por confirmar». */
+  cargaCorreo?: EstadoCargaCorreo;
+  onAbrirPorConfirmar?: () => void;
 }
 
 export const ProfileModal: React.FC<ProfileModalProps> = ({
@@ -151,7 +155,9 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
   detenerSincronizacion = () => {},
   seccionPlan,
   pestanaActual = 'desconocida',
-  conSesion = true
+  conSesion = true,
+  cargaCorreo,
+  onAbrirPorConfirmar
 }) => {
   const tn = textosNav(selectedLanguage === 'EN' ? 'EN' : 'ES');
   const [confirmandoSalida, setConfirmandoSalida] = React.useState(false);
@@ -540,6 +546,17 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
 
             {/* Ayuda y comentarios: justo debajo de la ayuda con Finn (UX PR #55, M2) */}
             <ReportarProblema idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'} pais={selectedCountry} pantalla={pestanaActual} conSesion={conSesion} />
+
+            {/* Carga automática desde el correo (Beta): apagada por defecto */}
+            {cargaCorreo && (
+              <SeccionCargaCorreo
+                idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+                pais={selectedCountry}
+                conSesion={conSesion}
+                estado={cargaCorreo}
+                onAbrirBandeja={() => onAbrirPorConfirmar?.()}
+              />
+            )}
 
             {/* Colombia fintech products registry */}
             <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-4 shadow-sm">
