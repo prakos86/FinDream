@@ -150,3 +150,108 @@ export const crearAlmacenRest = (projectId: string, token: string, fetchFn: type
     },
   };
 };
+
+// ---- Workload Identity Federation sin llaves ---------------------------------------------------
+// La política de la organización no permite crear llaves JSON de cuentas de servicio. En su lugar, el worker firma
+// un JWT propio (RS256) que Google acepta mediante un proveedor OIDC con JWKS guardado en el proveedor.
+// Pasos: JWT -> STS (token federado) -> IAM Credentials generateAccessToken (token de findream-email-worker).
+
+export interface ConfigWif {
+  project_id: string;
+  service_account_email: string;
+  /** Audiencia del proveedor: https://iam.googleapis.com/projects/<n>/locations/global/workloadIdentityPools/<pool>/providers/<prov> */
+  audience: string;
+  issuer: string;
+  key_id: string;
+  /** Clave privada PKCS#8 en PEM. */
+  private_key: string;
+  /** Sujeto del JWT; debe cumplir la condición del proveedor. Por defecto findream-email-worker. */
+  subject?: string;
+}
+
+export const leerConfigWif = (json: string): ConfigWif => {
+  const c = JSON.parse(json);
+  for (const k of ['project_id', 'service_account_email', 'audience', 'issuer', 'key_id', 'private_key']) {
+    if (typeof c[k] !== 'string' || !c[k]) throw new Error('FIREBASE_WIF_CONFIG incompleto: falta ' + k);
+  }
+  return c;
+};
+
+/** JWT RS256 firmado con la clave privada del worker. */
+export const firmarJwtWif = async (cfg: ConfigWif, ahora = Date.now()): Promise<string> => {
+  const iat = Math.floor(ahora / 1000);
+  const cabecera = b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: cfg.key_id }));
+  const cuerpo = b64url(JSON.stringify({
+    iss: cfg.issuer,
+    sub: cfg.subject || 'findream-email-worker',
+    aud: cfg.audience,
+    iat,
+    exp: iat + 300,
+  }));
+  const clave = await crypto.subtle.importKey('pkcs8', pemABytes(cfg.private_key), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
+  const firma = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', clave, new TextEncoder().encode(cabecera + '.' + cuerpo));
+  return cabecera + '.' + cuerpo + '.' + b64url(firma);
+};
+
+/** Token de acceso de la cuenta de servicio obtenido sin llaves. Devuelve también cuándo vence (ms). */
+export const obtenerTokenWif = async (
+  cfg: ConfigWif,
+  fetchFn: typeof fetch = fetch,
+  ahora = Date.now(),
+): Promise<{ token: string; vence: number }> => {
+  const jwt = await firmarJwtWif(cfg, ahora);
+  const sts = await fetchFn('https://sts.googleapis.com/v1/token', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      grantType: 'urn:ietf:params:oauth:grant-type:token-exchange',
+      requestedTokenType: 'urn:ietf:params:oauth:token-type:access_token',
+      scope: 'https://www.googleapis.com/auth/cloud-platform',
+      subjectTokenType: 'urn:ietf:params:oauth:token-type:jwt',
+      audience: cfg.audience.replace(/^https:/, ''),
+      subjectToken: jwt,
+    }),
+  });
+  if (!sts.ok) throw new Error('STS: ' + sts.status);
+  const sj = await sts.json() as { access_token?: string };
+  if (!sj.access_token) throw new Error('STS: token vacío');
+
+  const ic = await fetchFn(
+    'https://iamcredentials.googleapis.com/v1/projects/-/serviceAccounts/' + encodeURIComponent(cfg.service_account_email) + ':generateAccessToken',
+    {
+      method: 'POST',
+      headers: { authorization: 'Bearer ' + sj.access_token, 'content-type': 'application/json' },
+      body: JSON.stringify({ scope: ['https://www.googleapis.com/auth/datastore'] }),
+    },
+  );
+  if (!ic.ok) throw new Error('IAM Credentials: ' + ic.status);
+  const ij = await ic.json() as { accessToken?: string; expireTime?: string };
+  if (!ij.accessToken) throw new Error('IAM Credentials: token vacío');
+  const vence = ij.expireTime && isFinite(Date.parse(ij.expireTime)) ? Date.parse(ij.expireTime) : ahora + 55 * 60_000;
+  return { token: ij.accessToken, vence };
+};
+
+export interface EnvCredenciales {
+  /** JSON con la configuración WIF (preferido). */
+  FIREBASE_WIF_CONFIG?: string;
+  /** JSON de una cuenta de servicio con llave (alternativa, si existiera). */
+  FIREBASE_SERVICE_ACCOUNT?: string;
+}
+
+/** Token para Firestore y proyecto, usando WIF si está configurado. */
+export const obtenerCredenciales = async (
+  env: EnvCredenciales,
+  fetchFn: typeof fetch = fetch,
+  ahora = Date.now(),
+): Promise<{ token: string; projectId: string; vence: number }> => {
+  if (env.FIREBASE_WIF_CONFIG) {
+    const cfg = leerConfigWif(env.FIREBASE_WIF_CONFIG);
+    const t = await obtenerTokenWif(cfg, fetchFn, ahora);
+    return { ...t, projectId: cfg.project_id };
+  }
+  if (env.FIREBASE_SERVICE_ACCOUNT) {
+    const cuenta = leerCuentaServicio(env.FIREBASE_SERVICE_ACCOUNT);
+    return { token: await obtenerTokenAcceso(cuenta, fetchFn, ahora), projectId: cuenta.project_id, vence: ahora + 55 * 60_000 };
+  }
+  throw new Error('faltan credenciales de Firebase');
+};

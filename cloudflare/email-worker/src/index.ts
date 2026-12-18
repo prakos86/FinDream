@@ -1,13 +1,10 @@
 // Cloudflare Email Worker de FinDream: recibe los avisos reenviados a u-<token>@findream.app.
 // No guarda el correo original. Registra solo el resultado (sin direcciones ni contenido).
 
-import { crearAlmacenRest, leerCuentaServicio, obtenerTokenAcceso } from './firestore';
+import { crearAlmacenRest, obtenerCredenciales, type EnvCredenciales } from './firestore';
 import { procesarCorreo } from './procesar';
 
-export interface Env {
-  /** JSON completo de la cuenta de servicio de Firebase (secreto). */
-  FIREBASE_SERVICE_ACCOUNT: string;
-}
+export type Env = EnvCredenciales;
 
 interface MensajeEmail {
   from: string;
@@ -18,15 +15,17 @@ interface MensajeEmail {
   setReject(motivo: string): void;
 }
 
-let cacheToken: { token: string; vence: number } | null = null;
+// Token en memoria del isolate: se renueva 60 s antes de vencer, así los correos siguientes casi no gastan CPU.
+let cacheToken: { token: string; projectId: string; vence: number } | null = null;
 
-const tokenFirestore = async (cuentaJson: string): Promise<{ token: string; projectId: string }> => {
-  const cuenta = leerCuentaServicio(cuentaJson);
-  if (cacheToken && cacheToken.vence > Date.now() + 60_000) return { token: cacheToken.token, projectId: cuenta.project_id };
-  const token = await obtenerTokenAcceso(cuenta);
-  cacheToken = { token, vence: Date.now() + 55 * 60_000 };
-  return { token, projectId: cuenta.project_id };
+export const tokenFirestore = async (env: Env, fetchFn: typeof fetch = fetch, ahora = Date.now()) => {
+  if (cacheToken && cacheToken.vence > ahora + 60_000) return cacheToken;
+  cacheToken = await obtenerCredenciales(env, fetchFn, ahora);
+  return cacheToken;
 };
+
+/** Solo para pruebas. */
+export const limpiarCacheToken = () => { cacheToken = null; };
 
 export default {
   async email(message: MensajeEmail, env: Env): Promise<void> {
@@ -36,7 +35,7 @@ export default {
         return;
       }
       const raw = await new Response(message.raw).text();
-      const { token, projectId } = await tokenFirestore(env.FIREBASE_SERVICE_ACCOUNT);
+      const { token, projectId } = await tokenFirestore(env);
       const almacen = crearAlmacenRest(projectId, token);
       const r = await procesarCorreo({ para: message.to, de: message.from, raw, tamano: message.rawSize }, almacen);
       console.log(JSON.stringify({ resultado: r.accion, motivo: 'motivo' in r ? r.motivo : undefined,

@@ -8,8 +8,8 @@ account_id = "75c91a73cbba8223e072b1332d1e76f3"
 workers_dev = false
 preview_urls = false
 
-# Secreto (no va aquí): FIREBASE_SERVICE_ACCOUNT = JSON de la cuenta de servicio.
-#   npx wrangler secret put FIREBASE_SERVICE_ACCOUNT
+# Secreto (no va aquí): FIREBASE_WIF_CONFIG = JSON de la federación sin llaves (ver README).
+#   npx wrangler secret put FIREBASE_WIF_CONFIG
 
 [observability]
 enabled = true

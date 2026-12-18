@@ -56,36 +56,48 @@ npm run build       # wrangler deploy --dry-run (no despliega)
 
 ## Despliegue (cuando Prakash lo apruebe)
 
-Nada de esto se ha hecho todavía.
+Ya hecho para pruebas (17 dic 2026):
+- Reglas de Firestore de esta rama desplegadas.
+- TTL de 30 días sobre `correoPendientes.expiraEn` activado.
+- Cuenta de servicio `findream-email-worker@project-08353d86-fe8c-46ce-957.iam.gserviceaccount.com` con `roles/datastore.user`.
+- Federación de identidad (WIF) sin llaves: pool `cloudflare-email-worker`, proveedor OIDC `email-worker-oidc`
+  (emisor `https://findream.app/oidc/email-worker`, JWKS público guardado en el proveedor, condición
+  `assertion.sub == 'findream-email-worker'`), y `roles/iam.workloadIdentityUser` para ese sujeto sobre la cuenta de servicio.
 
-1. **Cuenta de servicio de Firebase** (proyecto `project-08353d86-fe8c-46ce-957`):
-   - Crear una cuenta de servicio dedicada, por ejemplo `findream-email-worker`, con el rol mínimo que permita leer y
-     escribir Firestore (Cloud Datastore User, `roles/datastore.user`).
-   - Crear una llave JSON. Es un secreto: no se guarda en el repositorio.
-   - Nota: las credenciales de administrador no pasan por las reglas de Firestore.
-2. **Secreto del worker:**
+**Sin llaves JSON:** la política de la organización (`iam.disableServiceAccountKeyCreation`) no permite crear llaves de
+cuentas de servicio. Por eso el worker usa WIF: firma un JWT RS256 con su clave privada, lo cambia en STS por un token
+federado y pide a IAM Credentials un token de `findream-email-worker` con permiso solo de Firestore.
+
+Falta:
+
+1. **Secreto del worker:** un solo secreto, `FIREBASE_WIF_CONFIG`, con el JSON
+   `{ project_id, service_account_email, audience, issuer, key_id, subject, private_key }`.
+   La configuración lista está fuera del repositorio, en la máquina de trabajo, con permisos 600.
    ```bash
    cd cloudflare/email-worker
    npx wrangler login                      # cuenta de Cloudflare de Prakash
-   npx wrangler secret put FIREBASE_SERVICE_ACCOUNT   # pegar el JSON completo
+   npx wrangler secret put FIREBASE_WIF_CONFIG < /ruta/findream-email-worker-wif-secret.json
    ```
-3. **Publicar el worker:** `npx wrangler deploy` (usa `wrangler.toml`, cuenta `75c91a73cbba8223e072b1332d1e76f3`).
+   Si algún día existiera una llave JSON de cuenta de servicio, `FIREBASE_SERVICE_ACCOUNT` sigue funcionando como alternativa.
+   El token se guarda en memoria y se renueva 60 s antes de vencer.
+2. **Publicar el worker:** `npx wrangler deploy` (usa `wrangler.toml`, cuenta `75c91a73cbba8223e072b1332d1e76f3`).
    El worker no tiene URL pública: solo recibe correos.
-4. **Email Routing en `findream.app`** (panel de Cloudflare > findream.app > Email > Email Routing):
+3. **Email Routing en `findream.app`** (panel de Cloudflare > findream.app > Email > Email Routing):
    - Activar Email Routing. Cloudflare agrega los registros MX y TXT (SPF) del dominio. Si ya hay otros MX, revisarlos antes.
    - En Routing rules, editar la regla **Catch-all**: acción «Send to a Worker», destino `findream-email-worker`, y activarla.
      Así llegan todas las direcciones `u-<token>@findream.app`. El worker descarta las que no tienen ese formato.
    - No hace falta crear una dirección de destino verificada, porque el worker no reenvía a ningún buzón.
-5. **Reglas de Firestore:** desplegar las reglas de esta rama (`firebase deploy --only firestore:rules`) junto con la app.
-   Hasta entonces, la app no puede crear `correoTokens`.
-6. **Prueba:** activar la función en Mi Cuenta con una cuenta de prueba, configurar el reenvío en Gmail y revisar que
+4. **Prueba:** activar la función en Mi Cuenta con una cuenta de prueba, configurar el reenvío en Gmail y revisar que
    aparezca la verificación y luego el aviso en «Por confirmar». Comprobar en los registros del worker
    (`npx wrangler tail`) si llega `Authentication-Results`; si no llegara, todos los avisos se descartarían por
    `sin_cabecera` y habría que ajustar ese paso.
 
+**Rotar la clave:** generar otro par RSA, agregar la nueva clave pública al JWKS del proveedor (puede convivir con la
+anterior), actualizar `FIREBASE_WIF_CONFIG` con la nueva clave y su `kid`, y después quitar la clave vieja del JWKS.
+
 ## Límites
 
-- Workers Free: 10 ms de CPU por invocación. El worker solo lee MIME y aplica expresiones regulares; hay que medir en la
-  prueba. Si se pasa, Workers Paid cuesta 5 USD al mes.
+- Workers Free: 10 ms de CPU por invocación. Firmar el JWT RS256 y las dos llamadas de WIF solo ocurren cuando no hay
+  token en memoria. Hay que medir en la prueba; si se pasa, Workers Paid cuesta 5 USD al mes.
 - La anonimización de formatos candidatos es heurística: puede quedar algún nombre poco común. Por eso los candidatos
   solo los ve la administración y Prakash los revisa antes de usarlos.
