@@ -226,7 +226,11 @@ describe('dirección de reenvío', () => {
     const html = renderToStaticMarkup(React.createElement(SeccionCargaCorreo, {
       idioma: 'ES', conSesion: true, estado: estado({ activa: true, token: 'abcdefghijkmnpqrstuv' }), onAbrirBandeja: () => {},
     }));
-    expect(html).toContain('u-abcdefghijkmnpqrstuv@findream.app');
+    // B1: la dirección va en dos tramos que no se parten (antes y desde «@»), separados por <wbr>.
+    expect(html.replace(/<[^>]+>/g, '')).toContain('u-abcdefghijkmnpqrstuv@findream.app');
+    expect(html).toContain('<wbr/>');
+    expect(html).toContain('privacidad-correo');
+    expect(html).toContain('El correo completo no se guarda.');
     expect(html).toContain('copiar-direccion');
     expect(html).toContain('Generar otra dirección');
     expect(html).toContain('Cómo configurar el reenvío');
@@ -242,5 +246,7 @@ describe('dirección de reenvío', () => {
     expect(html).toContain('Gmail sent you a verification');
     expect(html).toContain('123456789');
     expect(html).toContain('Confirm forwarding');
+    expect(html).toContain('Copy code');
+    expect(html).toContain('enter this code where Gmail asks for it');
   });
 });

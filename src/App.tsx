@@ -66,7 +66,8 @@ import {
   Briefcase,
   Upload,
   Repeat,
-  Navigation
+  Navigation,
+  Inbox
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -3569,6 +3570,26 @@ export default function App() {
             </div>
           </nav>
         )}
+        {/* B15 (UX PR #59): acceso discreto a «Por confirmar» desde Movimientos, solo si hay avisos del país activo. */}
+        {activeTab === 'finance' && cargaCorreo.activa && Boolean(planUid) && (() => {
+          const paisCorreo = effectiveCountry === 'CL' ? 'CL' : 'CO';
+          const n = cargaCorreo.pendientes.filter(p => p.pais === paisCorreo).length;
+          if (n === 0) return null;
+          const es = selectedLanguage !== 'EN';
+          return (
+            <div className="px-5 pt-3">
+              <button
+                type="button"
+                data-testid="acceso-por-confirmar"
+                onClick={() => setPorConfirmarAbierto(true)}
+                className="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-full border border-teal-200 bg-teal-50 text-[#00796B] text-xs font-bold cursor-pointer hover:bg-teal-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00796B] focus-visible:ring-offset-2"
+              >
+                <Inbox className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>{es ? (n === 1 ? '1 aviso por confirmar' : `${n} avisos por confirmar`) : (n === 1 ? '1 alert to confirm' : `${n} alerts to confirm`)}</span>
+              </button>
+            </div>
+          );
+        })()}
         {activeTab === 'finance' ? (
           <LimiteCargaPantalla idioma={selectedLanguage} onReintentar={() => cargaResumen.reintentar()} recargarSiNoExiste={() => { guardarPestanaParaRecarga(activeTab); return cargaResumen.recargarSiNoExiste(); }}><React.Suspense fallback={<EsqueletoPestana idioma={selectedLanguage} />}>
           <cargaResumen.Vista
@@ -5216,6 +5237,7 @@ export default function App() {
             saveTransacciones(nuevas);
             return true;
           }}
+          onGuardado={() => triggerDynamicIsland(selectedLanguage === 'EN' ? 'Transaction saved' : 'Movimiento guardado', '', true)}
         />
       )}
 

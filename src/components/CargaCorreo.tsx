@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AlertTriangle, Check, Copy, ExternalLink, HelpCircle, Inbox, Mail, Pencil, RefreshCw, Trash2, X } from 'lucide-react';
 import type { Transaccion, TipoMovimiento } from '../types';
@@ -28,6 +28,8 @@ import {
 } from '../correoPendientes';
 import { InputMiles } from './InputMiles';
 import { formatearNumero } from '../formatoMoneda';
+import { fechaLegible, localeFechas } from '../fechas';
+import { traducirCategoria } from '../etiquetas';
 
 // Carga automática desde el correo (Beta): interruptor de activación en Mi Cuenta y bandeja «Por confirmar».
 // Apagada por defecto. Mientras esté apagada no se lee la bandeja y el flujo manual no cambia.
@@ -46,6 +48,9 @@ const TEXTOS = {
     tuDireccion: 'Tu dirección de FinDream para reenviar',
     copiar: 'Copiar',
     copiada: 'Copiada',
+    errorCopiar: 'No se pudo copiar. Mantén pulsada la dirección para copiarla.',
+    privacidad: 'Esta dirección es solo tuya. Solo llegan los correos que decidas reenviar, idealmente los avisos de tu banco. De los avisos que podemos leer guardamos únicamente los datos del movimiento (monto, fecha y comercio) para que los confirmes. Si no podemos leer un aviso, además guardamos su formato sin datos personales (montos, fechas, nombres y números reemplazados) para revisarlo y mejorar la lectura. El correo completo no se guarda. Puedes apagar la función cuando quieras.',
+    apagadaRecordatorio: 'Recuerda quitar en tu correo el filtro o la regla que reenvía los avisos a FinDream. Mientras la función esté apagada, lo que llegue se descarta.',
     regenerar: 'Generar otra dirección',
     regenerarAviso: 'Si generas otra dirección, la anterior deja de recibir. Tendrás que actualizar el reenvío en tu correo.',
     crearDireccion: 'Crear mi dirección',
@@ -56,6 +61,11 @@ const TEXTOS = {
     soloBanco: 'Reenvía solo los avisos de tu banco, nunca todo tu correo.',
     desdeComputador: 'Estos ajustes son más fáciles desde un computador.',
     verificacionTitulo: 'Gmail te envió una verificación',
+    verificacionInstruccion: 'Vuelve a Gmail > Configuración > Reenvío y correo POP/IMAP y escribe este código donde Gmail lo pide. Si prefieres, pulsa «Confirmar reenvío» para abrir el enlace de verificación de Gmail.',
+    verificacionInstruccionSinCodigo: 'Pulsa «Confirmar reenvío» para abrir el enlace de verificación de Gmail y acepta el reenvío.',
+    copiarCodigo: 'Copiar código',
+    codigoCopiado: 'Código copiado',
+    errorCopiarCodigo: 'No se pudo copiar. Mantén pulsado el código para copiarlo.',
     verificacionCodigo: 'Código',
     confirmarReenvio: 'Confirmar reenvío',
     revisarVerificacion: 'Ya lo pedí: revisar si llegó',
@@ -72,8 +82,8 @@ const TEXTOS = {
       ],
       outlook: [
         'Copia tu dirección de FinDream.',
-        'En Outlook.com: Configuración > Correo > Reenvío. Activa el reenvío, pega tu dirección y decide si conservas una copia. Guarda.',
-        'Para reenviar solo los avisos del banco, crea una regla: Configuración > Correo > Reglas > Agregar nueva regla, condición «De» con el remitente de tu banco y acción «Redirigir a» tu dirección de FinDream.',
+        'No actives el reenvío general de Outlook, porque reenviaría todo tu correo.',
+        'Crea una regla para reenviar solo los avisos del banco: Configuración > Correo > Reglas > Agregar nueva regla. Condición «De» con el remitente de tu banco y acción «Redirigir a» tu dirección de FinDream. Guarda.',
         'Haz una compra o transferencia de prueba: el aviso aparecerá en «Por confirmar».',
       ],
       apple: [
@@ -95,6 +105,12 @@ const TEXTOS = {
     vacia: 'No tienes movimientos por confirmar.',
     cargando: 'Cargando…',
     errorCarga: 'No se pudo cargar la bandeja. Revisa tu conexión.',
+    reintentar: 'Reintentar',
+    ingresarMonto: 'Ingresar monto en',
+    descartado: 'Aviso descartado',
+    deshacer: 'Deshacer',
+    otroPais: 'Tienes avisos de',
+    otroPaisFin: 'en el otro país. Cambia de país para verlos.',
     noReconocido: 'No reconocido',
     noReconocidoTexto: 'No pudimos leer este aviso. Puedes ingresar el movimiento a mano o descartarlo.',
     de: 'De',
@@ -141,6 +157,9 @@ const TEXTOS = {
     tuDireccion: 'Your FinDream forwarding address',
     copiar: 'Copy',
     copiada: 'Copied',
+    errorCopiar: 'Could not copy. Press and hold the address to copy it.',
+    privacidad: 'This address is only yours. It only receives the emails you choose to forward, ideally your bank alerts. For alerts we can read, we only save the transaction details (amount, date and merchant) for you to confirm. If we cannot read an alert, we also save its format without personal data (amounts, dates, names and numbers replaced) so it can be reviewed and reading can be improved. The full email is not stored. You can turn this feature off anytime.',
+    apagadaRecordatorio: 'Remember to remove the filter or rule in your email that forwards alerts to FinDream. While this feature is off, anything that arrives is discarded.',
     regenerar: 'Generate a new address',
     regenerarAviso: 'If you generate a new address, the old one stops receiving. You will need to update forwarding in your email.',
     crearDireccion: 'Create my address',
@@ -151,6 +170,11 @@ const TEXTOS = {
     soloBanco: 'Forward only your bank alerts, never all your email.',
     desdeComputador: 'These settings are easier from a computer.',
     verificacionTitulo: 'Gmail sent you a verification',
+    verificacionInstruccion: 'Go back to Gmail > Settings > Forwarding and POP/IMAP and enter this code where Gmail asks for it. Or tap “Confirm forwarding” to open the Gmail verification link.',
+    verificacionInstruccionSinCodigo: 'Tap “Confirm forwarding” to open the Gmail verification link and accept forwarding.',
+    copiarCodigo: 'Copy code',
+    codigoCopiado: 'Code copied',
+    errorCopiarCodigo: 'Could not copy. Press and hold the code to copy it.',
     verificacionCodigo: 'Code',
     confirmarReenvio: 'Confirm forwarding',
     revisarVerificacion: 'I requested it: check if it arrived',
@@ -167,8 +191,8 @@ const TEXTOS = {
       ],
       outlook: [
         'Copy your FinDream address.',
-        'In Outlook.com: Settings > Mail > Forwarding. Turn on forwarding, paste your address and choose whether to keep a copy. Save.',
-        'To forward only bank alerts, create a rule: Settings > Mail > Rules > Add new rule, condition “From” with your bank sender and action “Redirect to” your FinDream address.',
+        'Do not turn on Outlook’s general forwarding, because it would forward all your email.',
+        'Create a rule to forward only bank alerts: Settings > Mail > Rules > Add new rule. Condition “From” with your bank sender and action “Redirect to” your FinDream address. Save.',
         'Make a test purchase or transfer: the alert will appear in “To confirm”.',
       ],
       apple: [
@@ -190,6 +214,12 @@ const TEXTOS = {
     vacia: 'You have no transactions to confirm.',
     cargando: 'Loading…',
     errorCarga: 'The inbox could not be loaded. Check your connection.',
+    reintentar: 'Try again',
+    ingresarMonto: 'Enter amount in',
+    descartado: 'Alert discarded',
+    deshacer: 'Undo',
+    otroPais: 'You have alerts from',
+    otroPaisFin: 'in your other country. Switch country to see them.',
     noReconocido: 'Not recognized',
     noReconocidoTexto: 'We could not read this alert. You can add the transaction manually or discard it.',
     de: 'From',
@@ -227,6 +257,21 @@ const TEXTOS = {
     } as Record<string, string>,
   },
 };
+
+/**
+ * Fecha visible de la carga desde el correo (QA PR #59): un instante ISO con hora (ultimoCorreoEn, recibidoEn)
+ * se muestra en el día LOCAL del usuario (a las 10:25 PM del 17 en Bogotá ya es 18 en UTC). Una fecha sola
+ * YYYY-MM-DD (p.fecha) se lee como día local, sin correrse.
+ */
+export const fechaCorreoVisible = (valor: string, idioma: Idioma): string => {
+  if (/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(valor)) return fechaLegible(valor, idioma);
+  const d = new Date(valor);
+  if (isNaN(d.getTime())) return fechaLegible(valor, idioma);
+  return d.toLocaleDateString(localeFechas(idioma), { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+/** Foco visible con teclado (B5). */
+const FOCO = 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#00796B] focus-visible:ring-offset-2';
 
 export const textosCargaCorreo = (idioma: Idioma) => TEXTOS[idioma === 'EN' ? 'EN' : 'ES'];
 
@@ -433,14 +478,16 @@ export const useCargaCorreo = (uid: string | null): EstadoCargaCorreo => {
 
 interface SeccionProps {
   idioma: Idioma;
+  pais?: Pais;
   conSesion: boolean;
   estado: EstadoCargaCorreo;
   onAbrirBandeja: () => void;
 }
 
-export const SeccionCargaCorreo: React.FC<SeccionProps> = ({ idioma, conSesion, estado, onAbrirBandeja }) => {
+export const SeccionCargaCorreo: React.FC<SeccionProps> = ({ idioma, pais, conSesion, estado, onAbrirBandeja }) => {
   const t = textosCargaCorreo(idioma);
   const [error, setError] = useState(false);
+  const [apagadaAhora, setApagadaAhora] = useState(false);
   const activa = conSesion && estado.activa;
   return (
     <div data-testid="seccion-carga-correo" className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
@@ -460,14 +507,25 @@ export const SeccionCargaCorreo: React.FC<SeccionProps> = ({ idioma, conSesion, 
           aria-label={t.activar}
           data-testid="interruptor-carga-correo"
           disabled={!conSesion || estado.cargandoAjustes}
-          onClick={async () => { setError(false); const ok = await estado.cambiarActiva(!activa); if (!ok) setError(true); }}
-          className={`relative shrink-0 w-12 h-7 rounded-full transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${activa ? 'bg-[#00796B]' : 'bg-slate-300'}`}
+          onClick={async () => {
+            setError(false);
+            const apagar = activa;
+            const ok = await estado.cambiarActiva(!activa);
+            if (!ok) setError(true);
+            else setApagadaAhora(apagar && Boolean(estado.token));
+          }}
+          className={`relative shrink-0 w-14 min-h-[44px] flex items-center justify-center rounded-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${FOCO}`}
         >
-          <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${activa ? 'left-6' : 'left-1'}`} />
+          <span aria-hidden="true" className={`relative block w-12 h-7 rounded-full transition ${activa ? 'bg-[#00796B]' : 'bg-slate-300'}`}>
+            <span className={`absolute top-1 w-5 h-5 rounded-full bg-white shadow transition-all ${activa ? 'left-6' : 'left-1'}`} />
+          </span>
         </button>
       </div>
       <p className="text-xs text-slate-600">{!conSesion ? t.necesitaSesion : activa ? t.encendida : t.apagada}</p>
-      {activa && <AsistenteReenvio idioma={idioma} estado={estado} onAbrirBandeja={onAbrirBandeja} />}
+      {activa && <AsistenteReenvio idioma={idioma} estado={estado} onAbrirBandeja={onAbrirBandeja} pais={pais} />}
+      {!activa && apagadaAhora && conSesion && (
+        <p role="status" data-testid="recordatorio-apagar" className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{t.apagadaRecordatorio}</p>
+      )}
       {error && <p role="alert" className="text-xs font-bold text-rose-700">{t.errorGuardar}</p>}
     </div>
   );
@@ -498,9 +556,12 @@ const copiarTexto = async (texto: string): Promise<boolean> => {
   }
 };
 
-export const AsistenteReenvio: React.FC<{ idioma: Idioma; estado: EstadoCargaCorreo; onAbrirBandeja: () => void }> = ({ idioma, estado, onAbrirBandeja }) => {
+export const AsistenteReenvio: React.FC<{ idioma: Idioma; pais?: Pais; estado: EstadoCargaCorreo; onAbrirBandeja: () => void }> = ({ idioma, pais, estado, onAbrirBandeja }) => {
   const t = textosCargaCorreo(idioma);
   const [copiada, setCopiada] = useState(false);
+  const [falloCopiar, setFalloCopiar] = useState(false);
+  const [codigoCopiado, setCodigoCopiado] = useState(false);
+  const [falloCopiarCodigo, setFalloCopiarCodigo] = useState(false);
   const [pasos, setPasos] = useState(false);
   const [proveedor, setProveedor] = useState<Proveedor>('gmail');
   const [confirmarRegenerar, setConfirmarRegenerar] = useState(false);
@@ -509,8 +570,20 @@ export const AsistenteReenvio: React.FC<{ idioma: Idioma; estado: EstadoCargaCor
 
   const copiar = async () => {
     if (!direccion) return;
+    setFalloCopiar(false);
     if (await copiarTexto(direccion)) { setCopiada(true); setTimeout(() => setCopiada(false), 2000); }
+    else setFalloCopiar(true);
   };
+  const copiarCodigo = async () => {
+    const codigo = estado.verificacion?.codigo;
+    if (!codigo) return;
+    setFalloCopiarCodigo(false);
+    if (await copiarTexto(codigo)) { setCodigoCopiado(true); setTimeout(() => setCodigoCopiado(false), 2000); }
+    else setFalloCopiarCodigo(true);
+  };
+  const pendientesPais = pais ? estado.pendientes.filter(p => p.pais === pais).length : estado.pendientes.length;
+  const pendientesOtroPais = estado.pendientes.length - pendientesPais;
+  const corte = direccion.indexOf('@');
   const regenerar = async () => {
     setError(false);
     const ok = await estado.regenerarDireccion();
@@ -523,22 +596,30 @@ export const AsistenteReenvio: React.FC<{ idioma: Idioma; estado: EstadoCargaCor
       <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-2">
         <p className="text-[11px] font-black text-slate-700 uppercase tracking-wider">{t.tuDireccion}</p>
         {direccion ? (
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-            <code data-testid="direccion-reenvio" className="flex-1 min-w-0 break-all rounded-lg bg-white border border-slate-200 px-2 py-2 text-xs font-bold text-slate-800 select-all">{direccion}</code>
+          <>
+          <div className="flex flex-col gap-2">
+            <code data-testid="direccion-reenvio" className="block rounded-lg bg-white border border-slate-200 px-2 py-2 text-xs font-bold text-slate-800 select-all">
+              <span className="whitespace-nowrap">{direccion.slice(0, corte)}</span><wbr /><span className="whitespace-nowrap">{direccion.slice(corte)}</span>
+            </code>
             <button type="button" onClick={copiar} data-testid="copiar-direccion"
-              className="min-h-[40px] px-3 rounded-xl bg-[#00796B] text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1">
+              className={`self-start min-h-[44px] px-4 rounded-xl bg-[#00796B] text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1 ${FOCO}`}>
               {copiada ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
               {copiada ? t.copiada : t.copiar}
             </button>
+            <span className="sr-only" aria-live="polite">{copiada ? t.copiada : ''}</span>
+            {falloCopiar && <p role="alert" className="text-[11px] font-bold text-rose-700">{t.errorCopiar}</p>}
           </div>
+          <p data-testid="privacidad-correo" className="text-[11px] leading-relaxed text-slate-600">{t.privacidad}</p>
+          </>
         ) : (
           <button type="button" disabled={estado.generandoDireccion} onClick={regenerar} data-testid="crear-direccion"
-            className="w-full min-h-[40px] rounded-xl bg-[#00796B] text-white text-xs font-black cursor-pointer disabled:opacity-50">
+            className={`w-full min-h-[44px] rounded-xl bg-[#00796B] text-white text-xs font-black cursor-pointer disabled:opacity-50 ${FOCO}`}>
             {estado.generandoDireccion ? t.generando : t.crearDireccion}
           </button>
         )}
+        {!direccion && <p data-testid="privacidad-correo" className="text-[11px] leading-relaxed text-slate-600">{t.privacidad}</p>}
         {direccion && !confirmarRegenerar && (
-          <button type="button" onClick={() => setConfirmarRegenerar(true)} className="text-[11px] font-bold text-slate-600 underline cursor-pointer flex items-center gap-1">
+          <button type="button" onClick={() => setConfirmarRegenerar(true)} className={`min-h-[44px] px-1 text-xs font-bold text-slate-700 underline cursor-pointer flex items-center gap-1 rounded ${FOCO}`}>
             <RefreshCw className="w-3 h-3" aria-hidden="true" />{t.regenerar}
           </button>
         )}
@@ -546,25 +627,35 @@ export const AsistenteReenvio: React.FC<{ idioma: Idioma; estado: EstadoCargaCor
           <div className="space-y-2">
             <p className="text-[11px] text-amber-800">{t.regenerarAviso}</p>
             <div className="flex gap-2">
-              <button type="button" disabled={estado.generandoDireccion} onClick={regenerar} className="min-h-[36px] px-3 rounded-xl bg-amber-600 text-white text-xs font-black cursor-pointer disabled:opacity-50">{t.regenerar}</button>
-              <button type="button" onClick={() => setConfirmarRegenerar(false)} className="min-h-[36px] px-3 rounded-xl border border-slate-200 text-xs font-black text-slate-700 cursor-pointer">{t.cancelar}</button>
+              <button type="button" disabled={estado.generandoDireccion} onClick={regenerar} className={`min-h-[44px] px-3 rounded-xl bg-amber-700 text-white text-xs font-black cursor-pointer disabled:opacity-50 ${FOCO}`}>{t.regenerar}</button>
+              <button type="button" onClick={() => setConfirmarRegenerar(false)} className={`min-h-[44px] px-3 rounded-xl border border-slate-200 text-xs font-black text-slate-700 cursor-pointer ${FOCO}`}>{t.cancelar}</button>
             </div>
           </div>
         )}
         {estado.ultimoCorreoEn && (
-          <p className="text-[11px] text-slate-500">{t.ultimoAviso}: {estado.ultimoCorreoEn.slice(0, 10)}</p>
+          <p className="text-[11px] text-slate-500">{t.ultimoAviso}: {fechaCorreoVisible(estado.ultimoCorreoEn, idioma)}</p>
         )}
       </div>
 
       {estado.verificacion && (
         <div className="rounded-xl border border-sky-200 bg-sky-50 p-3 space-y-2" data-testid="verificacion-gmail">
           <p className="text-xs font-black text-sky-900">{t.verificacionTitulo}</p>
+          <p className="text-xs text-sky-900">{estado.verificacion.codigo ? t.verificacionInstruccion : t.verificacionInstruccionSinCodigo}</p>
           {estado.verificacion.codigo && (
-            <p className="text-xs text-sky-900">{t.verificacionCodigo}: <code className="font-black select-all">{estado.verificacion.codigo}</code></p>
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-xs text-sky-900">{t.verificacionCodigo}: <code className="text-sm font-black select-all tracking-wider">{estado.verificacion.codigo}</code></p>
+              <button type="button" onClick={copiarCodigo} data-testid="copiar-codigo"
+                className={`min-h-[44px] px-3 rounded-xl border border-sky-300 bg-white text-sky-900 text-xs font-black cursor-pointer flex items-center gap-1 ${FOCO}`}>
+                {codigoCopiado ? <Check className="w-3.5 h-3.5" aria-hidden="true" /> : <Copy className="w-3.5 h-3.5" aria-hidden="true" />}
+                {codigoCopiado ? t.codigoCopiado : t.copiarCodigo}
+              </button>
+              <span className="sr-only" aria-live="polite">{codigoCopiado ? t.codigoCopiado : ''}</span>
+            </div>
           )}
+          {falloCopiarCodigo && <p role="alert" className="text-[11px] font-bold text-rose-700">{t.errorCopiarCodigo}</p>}
           {estado.verificacion.enlace && (
             <a href={estado.verificacion.enlace} target="_blank" rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 min-h-[36px] px-3 rounded-xl bg-sky-700 text-white text-xs font-black">
+              className={`inline-flex items-center gap-1 min-h-[44px] px-3 rounded-xl bg-sky-700 text-white text-xs font-black ${FOCO}`}>
               <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />{t.confirmarReenvio}
             </a>
           )}
@@ -572,7 +663,7 @@ export const AsistenteReenvio: React.FC<{ idioma: Idioma; estado: EstadoCargaCor
       )}
 
       <button type="button" onClick={() => { setPasos(v => !v); if (!pasos) void estado.recargarAjustes(); }} aria-expanded={pasos}
-        className="w-full min-h-[40px] rounded-xl border border-slate-200 text-xs font-black text-slate-700 cursor-pointer">
+        className={`w-full min-h-[44px] rounded-xl border border-slate-200 text-xs font-black text-slate-700 cursor-pointer ${FOCO}`}>
         {pasos ? t.ocultarPasos : t.comoConfigurar}
       </button>
       {pasos && (
@@ -580,7 +671,7 @@ export const AsistenteReenvio: React.FC<{ idioma: Idioma; estado: EstadoCargaCor
           <div className="flex gap-1" role="tablist">
             {(['gmail', 'outlook', 'apple'] as Proveedor[]).map(pv => (
               <button key={pv} type="button" role="tab" aria-selected={proveedor === pv} onClick={() => setProveedor(pv)}
-                className={'flex-1 min-h-[36px] rounded-lg border text-[11px] font-black cursor-pointer ' + (proveedor === pv ? 'bg-[#00796B] text-white border-[#00796B]' : 'bg-white text-slate-700 border-slate-200')}>
+                className={'flex-1 min-h-[44px] rounded-lg border text-[11px] font-black cursor-pointer ' + FOCO + ' ' + (proveedor === pv ? 'bg-[#00796B] text-white border-[#00796B]' : 'bg-white text-slate-700 border-slate-200')}>
                 {t.proveedores[pv]}
               </button>
             ))}
@@ -591,7 +682,7 @@ export const AsistenteReenvio: React.FC<{ idioma: Idioma; estado: EstadoCargaCor
           </ol>
           <p className="text-[11px] text-slate-500">{t.desdeComputador}</p>
           {proveedor === 'gmail' && !estado.verificacion && (
-            <button type="button" onClick={() => void estado.recargarAjustes()} className="text-[11px] font-bold text-[#00796B] underline cursor-pointer">{t.revisarVerificacion}</button>
+            <button type="button" onClick={() => void estado.recargarAjustes()} className={`min-h-[44px] text-[11px] font-bold text-[#00796B] underline cursor-pointer rounded ${FOCO}`}>{t.revisarVerificacion}</button>
           )}
         </div>
       )}
@@ -600,14 +691,17 @@ export const AsistenteReenvio: React.FC<{ idioma: Idioma; estado: EstadoCargaCor
         type="button"
         data-testid="abrir-por-confirmar"
         onClick={onAbrirBandeja}
-        className="w-full min-h-[44px] py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-black text-xs rounded-xl cursor-pointer transition flex items-center justify-center gap-1.5"
+        className={`w-full min-h-[44px] py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-black text-xs rounded-xl cursor-pointer transition flex items-center justify-center gap-1.5 ${FOCO}`}
       >
         <Inbox className="w-4 h-4" aria-hidden="true" />
         <span>{t.verBandeja}</span>
-        {estado.pendientes.length > 0 && (
-          <span className="ml-1 rounded-full bg-[#00796B] text-white text-[10px] px-1.5 py-0.5">{estado.pendientes.length}</span>
+        {pendientesPais > 0 && (
+          <span className="ml-1 rounded-full bg-[#00796B] text-white text-[10px] px-1.5 py-0.5">{pendientesPais}</span>
         )}
       </button>
+      {pendientesOtroPais > 0 && pais && (
+        <p className="text-[11px] text-slate-600" data-testid="pendientes-otro-pais">{t.otroPais} {pais === 'CO' ? 'Chile' : 'Colombia'} {t.otroPaisFin} ({pendientesOtroPais})</p>
+      )}
       {error && <p role="alert" className="text-xs font-bold text-rose-700">{t.errorDireccion}</p>}
     </div>
   );
@@ -641,10 +735,45 @@ export const BandejaPorConfirmar: React.FC<BandejaProps> = ({
   const [form, setForm] = useState<ConfirmacionPendiente | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState<string | null>(null);
+  // B3: al descartar, el aviso se oculta y se borra unos segundos después, para poder deshacer.
+  const [descartados, setDescartados] = useState<string[]>([]);
+  const temporizadores = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  const quitarRef = useRef(estado.quitar);
+  quitarRef.current = estado.quitar;
+  const botonCerrar = useRef<HTMLButtonElement>(null);
+  const onCerrarRef = useRef(onCerrar);
+  onCerrarRef.current = onCerrar;
 
   useEffect(() => { if (abierta) { setEditando(null); setForm(null); setError(null); void estado.recargar(); } }, [abierta]);
 
-  const visibles = useMemo(() => estado.pendientes.filter(p => p.pais === pais), [estado.pendientes, pais]);
+  const borrarDefinitivo = useCallback((id: string) => {
+    const tm = temporizadores.current.get(id);
+    if (tm) clearTimeout(tm);
+    temporizadores.current.delete(id);
+    void quitarRef.current(id)
+      .then(() => setDescartados(d => d.filter(x => x !== id)))
+      .catch(() => setDescartados(d => d.filter(x => x !== id)));
+  }, []);
+  const borrarTodosLosDescartados = useCallback(() => {
+    for (const id of Array.from(temporizadores.current.keys())) borrarDefinitivo(id);
+  }, [borrarDefinitivo]);
+  useEffect(() => { if (!abierta) borrarTodosLosDescartados(); }, [abierta, borrarTodosLosDescartados]);
+  useEffect(() => () => { for (const id of Array.from(temporizadores.current.keys())) { clearTimeout(temporizadores.current.get(id)); void quitarRef.current(id).catch(() => {}); } }, []);
+
+  // B4: Esc cierra la bandeja y el foco entra al abrirla; al cerrar vuelve a donde estaba.
+  useEffect(() => {
+    if (!abierta) return;
+    const previo = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null;
+    botonCerrar.current?.focus();
+    const alPulsar = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onCerrarRef.current(); } };
+    document.addEventListener('keydown', alPulsar);
+    return () => {
+      document.removeEventListener('keydown', alPulsar);
+      if (previo && typeof previo.focus === 'function' && document.contains(previo)) previo.focus();
+    };
+  }, [abierta]);
+
+  const visibles = useMemo(() => estado.pendientes.filter(p => p.pais === pais && !descartados.includes(p.id)), [estado.pendientes, pais, descartados]);
 
   if (!abierta) return null;
 
@@ -668,40 +797,58 @@ export const BandejaPorConfirmar: React.FC<BandejaProps> = ({
     }
   };
 
-  const descartar = async (p: PendienteCorreo) => {
-    setOcupado(p.id);
+  const descartar = (p: PendienteCorreo) => {
     setError(null);
-    try {
-      await estado.quitar(p.id);
-      if (editando === p.id) { setEditando(null); setForm(null); }
-    } catch {
-      setError(t.errorAccion);
-    } finally {
-      setOcupado(null);
-    }
+    if (editando === p.id) { setEditando(null); setForm(null); }
+    setDescartados(d => (d.includes(p.id) ? d : [...d, p.id]));
+    const previo = temporizadores.current.get(p.id);
+    if (previo) clearTimeout(previo);
+    temporizadores.current.set(p.id, setTimeout(() => borrarDefinitivo(p.id), 7000));
+  };
+  const deshacerDescarte = () => {
+    for (const tm of temporizadores.current.values()) clearTimeout(tm);
+    temporizadores.current.clear();
+    setDescartados([]);
   };
 
   const contenido = (
-    <div className="fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-slate-900/50" role="dialog" aria-modal="true" aria-label={t.bandeja} data-testid="bandeja-por-confirmar">
-      <div className="w-full sm:max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-xl p-4 space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-black text-slate-800 uppercase tracking-wider">
-            <Inbox className="w-4 h-4 text-[#00796B]" aria-hidden="true" />
+    <div className={`fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-slate-900/50`} role="dialog" aria-modal="true" aria-label={t.bandeja} data-testid="bandeja-por-confirmar">
+      <div className={`w-full sm:max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-xl p-4 space-y-3`}>
+        <div className={`flex items-center justify-between gap-2`}>
+          <h2 className={`flex items-center gap-2 text-sm font-black text-slate-800 uppercase tracking-wider`}>
+            <Inbox className={`w-4 h-4 text-[#00796B]`} aria-hidden="true" />
             {t.bandeja}
             <InsigniaBeta idioma={idioma} />
           </h2>
-          <button type="button" onClick={onCerrar} aria-label={t.cerrar} className="p-2 rounded-full hover:bg-slate-100 cursor-pointer">
-            <X className="w-5 h-5 text-slate-600" aria-hidden="true" />
+          <button ref={botonCerrar} type="button" onClick={onCerrar} aria-label={t.cerrar} className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-slate-100 cursor-pointer ${FOCO}`}>
+            <X className={`w-5 h-5 text-slate-600`} aria-hidden="true" />
           </button>
         </div>
-        {estado.cargandoPendientes && <p className="text-xs text-slate-500">{t.cargando}</p>}
-        {estado.errorPendientes && <p role="alert" className="text-xs font-bold text-rose-700">{t.errorCarga}</p>}
-        <p className="text-[11px] text-slate-500" data-testid="nota-vencimiento">{t.notaVencimiento}</p>
-        {!estado.cargandoPendientes && !estado.errorPendientes && visibles.length === 0 && (
-          <p data-testid="bandeja-vacia" className="text-sm text-slate-600 py-6 text-center">{t.vacia}</p>
+        {estado.cargandoPendientes && <p className={`text-xs text-slate-500`}>{t.cargando}</p>}
+        {estado.errorPendientes && (
+          <div className={`space-y-2`}>
+            <p role="alert" className={`text-xs font-bold text-rose-700`}>{t.errorCarga}</p>
+            <button type="button" onClick={() => void estado.recargar()} disabled={estado.cargandoPendientes} data-testid="reintentar-bandeja"
+              className={`min-h-[44px] px-4 rounded-xl border border-slate-300 text-xs font-black text-slate-700 cursor-pointer disabled:opacity-50 ${FOCO}`}>
+              {t.reintentar}
+            </button>
+          </div>
         )}
-        {error && <p role="alert" className="text-xs font-bold text-rose-700">{error}</p>}
-        <ul className="space-y-3">
+        <p className={`text-[11px] text-slate-500`} data-testid="nota-vencimiento">{t.notaVencimiento}</p>
+        {!estado.cargandoPendientes && !estado.errorPendientes && visibles.length === 0 && (
+          <p data-testid="bandeja-vacia" className={`text-sm text-slate-600 py-6 text-center`}>{t.vacia}</p>
+        )}
+        {error && <p role="alert" className={`text-xs font-bold text-rose-700`}>{error}</p>}
+        {descartados.length > 0 && (
+          <div role="status" data-testid="aviso-descartado" className={`flex items-center justify-between gap-2 rounded-xl bg-slate-800 text-white px-3 py-1 text-xs font-bold`}>
+            <span>{t.descartado}</span>
+            <button type="button" onClick={deshacerDescarte} data-testid="deshacer-descarte"
+              className={`min-h-[44px] px-3 rounded-lg underline font-black cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white`}>
+              {t.deshacer}
+            </button>
+          </div>
+        )}
+        <ul className={`space-y-3`}>
           {visibles.map(p => {
             const marcas = marcasConDuplicado(p, transacciones);
             const enEdicion = editando === p.id && form;
@@ -710,22 +857,22 @@ export const BandejaPorConfirmar: React.FC<BandejaProps> = ({
             const dias = diasParaVencer(p);
             return (
               <li key={p.id} data-testid={p.reconocido ? 'pendiente-reconocido' : 'pendiente-no-reconocido'} className={`rounded-2xl border p-3 space-y-2 ${p.reconocido ? 'border-slate-200' : 'border-dashed border-slate-300 bg-slate-50'}`}>
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                <div className={`flex items-start justify-between gap-2`}>
+                  <div className={`min-w-0`}>
                     {!p.reconocido ? (
-                      <p className="flex items-center gap-1 text-xs font-black text-slate-700"><HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />{t.noReconocido}</p>
+                      <p className={`flex items-center gap-1 text-xs font-black text-slate-700`}><HelpCircle className="w-3.5 h-3.5" aria-hidden="true" />{t.noReconocido}</p>
                     ) : (
-                      <p className="text-xs font-bold text-slate-500">{p.subtipo ? t.subtipos[p.subtipo] : p.tipo === 'Ingreso' ? t.ingreso : t.gasto}{p.banco ? ' · ' + p.banco : ''}</p>
+                      <p className={`text-xs font-bold text-slate-500`}>{p.subtipo ? t.subtipos[p.subtipo] : p.tipo === 'Ingreso' ? t.ingreso : t.gasto}{p.banco ? ' · ' + p.banco : ''}</p>
                     )}
                     {p.reconocido && (
-                      <p className="text-sm font-black text-slate-900 break-words">{p.descripcion}</p>
+                      <p className={`text-sm font-black text-slate-900 break-words`}>{p.descripcion}</p>
                     )}
                     {!p.reconocido && (
-                      <p className="text-xs text-slate-600">{t.noReconocidoTexto}</p>
+                      <p className={`text-xs text-slate-600`}>{t.noReconocidoTexto}</p>
                     )}
-                    <p className="text-[11px] text-slate-500">
-                      {[p.fecha || p.recibidoEn.slice(0, 10), p.hora, !p.reconocido && (p.banco || p.remitenteDominio) ? t.de + ' ' + (p.banco || p.remitenteDominio) : null].filter(Boolean).join(' · ')}
-                      {dias <= 7 && <span className="text-slate-400"> · {t.venceEn} {dias} {dias === 1 ? t.dia : t.dias}</span>}
+                    <p className={`text-[11px] text-slate-500`}>
+                      {[fechaCorreoVisible(p.fecha || p.recibidoEn, idioma), p.hora, !p.reconocido && (p.banco || p.remitenteDominio) ? t.de + ' ' + (p.banco || p.remitenteDominio) : null].filter(Boolean).join(' · ')}
+                      {dias <= 7 && <span className={dias <= 3 ? 'font-semibold text-amber-800' : 'text-slate-600'}> · {t.venceEn} {dias} {dias === 1 ? t.dia : t.dias}</span>}
                     </p>
                   </div>
                   {p.reconocido && p.monto !== undefined && (
@@ -735,77 +882,77 @@ export const BandejaPorConfirmar: React.FC<BandejaProps> = ({
                   )}
                 </div>
                 {marcas.length > 0 && (
-                  <ul className="space-y-1">
+                  <ul className={`space-y-1`}>
                     {marcas.map(m => (
-                      <li key={m} data-testid={'marca-' + m} className="flex items-start gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
-                        <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" aria-hidden="true" />
+                      <li key={m} data-testid={'marca-' + m} className={`flex items-start gap-1 text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1`}>
+                        <AlertTriangle className={`w-3 h-3 mt-0.5 shrink-0`} aria-hidden="true" />
                         <span>{t.marcas[m]}</span>
                       </li>
                     ))}
                   </ul>
                 )}
                 {enEdicion && form && (
-                  <div className="space-y-2 pt-1">
+                  <div className={`space-y-2 pt-1`}>
                     {otraMoneda && p.monto !== undefined && (
-                      <p className="text-[11px] text-amber-800">{t.otraMonedaAviso} {monedaPais} ({formatoMonto(p.monto, p.moneda || '', idioma)}).</p>
+                      <p className={`text-[11px] text-amber-800`}>{t.otraMonedaAviso} {monedaPais} ({formatoMonto(p.monto, p.moneda || '', idioma)}).</p>
                     )}
-                    <div className="flex gap-2" role="group" aria-label={t.tipo}>
+                    <div className={`flex gap-2`} role="group" aria-label={t.tipo}>
                       {(['Gasto', 'Ingreso'] as TipoMovimiento[]).map(tp => (
                         <button key={tp} type="button" aria-pressed={form.tipo === tp}
                           onClick={() => setForm({ ...form, tipo: tp, categoria: tp === 'Gasto' ? form.categoria : undefined })}
-                          className={`flex-1 min-h-[40px] rounded-xl border text-xs font-black cursor-pointer ${form.tipo === tp ? 'bg-[#00796B] text-white border-[#00796B]' : 'bg-white text-slate-700 border-slate-200'}`}>
+                          className={`flex-1 min-h-[44px] rounded-xl border text-xs font-black cursor-pointer ${FOCO} ${form.tipo === tp ? 'bg-[#00796B] text-white border-[#00796B]' : 'bg-white text-slate-700 border-slate-200'}`}>
                           {tp === 'Gasto' ? t.gasto : t.ingreso}
                         </button>
                       ))}
                     </div>
-                    <label className="block text-[11px] font-bold text-slate-600">{t.monto} ({monedaPais})
+                    <label className={`block text-[11px] font-bold text-slate-600`}>{t.monto} ({monedaPais})
                       <InputMiles valor={form.monto || null} onValor={n => setForm({ ...form, monto: n })} inputMode="numeric"
-                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                        className={`mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm`} />
                     </label>
-                    <label className="block text-[11px] font-bold text-slate-600">{t.fecha}
+                    <label className={`block text-[11px] font-bold text-slate-600`}>{t.fecha}
                       <input type="date" value={form.fecha} onChange={e => setForm({ ...form, fecha: e.target.value })}
-                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                        className={`mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm ${FOCO}`} />
                     </label>
-                    <label className="block text-[11px] font-bold text-slate-600">{t.descripcion}
+                    <label className={`block text-[11px] font-bold text-slate-600`}>{t.descripcion}
                       <input type="text" value={form.descripcion} maxLength={200} onChange={e => setForm({ ...form, descripcion: e.target.value })}
-                        className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm" />
+                        className={`mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm ${FOCO}`} />
                     </label>
                     {form.tipo === 'Gasto' && categorias.length > 0 && (
-                      <label className="block text-[11px] font-bold text-slate-600">{t.categoria}
+                      <label className={`block text-[11px] font-bold text-slate-600`}>{t.categoria}
                         <select value={form.categoria || 'Otros'} onChange={e => setForm({ ...form, categoria: e.target.value })}
-                          className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white">
-                          {(categorias.includes(form.categoria || '') || !form.categoria ? categorias : [form.categoria, ...categorias]).map(c => <option key={c} value={c}>{c}</option>)}
+                          className={`mt-1 w-full rounded-xl border border-slate-200 px-3 py-2 text-sm bg-white ${FOCO}`}>
+                          {(categorias.includes(form.categoria || '') || !form.categoria ? categorias : [form.categoria, ...categorias]).map(c => <option key={c} value={c}>{traducirCategoria(c, idioma)}</option>)}
                         </select>
                       </label>
                     )}
                   </div>
                 )}
-                <div className="flex flex-wrap gap-2 pt-1">
+                <div className={`flex flex-wrap gap-2 pt-1`}>
                   {enEdicion && form ? (
                     <>
                       <button type="button" disabled={ocupado === p.id} onClick={() => confirmar(p, form)}
-                        className="flex-1 min-h-[40px] rounded-xl bg-[#00796B] text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50">
+                        className={`flex-1 min-h-[44px] rounded-xl bg-[#00796B] text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50 ${FOCO}`}>
                         <Check className="w-3.5 h-3.5" aria-hidden="true" />{t.guardar}
                       </button>
                       <button type="button" onClick={() => { setEditando(null); setForm(null); setError(null); }}
-                        className="min-h-[40px] px-3 rounded-xl border border-slate-200 text-xs font-black text-slate-700 cursor-pointer">{t.cancelar}</button>
+                        className={`min-h-[44px] px-3 rounded-xl border border-slate-200 text-xs font-black text-slate-700 cursor-pointer ${FOCO}`}>{t.cancelar}</button>
                     </>
                   ) : (
                     <>
                       <button type="button" disabled={ocupado === p.id} onClick={() => (p.reconocido && !otraMoneda ? confirmar(p, confirmacionInicial(p)) : empezarEdicion(p))}
-                        className="flex-1 min-h-[40px] rounded-xl bg-[#00796B] text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50">
-                        <Check className="w-3.5 h-3.5" aria-hidden="true" />{p.reconocido ? t.confirmar : t.ingresar}
+                        className={`flex-1 min-h-[44px] rounded-xl bg-[#00796B] text-white text-xs font-black cursor-pointer flex items-center justify-center gap-1 disabled:opacity-50 ${FOCO}`}>
+                        <Check className="w-3.5 h-3.5" aria-hidden="true" />{p.reconocido ? (otraMoneda ? t.ingresarMonto + ' ' + monedaPais : t.confirmar) : t.ingresar}
                       </button>
                       {p.reconocido && (
                         <button type="button" onClick={() => empezarEdicion(p)}
-                          className="min-h-[40px] px-3 rounded-xl border border-slate-200 text-xs font-black text-slate-700 cursor-pointer flex items-center gap-1">
+                          className={`min-h-[44px] px-3 rounded-xl border border-slate-200 text-xs font-black text-slate-700 cursor-pointer flex items-center gap-1 ${FOCO}`}>
                           <Pencil className="w-3.5 h-3.5" aria-hidden="true" />{t.editar}
                         </button>
                       )}
                     </>
                   )}
                   <button type="button" disabled={ocupado === p.id} onClick={() => descartar(p)}
-                    className="min-h-[40px] px-3 rounded-xl border border-rose-200 text-xs font-black text-rose-700 cursor-pointer flex items-center gap-1 disabled:opacity-50">
+                    className={`min-h-[44px] px-3 rounded-xl border border-rose-200 text-xs font-black text-rose-700 cursor-pointer flex items-center gap-1 disabled:opacity-50 ${FOCO}`}>
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />{t.descartar}
                   </button>
                 </div>

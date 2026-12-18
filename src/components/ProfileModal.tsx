@@ -551,6 +551,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
             {cargaCorreo && (
               <SeccionCargaCorreo
                 idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+                pais={selectedCountry}
                 conSesion={conSesion}
                 estado={cargaCorreo}
                 onAbrirBandeja={() => onAbrirPorConfirmar?.()}
