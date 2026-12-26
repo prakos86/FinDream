@@ -5,9 +5,12 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
   alElegirDia,
+  aniosSelector,
   celdasCalendario,
+  diaEnMes,
   enRangoPersonalizado,
   fechaEnRango,
+  filasCalendario,
   formatearRangoVisible,
   nombresDiasSemana,
   normalizarRango,
@@ -91,30 +94,56 @@ describe('calendario y textos del selector', () => {
     expect(en[0]).toBe('2026-03-01');
     expect(nombresDiasSemana('ES')).toHaveLength(7);
     expect(nombresDiasSemana('EN')).toHaveLength(7);
+    expect(filasCalendario(es).every((f) => f.length === 7)).toBe(true);
   });
 
   it('el cuadro muestra el rango en el idioma activo', () => {
     expect(formatearRangoVisible('', '', 'ES')).toBe('Elige un rango de fechas');
     expect(formatearRangoVisible('', '', 'EN')).toBe('Pick a date range');
-    expect(formatearRangoVisible('2026-03-04', '', 'ES')).toMatch(/elige el final/);
-    expect(formatearRangoVisible('2026-03-04', '', 'EN')).toMatch(/pick the end date/);
+    expect(formatearRangoVisible('2026-03-04', '', 'ES', true)).toMatch(/elige la fecha de fin/);
+    expect(formatearRangoVisible('2026-03-04', '', 'EN', true)).toMatch(/choose the end date/);
     expect(formatearRangoVisible('2026-03-04', '2026-03-04', 'ES')).toMatch(/2026/);
     expect(formatearRangoVisible('2026-03-04', '2026-03-12', 'ES')).toMatch(/4 – /);
     expect(formatearRangoVisible('2026-03-04', '2026-03-12', 'EN')).toMatch(/Mar/);
     expect(formatearRangoVisible('2026-03-28', '2026-04-03', 'ES')).toMatch(/–/);
     expect(textosSelectorRango('ES').mesAnterior).toBe('Mes anterior');
     expect(textosSelectorRango('EN').mesAnterior).toBe('Previous month');
-    expect(textosSelectorRango('ES').ayudaFin).toMatch(/fin/);
-    expect(textosSelectorRango('EN').ayudaFin).toMatch(/end date/);
+    expect(textosSelectorRango('ES').ayudaInicio).toBe('Elige la fecha de inicio');
+    expect(textosSelectorRango('ES').ayudaFin).toBe('Ahora elige la fecha de fin');
+    expect(textosSelectorRango('EN').ayudaInicio).toBe('Choose the start date');
+    expect(textosSelectorRango('EN').ayudaFin).toBe('Now choose the end date');
+    expect(textosSelectorRango('ES').limpiar).toBe('Limpiar');
+    expect(textosSelectorRango('EN').limpiar).toBe('Clear');
   });
 
-  it('el selector cerrado muestra un solo cuadro, no dos campos Desde/Hasta', () => {
+  it('B10: el cuadro cerrado con solo inicio no pide la fecha de fin', () => {
+    expect(formatearRangoVisible('2026-03-04', '', 'ES')).not.toMatch(/elige la fecha de fin/);
+    expect(formatearRangoVisible('2026-03-04', '', 'ES')).toMatch(/2026/);
+    expect(formatearRangoVisible('2026-03-04', '', 'EN')).not.toMatch(/choose the end date/);
+    const html = renderToStaticMarkup(h(SelectorRangoFechas, {
+      inicio: '2026-03-04', fin: '', idioma: 'ES', onCambio: () => {},
+    }));
+    expect(html).not.toContain('elige la fecha de fin');
+    expect(html).toMatch(/2026/);
+  });
+
+  it('M2: el año visible siempre entra en el selector, aunque quede fuera de 2011–2027', () => {
+    const base = aniosSelector('2026-12-26');
+    expect(base[0]).toBe(2011);
+    expect(base[base.length - 1]).toBe(2027);
+    expect(aniosSelector('2026-12-26', undefined, undefined, 2028)).toContain(2028);
+    expect(aniosSelector('2026-12-26', undefined, undefined, 2009)).toContain(2009);
+    expect(diaEnMes(2026, 1, 31)).toBe('2026-02-28');
+  });
+
+  it('M4: el botón principal no tapa el rango con un aria-label fijo', () => {
     const html = renderToStaticMarkup(h(SelectorRangoFechas, {
       inicio: '2026-03-04', fin: '2026-03-12', idioma: 'ES', onCambio: () => {},
     }));
     expect(html).toContain('selector-rango-fechas');
     expect(html).toContain('Rango de fechas');
-    expect(html).toContain('Elegir rango de fechas');
+    expect(html).toContain('4 – ');
+    expect(html).not.toContain('aria-label="Elegir rango de fechas"');
     expect(html).not.toContain('type="date"');
     expect(html).not.toContain('>Desde<');
     expect(html).not.toContain('>Hasta<');
@@ -123,6 +152,7 @@ describe('calendario y textos del selector', () => {
     }));
     expect(en).toContain('Date range');
     expect(en).toContain('Pick a date range');
+    expect(en).not.toContain('aria-label="Choose date range"');
     expect(en).not.toContain('>From<');
     expect(en).not.toContain('>To<');
   });
@@ -155,5 +185,24 @@ describe('Movimientos usa el selector único y conserva el filtro', () => {
     expect(src).toContain('role="dialog"');
     expect(src).toContain('ArrowLeft');
     expect(src).toContain('if (siguiente.esperandoFin) return;');
+  });
+
+  it('cubre los ajustes UX M1–M4 y los bajos B1–B10', () => {
+    const src = leer('src', 'components', 'SelectorRangoFechas.tsx');
+    expect(src).toContain('createPortal');
+    expect(src).toContain('z-50');
+    expect(src).toContain('bg-black/40');
+    expect(src).toContain("e.key !== 'Tab'");
+    expect(src).toContain('irAMes');
+    expect(src).toContain('aniosSelector(hoyLocal(), inicio, fin, vista.anio)');
+    expect(src).not.toContain('aria-label={t.abrir}');
+    expect(src).toContain('role="row"');
+    expect(src).toContain('aria-live="polite"');
+    expect(src).toContain('ChevronDown');
+    expect(src).toContain('t.limpiar');
+    expect(src).toContain('min-h-[44px]');
+    expect(src).toContain('ring-2 ring-indigo-600');
+    expect(src).toContain('focus-visible:ring-indigo-600');
+    expect(src).toContain('pendienteFin');
   });
 });

@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { hoyLocal } from '../fechas';
 import {
   alElegirDia,
   aniosSelector,
   celdasCalendario,
+  diaEnMes,
   esExtremoRango,
   fechaEnRango,
+  filasCalendario,
   formatearRangoVisible,
   mesDeFecha,
   moverMes,
@@ -34,6 +37,11 @@ const estadoDesdeProps = (inicio: string, fin: string): EstadoSeleccionRango => 
   esperandoFin: false,
 });
 
+const focosDelDialogo = (raiz: HTMLElement): HTMLElement[] =>
+  Array.from(
+    raiz.querySelectorAll<HTMLElement>('button:not([disabled]), select:not([disabled]), [href], input:not([disabled])'),
+  ).filter((el) => el.tabIndex >= 0);
+
 export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCambio, onTap }) => {
   const t = textosSelectorRango(idioma);
   const idBase = useId();
@@ -41,6 +49,9 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
   const dialogoRef = useRef<HTMLDivElement>(null);
   const botonRef = useRef<HTMLButtonElement>(null);
   const [abierto, setAbierto] = useState(false);
+  const [esEscritorio, setEsEscritorio] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
+  );
   const [borrador, setBorrador] = useState<EstadoSeleccionRango>(() => estadoDesdeProps(inicio, fin));
   const [vista, setVista] = useState(() => mesDeFecha(inicio || hoyLocal()));
   const [focoDia, setFocoDia] = useState(inicio || hoyLocal());
@@ -50,11 +61,15 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
   const primerDia = primerDiaSemana(idioma);
   const diasSemana = useMemo(() => nombresDiasSemana(idioma), [idioma]);
   const meses = useMemo(() => nombresMeses(idioma), [idioma]);
-  const anios = useMemo(() => aniosSelector(hoyLocal(), inicio, fin), [inicio, fin]);
+  const anios = useMemo(
+    () => aniosSelector(hoyLocal(), inicio, fin, vista.anio),
+    [inicio, fin, vista.anio],
+  );
   const celdas = useMemo(
     () => celdasCalendario(vista.anio, vista.mes, primerDia),
     [vista.anio, vista.mes, primerDia],
   );
+  const filas = useMemo(() => filasCalendario(celdas), [celdas]);
 
   const rangoPreview = useMemo(() => {
     if (borrador.esperandoFin && borrador.inicio && hoverDia) {
@@ -64,6 +79,8 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
     }
     return { inicio: borrador.inicio, fin: borrador.fin };
   }, [borrador, hoverDia]);
+
+  const hayRango = Boolean((abierto ? borrador.inicio || borrador.fin : inicio || fin));
 
   const cerrar = useCallback((restaurar: boolean) => {
     if (restaurar) {
@@ -86,15 +103,57 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
     setAbierto(true);
   };
 
+  const limpiar = () => {
+    onTap?.();
+    snapshotRef.current = { inicio: '', fin: '' };
+    setBorrador(estadoDesdeProps('', ''));
+    onCambio('', '');
+    setAbierto(false);
+    setHoverDia(null);
+    botonRef.current?.focus();
+  };
+
+  const irAMes = (anio: number, mes: number) => {
+    setVista({ anio, mes });
+    const preferido = Number((focoDia || hoyLocal()).slice(8));
+    setFocoDia(diaEnMes(anio, mes, preferido));
+  };
+
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const sync = () => setEsEscritorio(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
+
   useEffect(() => {
     if (!abierto) return;
     const onDoc = (e: MouseEvent) => {
-      if (!raizRef.current?.contains(e.target as Node)) cerrar(borrador.esperandoFin);
+      const destino = e.target as Node;
+      if (raizRef.current?.contains(destino) || dialogoRef.current?.contains(destino)) return;
+      cerrar(borrador.esperandoFin);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         cerrar(borrador.esperandoFin);
+        return;
+      }
+      if (e.key !== 'Tab' || !dialogoRef.current) return;
+      const focos = focosDelDialogo(dialogoRef.current);
+      if (focos.length === 0) return;
+      const primero = focos[0];
+      const ultimo = focos[focos.length - 1];
+      const activo = document.activeElement as HTMLElement | null;
+      if (e.shiftKey) {
+        if (!activo || activo === primero || !dialogoRef.current.contains(activo)) {
+          e.preventDefault();
+          ultimo.focus();
+        }
+      } else if (!activo || activo === ultimo || !dialogoRef.current.contains(activo)) {
+        e.preventDefault();
+        primero.focus();
       }
     };
     document.addEventListener('mousedown', onDoc);
@@ -127,10 +186,6 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
     botonRef.current?.focus();
   };
 
-  const irMes = (delta: number) => {
-    setVista((v) => moverMes(v.anio, v.mes, delta));
-  };
-
   const onTeclaDia = (e: React.KeyboardEvent, dia: string) => {
     const mapa: Record<string, number> = {
       ArrowLeft: -1,
@@ -153,25 +208,164 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
       const offset = primerDia === 1 ? (dow + 6) % 7 : dow;
       const dest = e.key === 'Home' ? sumarDiasISO(dia, -offset) : sumarDiasISO(dia, 6 - offset);
       setFocoDia(dest);
+      const m = mesDeFecha(dest);
+      if (m.anio !== vista.anio || m.mes !== vista.mes) setVista(m);
       return;
     }
     if (e.key === 'PageUp' || e.key === 'PageDown') {
       e.preventDefault();
       const delta = e.key === 'PageUp' ? -1 : 1;
       const m = moverMes(vista.anio, vista.mes, delta);
-      setVista(m);
-      const ultimo = new Date(m.anio, m.mes + 1, 0).getDate();
-      const diaNum = Math.min(Number(dia.slice(8)), ultimo);
-      setFocoDia(`${m.anio}-${String(m.mes + 1).padStart(2, '0')}-${String(diaNum).padStart(2, '0')}`);
+      irAMes(m.anio, m.mes);
     }
   };
 
-  const textoCuadro = formatearRangoVisible(
-    abierto ? borrador.inicio : inicio,
-    abierto ? borrador.fin : fin,
-    idioma,
-  );
+  const inicioCuadro = abierto ? borrador.inicio : inicio;
+  const finCuadro = abierto ? borrador.fin : fin;
+  const pendienteFin = abierto && Boolean(inicioCuadro && !finCuadro);
+  const textoCuadro = formatearRangoVisible(inicioCuadro, finCuadro, idioma, pendienteFin);
   const hoy = hoyLocal();
+
+  const pintarDia = (dia: string | null, clave: string) => {
+    if (!dia) {
+      return <div key={clave} role="gridcell" className="min-h-[44px]" />;
+    }
+    const enRango = fechaEnRango(dia, rangoPreview.inicio, rangoPreview.fin);
+    const extremo = esExtremoRango(dia, rangoPreview.inicio, rangoPreview.fin)
+      || (borrador.esperandoFin && dia === borrador.inicio);
+    const esHoy = dia === hoy;
+    return (
+      <button
+        key={dia}
+        type="button"
+        role="gridcell"
+        data-dia={dia}
+        tabIndex={dia === focoDia ? 0 : -1}
+        aria-label={t.dia(dia)}
+        aria-selected={enRango}
+        aria-current={esHoy ? 'date' : undefined}
+        onClick={() => elegir(dia)}
+        onMouseEnter={() => setHoverDia(dia)}
+        onMouseLeave={() => setHoverDia(null)}
+        onKeyDown={(e) => onTeclaDia(e, dia)}
+        className={`min-h-[44px] w-full rounded-lg text-[11px] font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 ${
+          extremo
+            ? 'bg-[#312E81] text-white'
+            : enRango
+              ? 'bg-indigo-100 text-indigo-900'
+              : 'text-slate-700 hover:bg-slate-100'
+        } ${esHoy && !extremo ? 'ring-2 ring-indigo-600' : ''}`}
+      >
+        {Number(dia.slice(8))}
+      </button>
+    );
+  };
+
+  const calendario = (
+    <div
+      ref={dialogoRef}
+      id={`${idBase}-dialogo`}
+      role="dialog"
+      aria-modal="true"
+      aria-label={t.dialogo}
+      tabIndex={-1}
+      className={
+        esEscritorio
+          ? 'mt-2 w-full max-w-[360px] bg-white border border-slate-200 rounded-2xl shadow-lg p-3 z-20 outline-none'
+          : 'fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom,0px))] z-50 mx-auto w-auto max-w-[420px] max-h-[min(85dvh,640px)] overflow-y-auto bg-white border border-slate-200 rounded-2xl shadow-2xl p-3 outline-none'
+      }
+    >
+      <div className="flex items-center justify-between gap-1 mb-2">
+        <button
+          type="button"
+          aria-label={t.mesAnterior}
+          onClick={() => {
+            const m = moverMes(vista.anio, vista.mes, -1);
+            irAMes(m.anio, m.mes);
+          }}
+          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+        >
+          <ChevronLeft className="w-5 h-5" aria-hidden="true" />
+        </button>
+        <div className="flex-1 min-w-0 flex items-center justify-center gap-1">
+          <label className="sr-only" htmlFor={`${idBase}-mes`}>{t.mes}</label>
+          <select
+            id={`${idBase}-mes`}
+            aria-label={t.mes}
+            value={vista.mes}
+            onChange={(e) => irAMes(vista.anio, Number(e.target.value))}
+            className="max-w-[58%] min-h-[44px] text-[11px] font-black text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5 capitalize cursor-pointer"
+          >
+            {meses.map((nombre, i) => (
+              <option key={nombre} value={i}>{nombre}</option>
+            ))}
+          </select>
+          <label className="sr-only" htmlFor={`${idBase}-anio`}>{t.anio}</label>
+          <select
+            id={`${idBase}-anio`}
+            aria-label={t.anio}
+            value={vista.anio}
+            onChange={(e) => irAMes(Number(e.target.value), vista.mes)}
+            className="min-h-[44px] text-[11px] font-black text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5 cursor-pointer"
+          >
+            {anios.map((y) => (
+              <option key={y} value={y}>{y}</option>
+            ))}
+          </select>
+        </div>
+        <button
+          type="button"
+          aria-label={t.mesSiguiente}
+          onClick={() => {
+            const m = moverMes(vista.anio, vista.mes, 1);
+            irAMes(m.anio, m.mes);
+          }}
+          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
+        >
+          <ChevronRight className="w-5 h-5" aria-hidden="true" />
+        </button>
+      </div>
+
+      <p className="sr-only">{nombreMesAnio(vista.anio, vista.mes, idioma)}</p>
+      <p aria-live="polite" className="text-[10px] font-bold text-indigo-700 text-center mb-2">
+        {borrador.esperandoFin ? t.ayudaFin : t.ayudaInicio}
+      </p>
+
+      <div role="grid" aria-label={t.dialogo} className="space-y-0.5">
+        <div role="row" className="grid grid-cols-7 gap-0.5">
+          {diasSemana.map((d) => (
+            <div key={d} role="columnheader" className="text-center text-[9px] font-black uppercase text-slate-500 py-1">
+              {d}
+            </div>
+          ))}
+        </div>
+        {filas.map((fila, i) => (
+          <div key={`fila-${i}`} role="row" className="grid grid-cols-7 gap-0.5">
+            {fila.map((dia, j) => pintarDia(dia, `vacio-${i}-${j}`))}
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-2 flex items-center gap-2">
+        {hayRango && (
+          <button
+            type="button"
+            onClick={limpiar}
+            className="flex-1 min-h-[44px] text-[11px] font-black text-slate-600 hover:bg-slate-50 rounded-lg cursor-pointer"
+          >
+            {t.limpiar}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => cerrar(borrador.esperandoFin)}
+          className="flex-1 min-h-[44px] text-[11px] font-black text-slate-600 hover:bg-slate-50 rounded-lg cursor-pointer"
+        >
+          {t.cerrar}
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div ref={raizRef} id="selector-rango-fechas" className="relative mt-2 px-1">
@@ -185,122 +379,25 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
         aria-haspopup="dialog"
         aria-expanded={abierto}
         aria-controls={`${idBase}-dialogo`}
-        aria-label={t.abrir}
         onClick={() => (abierto ? cerrar(borrador.esperandoFin) : abrir())}
-        className="w-full min-h-[44px] flex items-center gap-2 text-left text-xs font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-700 hover:border-indigo-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 cursor-pointer"
+        className="w-full min-h-[44px] flex items-center gap-2 text-left text-xs font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-700 hover:border-indigo-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer"
       >
         <Calendar className="w-4 h-4 shrink-0 text-indigo-700" aria-hidden="true" />
-        <span className={`flex-1 truncate ${(abierto ? borrador.inicio || borrador.fin : inicio || fin) ? 'text-slate-800' : 'text-slate-500'}`}>{textoCuadro}</span>
+        <span className={`flex-1 truncate ${hayRango ? 'text-slate-800' : 'text-slate-500'}`}>{textoCuadro}</span>
+        <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${abierto ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 
-      {abierto && (
-        <div
-          ref={dialogoRef}
-          id={`${idBase}-dialogo`}
-          role="dialog"
-          aria-modal="true"
-          aria-label={t.dialogo}
-          tabIndex={-1}
-          className="mt-2 w-full max-w-full lg:max-w-[360px] bg-white border border-slate-200 rounded-2xl shadow-lg p-3 z-20 outline-none"
-        >
-          <div className="flex items-center justify-between gap-1 mb-2">
-            <button
-              type="button"
-              aria-label={t.mesAnterior}
-              onClick={() => irMes(-1)}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              <ChevronLeft className="w-5 h-5" aria-hidden="true" />
-            </button>
-            <div className="flex-1 min-w-0 flex items-center justify-center gap-1">
-              <label className="sr-only" htmlFor={`${idBase}-mes`}>{t.mes}</label>
-              <select
-                id={`${idBase}-mes`}
-                aria-label={t.mes}
-                value={vista.mes}
-                onChange={(e) => setVista((v) => ({ ...v, mes: Number(e.target.value) }))}
-                className="max-w-[58%] text-[11px] font-black text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5 capitalize cursor-pointer"
-              >
-                {meses.map((nombre, i) => (
-                  <option key={nombre} value={i}>{nombre}</option>
-                ))}
-              </select>
-              <label className="sr-only" htmlFor={`${idBase}-anio`}>{t.anio}</label>
-              <select
-                id={`${idBase}-anio`}
-                aria-label={t.anio}
-                value={vista.anio}
-                onChange={(e) => setVista((v) => ({ ...v, anio: Number(e.target.value) }))}
-                className="text-[11px] font-black text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-1.5 py-1.5 cursor-pointer"
-              >
-                {anios.map((y) => (
-                  <option key={y} value={y}>{y}</option>
-                ))}
-              </select>
-            </div>
-            <button
-              type="button"
-              aria-label={t.mesSiguiente}
-              onClick={() => irMes(1)}
-              className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100 cursor-pointer"
-            >
-              <ChevronRight className="w-5 h-5" aria-hidden="true" />
-            </button>
-          </div>
-
-          <p className="sr-only">{nombreMesAnio(vista.anio, vista.mes, idioma)}</p>
-          <p className="text-[10px] font-bold text-indigo-700 text-center mb-2">
-            {borrador.esperandoFin ? t.ayudaFin : t.ayudaInicio}
-          </p>
-
-          <div role="grid" aria-label={t.dialogo} className="grid grid-cols-7 gap-0.5">
-            {diasSemana.map((d) => (
-              <div key={d} role="columnheader" className="text-center text-[9px] font-black uppercase text-slate-500 py-1">
-                {d}
-              </div>
-            ))}
-            {celdas.map((dia, i) => {
-              if (!dia) return <div key={`vacio-${i}`} className="min-h-[40px]" />;
-              const enRango = fechaEnRango(dia, rangoPreview.inicio, rangoPreview.fin);
-              const extremo = esExtremoRango(dia, rangoPreview.inicio, rangoPreview.fin)
-                || (borrador.esperandoFin && dia === borrador.inicio);
-              const esHoy = dia === hoy;
-              return (
-                <button
-                  key={dia}
-                  type="button"
-                  role="gridcell"
-                  data-dia={dia}
-                  tabIndex={dia === focoDia ? 0 : -1}
-                  aria-label={t.dia(dia)}
-                  aria-selected={enRango}
-                  aria-current={esHoy ? 'date' : undefined}
-                  onClick={() => elegir(dia)}
-                  onMouseEnter={() => setHoverDia(dia)}
-                  onMouseLeave={() => setHoverDia(null)}
-                  onKeyDown={(e) => onTeclaDia(e, dia)}
-                  className={`min-h-[40px] w-full rounded-lg text-[11px] font-bold cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
-                    extremo
-                      ? 'bg-[#312E81] text-white'
-                      : enRango
-                        ? 'bg-indigo-100 text-indigo-900'
-                        : 'text-slate-700 hover:bg-slate-100'
-                  } ${esHoy && !extremo ? 'ring-1 ring-indigo-300' : ''}`}
-                >
-                  {Number(dia.slice(8))}
-                </button>
-              );
-            })}
-          </div>
-
-          <button
-            type="button"
-            onClick={() => cerrar(borrador.esperandoFin)}
-            className="mt-2 w-full min-h-[40px] text-[11px] font-black text-slate-600 hover:bg-slate-50 rounded-lg cursor-pointer"
-          >
-            {t.cerrar}
-          </button>
-        </div>
+      {abierto && esEscritorio && calendario}
+      {abierto && !esEscritorio && typeof document !== 'undefined' && createPortal(
+        <>
+          <div
+            className="fixed inset-0 z-50 bg-black/40"
+            aria-hidden="true"
+            onMouseDown={() => cerrar(borrador.esperandoFin)}
+          />
+          {calendario}
+        </>,
+        document.body,
       )}
     </div>
   );

@@ -110,14 +110,38 @@ export const sumarDiasISO = (iso: string, dias: number): string => {
   return fechaLocalISO(d);
 };
 
-/** Texto del único cuadro: vacío, a medias, un día, o el rango completo. */
-export const formatearRangoVisible = (inicio: string, fin: string, idioma: IdiomaApp): string => {
+/** Día preferido dentro de un mes (p. ej. 31 → 28/29 en febrero). */
+export const diaEnMes = (anio: number, mes: number, diaPreferido: number): string => {
+  const ultimo = new Date(anio, mes + 1, 0).getDate();
+  const d = Math.min(Math.max(1, diaPreferido || 1), ultimo);
+  return `${anio}-${String(mes + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+};
+
+/** Parte las celdas del mes en filas de 7 para role="row". */
+export const filasCalendario = (celdas: Array<string | null>): Array<Array<string | null>> => {
+  const filas: Array<Array<string | null>> = [];
+  for (let i = 0; i < celdas.length; i += 7) filas.push(celdas.slice(i, i + 7));
+  return filas;
+};
+
+/**
+ * Texto del único cuadro: vacío, un día, o el rango completo.
+ * Con solo inicio, el cuadro cerrado muestra esa fecha; el aviso de «elige la fecha de fin»
+ * solo aparece mientras el calendario está abierto (`pendienteFin`).
+ */
+export const formatearRangoVisible = (
+  inicio: string,
+  fin: string,
+  idioma: IdiomaApp,
+  pendienteFin = false,
+): string => {
   const es = idioma === 'ES';
   if (!inicio && !fin) return es ? 'Elige un rango de fechas' : 'Pick a date range';
   if (inicio && !fin) {
+    if (!pendienteFin) return fechaLegible(inicio, idioma);
     return es
-      ? `${fechaLegible(inicio, idioma)} – elige el final`
-      : `${fechaLegible(inicio, idioma)} – pick the end date`;
+      ? `${fechaLegible(inicio, idioma)} – elige la fecha de fin`
+      : `${fechaLegible(inicio, idioma)} – choose the end date`;
   }
   if (!inicio && fin) return fechaLegible(fin, idioma);
   if (inicio === fin) return fechaLegible(inicio, idioma);
@@ -144,14 +168,20 @@ export const textosSelectorRango = (idioma: IdiomaApp) => {
     mesSiguiente: es ? 'Mes siguiente' : 'Next month',
     mes: es ? 'Mes' : 'Month',
     anio: es ? 'Año' : 'Year',
-    ayudaInicio: es ? 'Toca la fecha de inicio' : 'Tap the start date',
-    ayudaFin: es ? 'Ahora toca la fecha de fin' : 'Now tap the end date',
+    ayudaInicio: es ? 'Elige la fecha de inicio' : 'Choose the start date',
+    ayudaFin: es ? 'Ahora elige la fecha de fin' : 'Now choose the end date',
     cerrar: es ? 'Cerrar calendario' : 'Close calendar',
+    limpiar: es ? 'Limpiar' : 'Clear',
     dia: (iso: string) => fechaLegible(iso, idioma),
   };
 };
 
-export const aniosSelector = (hoy: string, extraInicio?: string, extraFin?: string): number[] => {
+export const aniosSelector = (
+  hoy: string,
+  extraInicio?: string,
+  extraFin?: string,
+  anioVisible?: number,
+): number[] => {
   const actual = leerFechaLocal(hoy).getFullYear();
   let min = actual - 15;
   let max = actual + 1;
@@ -161,6 +191,10 @@ export const aniosSelector = (hoy: string, extraInicio?: string, extraFin?: stri
       if (y < min) min = y;
       if (y > max) max = y;
     }
+  }
+  if (typeof anioVisible === 'number' && Number.isFinite(anioVisible)) {
+    if (anioVisible < min) min = anioVisible;
+    if (anioVisible > max) max = anioVisible;
   }
   const anios: number[] = [];
   for (let y = min; y <= max; y++) anios.push(y);
