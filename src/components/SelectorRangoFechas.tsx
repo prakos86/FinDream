@@ -128,6 +128,15 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
   }, []);
 
   useEffect(() => {
+    if (!abierto || esEscritorio) return;
+    const previo = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previo;
+    };
+  }, [abierto, esEscritorio]);
+
+  useEffect(() => {
     if (!abierto) return;
     const onDoc = (e: MouseEvent) => {
       const destino = e.target as Node;
@@ -369,9 +378,13 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
 
   return (
     <div ref={raizRef} id="selector-rango-fechas" className="relative mt-2 px-1">
-      <label htmlFor={`${idBase}-boton`} className="block text-[9px] font-black uppercase text-slate-500 mb-1">
+      <span
+        id={`${idBase}-etiqueta`}
+        className="block text-[9px] font-black uppercase text-slate-500 mb-1 cursor-pointer"
+        onClick={() => (abierto ? cerrar(borrador.esperandoFin) : abrir())}
+      >
         {t.etiqueta}
-      </label>
+      </span>
       <button
         ref={botonRef}
         id={`${idBase}-boton`}
@@ -379,11 +392,12 @@ export const SelectorRangoFechas: React.FC<Props> = ({ inicio, fin, idioma, onCa
         aria-haspopup="dialog"
         aria-expanded={abierto}
         aria-controls={`${idBase}-dialogo`}
+        aria-labelledby={`${idBase}-etiqueta ${idBase}-valor`}
         onClick={() => (abierto ? cerrar(borrador.esperandoFin) : abrir())}
         className="w-full min-h-[44px] flex items-center gap-2 text-left text-xs font-semibold border border-slate-200 rounded-lg px-3 py-2 bg-white text-slate-700 hover:border-indigo-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 cursor-pointer"
       >
         <Calendar className="w-4 h-4 shrink-0 text-indigo-700" aria-hidden="true" />
-        <span className={`flex-1 truncate ${hayRango ? 'text-slate-800' : 'text-slate-500'}`}>{textoCuadro}</span>
+        <span id={`${idBase}-valor`} className={`flex-1 truncate ${hayRango ? 'text-slate-800' : 'text-slate-500'}`}>{textoCuadro}</span>
         <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${abierto ? 'rotate-180' : ''}`} aria-hidden="true" />
       </button>
 

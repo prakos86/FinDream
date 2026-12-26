@@ -136,14 +136,16 @@ describe('calendario y textos del selector', () => {
     expect(diaEnMes(2026, 1, 31)).toBe('2026-02-28');
   });
 
-  it('M4: el botón principal no tapa el rango con un aria-label fijo', () => {
+  it('M4: el botón principal anuncia la etiqueta y el rango visible', () => {
     const html = renderToStaticMarkup(h(SelectorRangoFechas, {
       inicio: '2026-03-04', fin: '2026-03-12', idioma: 'ES', onCambio: () => {},
     }));
     expect(html).toContain('selector-rango-fechas');
     expect(html).toContain('Rango de fechas');
     expect(html).toContain('4 – ');
+    expect(html).toMatch(/aria-labelledby="[^"]+-etiqueta [^"]+-valor"/);
     expect(html).not.toContain('aria-label="Elegir rango de fechas"');
+    expect(html).not.toMatch(/<label[^>]*for=/);
     expect(html).not.toContain('type="date"');
     expect(html).not.toContain('>Desde<');
     expect(html).not.toContain('>Hasta<');
@@ -152,6 +154,7 @@ describe('calendario y textos del selector', () => {
     }));
     expect(en).toContain('Date range');
     expect(en).toContain('Pick a date range');
+    expect(en).toMatch(/aria-labelledby="[^"]+-etiqueta [^"]+-valor"/);
     expect(en).not.toContain('aria-label="Choose date range"');
     expect(en).not.toContain('>From<');
     expect(en).not.toContain('>To<');
@@ -196,6 +199,9 @@ describe('Movimientos usa el selector único y conserva el filtro', () => {
     expect(src).toContain('irAMes');
     expect(src).toContain('aniosSelector(hoyLocal(), inicio, fin, vista.anio)');
     expect(src).not.toContain('aria-label={t.abrir}');
+    expect(src).toContain('aria-labelledby={`${idBase}-etiqueta ${idBase}-valor`}');
+    expect(src).toContain("document.body.style.overflow = 'hidden'");
+    expect(src).toContain('document.body.style.overflow = previo');
     expect(src).toContain('role="row"');
     expect(src).toContain('aria-live="polite"');
     expect(src).toContain('ChevronDown');
