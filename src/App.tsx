@@ -5,6 +5,7 @@
 
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo } from 'react'; 
 import { hoyLocal, fechaCorta, fechaLegible } from './fechas';
+import { enRangoPersonalizado } from './rangoFechas';
 import { InputMiles } from './components/InputMiles';
 import { InputFecha } from './components/InputFecha';
 import { auth, setCachedAccessToken } from './firebase';
@@ -2855,10 +2856,7 @@ export default function App() {
         case 'Año':
           return itemTime >= startOfYear && itemTime <= endOfYear;
         case 'Personalizado': {
-          if (!rangoInicio || !rangoFin) return true; // sin rango aun: mostrar todo
-          const ini = formatSafeDateString(rangoInicio).getTime();
-          const fin = formatSafeDateString(rangoFin).getTime() + (24*3600*1000 - 1); // incluye el dia final completo
-          return itemTime >= ini && itemTime <= fin;
+          return enRangoPersonalizado(item.fecha, rangoInicio, rangoFin); // sin rango aún: mostrar todo; el día final entra completo
         }
         case 'Histórico':
         default:

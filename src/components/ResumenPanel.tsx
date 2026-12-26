@@ -7,6 +7,8 @@ import { Gmf4x1000 } from './Gmf4x1000';
 import { TendenciaMensual } from './TendenciaMensual';
 import { Presupuestos, BannerPresupuestos } from './Presupuestos';
 import { formatearSaldo, progresoGasto, etiquetaFiltro } from '../pais';
+import { SelectorRangoFechas } from './SelectorRangoFechas';
+import { enRangoPersonalizado } from '../rangoFechas';
 import { GastosRecurrentes } from './GastosRecurrentes';
 import { traducirFormaPago, traducirCategoria } from '../etiquetas';
 import { PieChart as RechartsPieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
@@ -217,36 +219,16 @@ export default function ResumenPanel({
         </div>
 
         {filtroSeleccionado === 'Personalizado' && (
-          <div className="flex items-end gap-2 mt-2 px-1">
-            <div className="flex-1 text-left">
-              <label className="block text-[9px] font-black uppercase text-slate-500 mb-1">
-                {selectedLanguage === 'ES' ? 'Desde' : 'From'}
-              </label>
-              <input
-                type="date"
-                lang={selectedLanguage === 'ES' ? 'es-CO' : 'en'}
-                aria-label={selectedLanguage === 'ES' ? 'Desde' : 'From'}
-                value={rangoInicio}
-                max={rangoFin || undefined}
-                onChange={(e) => setRangoInicio(e.target.value)}
-                className="w-full text-xs font-semibold border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700"
-              />
-            </div>
-            <div className="flex-1 text-left">
-              <label className="block text-[9px] font-black uppercase text-slate-500 mb-1">
-                {selectedLanguage === 'ES' ? 'Hasta' : 'To'}
-              </label>
-              <input
-                type="date"
-                lang={selectedLanguage === 'ES' ? 'es-CO' : 'en'}
-                aria-label={selectedLanguage === 'ES' ? 'Hasta' : 'To'}
-                value={rangoFin}
-                min={rangoInicio || undefined}
-                onChange={(e) => setRangoFin(e.target.value)}
-                className="w-full text-xs font-semibold border border-slate-200 rounded-lg px-2 py-1.5 bg-white text-slate-700"
-              />
-            </div>
-          </div>
+          <SelectorRangoFechas
+            inicio={rangoInicio}
+            fin={rangoFin}
+            idioma={selectedLanguage}
+            onTap={handleTap}
+            onCambio={(nuevoInicio, nuevoFin) => {
+              setRangoInicio(nuevoInicio);
+              setRangoFin(nuevoFin);
+            }}
+          />
         )}
 
         {/* --- RESUMEN DE PRESUPUESTOS EN RIESGO / EXCEDIDOS --- */}
@@ -709,10 +691,7 @@ export default function ResumenPanel({
           case 'Mes': return t2 >= startOfMonthCuotas && t2 <= endOfMonthCuotas;
           case 'Año': return t2 >= startOfYearCuotas && t2 <= endOfYearCuotas;
           case 'Personalizado': {
-            if (!rangoInicio || !rangoFin) return true;
-            const ini = formatSafeDateString(rangoInicio).getTime();
-            const fin = formatSafeDateString(rangoFin).getTime() + (24 * 3600 * 1000 - 1);
-            return t2 >= ini && t2 <= fin;
+            return enRangoPersonalizado(fecha, rangoInicio, rangoFin);
           }
           case 'Histórico':
           default: return true;
