@@ -140,7 +140,7 @@ export const PlanesPantalla: React.FC<PlanesPantallaProps> = ({ abierto, onCerra
   const moneda = ofertas[0].moneda;
 
   return enPortal(
-    <div ref={dialogo} className="fixed inset-0 z-[70] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="planes-titulo" id="planes-pantalla">
+    <div ref={dialogo} className="fixed inset-0 z-[195] flex items-end sm:items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="planes-titulo" id="planes-pantalla">
       <div className="absolute inset-0 bg-black/70 backdrop-blur-[3px]" onClick={onCerrar} aria-hidden="true" />
       <div className="relative w-full sm:max-w-md bg-[#f4f5f9] rounded-t-[30px] sm:rounded-[30px] max-h-[94%] overflow-y-auto no-scrollbar shadow-2xl border-t border-slate-100 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] space-y-3 text-left">
         <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto flex-shrink-0" aria-hidden="true" />

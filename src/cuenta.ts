@@ -45,6 +45,8 @@ export interface DepsCuenta {
   /** Da de baja la suscripción push de este dispositivo (no debe lanzar). */
   darDeBajaPush: () => Promise<void>;
   limpiarLocal: () => void;
+  /** Borrado completo en el servidor (soporte, uso de IA, push, planes, documentos legacy). */
+  borrarEnServidor?: (modo: 'datos' | 'cuenta') => Promise<void>;
 }
 
 export interface DepsEliminarCuenta extends DepsCuenta {
@@ -52,7 +54,7 @@ export interface DepsEliminarCuenta extends DepsCuenta {
   borrarUsuarioAuth: () => Promise<void>;
 }
 
-export type FalloCuenta = { ok: false; motivo: 'reautenticacion' | 'datos' | 'auth'; codigo?: string };
+export type FalloCuenta = { ok: false; motivo: 'reautenticacion' | 'datos' | 'servidor' | 'auth'; codigo?: string };
 export type ResultadoCuenta = { ok: true } | FalloCuenta;
 
 const codigoError = (e: unknown): string | undefined =>
@@ -62,9 +64,17 @@ const codigoError = (e: unknown): string | undefined =>
 export const borrarMisDatos = async (deps: DepsCuenta): Promise<ResultadoCuenta> => {
   deps.detenerSincronizacion();
   try {
-    for (const ruta of rutasDatosUsuario(deps.uid)) await deps.borrarDocumento(ruta);
+    if (deps.borrarEnServidor) {
+      await deps.borrarEnServidor('datos');
+    } else {
+      for (const ruta of rutasDatosUsuario(deps.uid)) await deps.borrarDocumento(ruta);
+    }
   } catch (e) {
-    return { ok: false, motivo: 'datos', codigo: codigoError(e) };
+    const codigo = codigoError(e);
+    if (codigo === 'server-delete-failed' || codigo === 'borrado_no_disponible') {
+      return { ok: false, motivo: 'servidor', codigo };
+    }
+    return { ok: false, motivo: 'datos', codigo };
   }
   await deps.darDeBajaPush();
   deps.limpiarLocal();
@@ -78,7 +88,12 @@ export const eliminarMiCuenta = async (deps: DepsEliminarCuenta): Promise<Result
   } catch (e) {
     return { ok: false, motivo: 'reautenticacion', codigo: codigoError(e) };
   }
-  const datos = await borrarMisDatos(deps);
+  const datos = await borrarMisDatos({
+    ...deps,
+    borrarEnServidor: deps.borrarEnServidor
+      ? async () => { await deps.borrarEnServidor!('cuenta'); }
+      : undefined,
+  });
   if (!datos.ok) return datos;
   try {
     await deps.borrarUsuarioAuth();
@@ -104,6 +119,11 @@ export const mensajeErrorCuenta = (r: ResultadoCuenta, idioma: 'ES' | 'EN'): str
       return es ? 'Elegiste otra cuenta de Google. Usa la misma con la que entraste.' : 'You picked a different Google account. Use the one you signed in with.';
     }
     return es ? 'No pudimos confirmar tu identidad. No se borró nada.' : 'We could not verify your identity. Nothing was deleted.';
+  }
+  if (f.motivo === 'servidor') {
+    return es
+      ? 'No pudimos completar el borrado en este momento. Inténtalo más tarde o escribe a privacidad@findream.app.'
+      : 'We couldn\'t complete the deletion right now. Please try again later or email privacidad@findream.app.';
   }
   if (f.motivo === 'datos') {
     return es ? 'No se pudieron borrar tus datos. Revisa tu conexión e inténtalo de nuevo.' : 'Your data could not be deleted. Check your connection and try again.';

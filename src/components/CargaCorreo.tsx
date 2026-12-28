@@ -30,6 +30,11 @@ import { InputMiles } from './InputMiles';
 import { formatearNumero } from '../formatoMoneda';
 import { fechaLegible, localeFechas } from '../fechas';
 import { traducirCategoria } from '../etiquetas';
+import { textosLegalesUi } from '../legal/uiTextos';
+import { rutaPrivacidad } from '../legal/rutas';
+import { CORREO_CONSENT_VERSION } from '../legal/versiones';
+import { guardarConsentimientoFuncion } from '../legal/consentimiento';
+import { useDialogoAccesible } from './useDialogoAccesible';
 
 // Carga automática desde el correo (Beta): interruptor de activación en Mi Cuenta y bandeja «Por confirmar».
 // Apagada por defecto. Mientras esté apagada no se lee la bandeja y el flujo manual no cambia.
@@ -49,7 +54,7 @@ const TEXTOS = {
     copiar: 'Copiar',
     copiada: 'Copiada',
     errorCopiar: 'No se pudo copiar. Mantén pulsada la dirección para copiarla.',
-    privacidad: 'Esta dirección es solo tuya. Solo llegan los correos que decidas reenviar, idealmente los avisos de tu banco. De los avisos que podemos leer guardamos únicamente los datos del movimiento (monto, fecha y comercio) para que los confirmes. Si no podemos leer un aviso, además guardamos su formato sin datos personales (montos, fechas, nombres y números reemplazados) para revisarlo y mejorar la lectura. El correo completo no se guarda. Puedes apagar la función cuando quieras.',
+    privacidad: 'Esta dirección es solo tuya. Solo llegan los correos que decidas reenviar, idealmente los avisos de tu banco. Los leemos con plantillas, sin inteligencia artificial, y no guardamos el correo original. De cada aviso guardamos los datos del movimiento: monto, fecha, comercio y, si el aviso los trae, los últimos 4 dígitos de la tarjeta o cuenta. Si no podemos leer un aviso que parece financiero, además guardamos su formato anonimizado (montos, fechas, nombres y números reemplazados) para mejorar la lectura. Los avisos que no revises se borran a los 30 días. Los correos pasan por Cloudflare, que los recibe en tu dirección de FinDream. Puedes apagar la función cuando quieras.',
     apagadaRecordatorio: 'Recuerda quitar en tu correo el filtro o la regla que reenvía los avisos a FinDream. Mientras la función esté apagada, lo que llegue se descarta.',
     regenerar: 'Generar otra dirección',
     regenerarAviso: 'Si generas otra dirección, la anterior deja de recibir. Tendrás que actualizar el reenvío en tu correo.',
@@ -158,7 +163,7 @@ const TEXTOS = {
     copiar: 'Copy',
     copiada: 'Copied',
     errorCopiar: 'Could not copy. Press and hold the address to copy it.',
-    privacidad: 'This address is only yours. It only receives the emails you choose to forward, ideally your bank alerts. For alerts we can read, we only save the transaction details (amount, date and merchant) for you to confirm. If we cannot read an alert, we also save its format without personal data (amounts, dates, names and numbers replaced) so it can be reviewed and reading can be improved. The full email is not stored. You can turn this feature off anytime.',
+    privacidad: 'This address is only yours. It only receives the emails you choose to forward, ideally your bank alerts. We read them with templates, without artificial intelligence, and we do not store the original email. For each alert we store the transaction details: amount, date, merchant and, if the alert includes them, the last 4 digits of the card or account. If we cannot read an alert that looks financial, we also store its anonymized format (amounts, dates, names and numbers replaced) to improve reading. Alerts you do not review are deleted after 30 days. Emails go through Cloudflare, which receives them at your FinDream address. You can turn this feature off at any time.',
     apagadaRecordatorio: 'Remember to remove the filter or rule in your email that forwards alerts to FinDream. While this feature is off, anything that arrives is discarded.',
     regenerar: 'Generate a new address',
     regenerarAviso: 'If you generate a new address, the old one stops receiving. You will need to update forwarding in your email.',
@@ -486,9 +491,20 @@ interface SeccionProps {
 
 export const SeccionCargaCorreo: React.FC<SeccionProps> = ({ idioma, pais, conSesion, estado, onAbrirBandeja }) => {
   const t = textosCargaCorreo(idioma);
+  const tLegal = textosLegalesUi(idioma);
   const [error, setError] = useState(false);
   const [apagadaAhora, setApagadaAhora] = useState(false);
+  const [pedirAuthCorreo, setPedirAuthCorreo] = useState(false);
+  const [authCorreoMarcada, setAuthCorreoMarcada] = useState(false);
+  const cancelarAuthCorreo = useCallback(() => setPedirAuthCorreo(false), []);
+  const dialogoCorreoRef = useDialogoAccesible(pedirAuthCorreo, cancelarAuthCorreo);
   const activa = conSesion && estado.activa;
+  const uidActual = async () => {
+    try {
+      const { auth } = await import('../firebase');
+      return auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser.uid : null;
+    } catch { return null; }
+  };
   return (
     <div data-testid="seccion-carga-correo" className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3 shadow-sm">
       <div className="flex items-start justify-between gap-3">
@@ -509,10 +525,20 @@ export const SeccionCargaCorreo: React.FC<SeccionProps> = ({ idioma, pais, conSe
           disabled={!conSesion || estado.cargandoAjustes}
           onClick={async () => {
             setError(false);
-            const apagar = activa;
-            const ok = await estado.cambiarActiva(!activa);
+            if (!activa) {
+              setAuthCorreoMarcada(false);
+              setPedirAuthCorreo(true);
+              return;
+            }
+            const ok = await estado.cambiarActiva(false);
             if (!ok) setError(true);
-            else setApagadaAhora(apagar && Boolean(estado.token));
+            else {
+              setApagadaAhora(Boolean(estado.token));
+              const uid = await uidActual();
+              if (uid) {
+                try { await guardarConsentimientoFuncion({ uid, tipo: 'correoBancario', granted: false, version: CORREO_CONSENT_VERSION }); } catch { /* la función ya quedó apagada */ }
+              }
+            }
           }}
           className={`relative shrink-0 w-14 min-h-[44px] flex items-center justify-center rounded-full cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${FOCO}`}
         >
@@ -527,6 +553,46 @@ export const SeccionCargaCorreo: React.FC<SeccionProps> = ({ idioma, pais, conSe
         <p role="status" data-testid="recordatorio-apagar" className="text-[11px] text-amber-900 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">{t.apagadaRecordatorio}</p>
       )}
       {error && <p role="alert" className="text-xs font-bold text-rose-700">{t.errorGuardar}</p>}
+      {pedirAuthCorreo && typeof document !== 'undefined' && createPortal(
+        <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60" data-testid="autorizacion-correo">
+          <div
+            ref={dialogoCorreoRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="autorizacion-correo-titulo"
+            tabIndex={-1}
+            className="w-full max-w-sm bg-white rounded-2xl p-5 shadow-2xl space-y-3 outline-none"
+          >
+            <h4 id="autorizacion-correo-titulo" className="text-sm font-black text-slate-900">{tLegal.correoTitulo}</h4>
+            <p className="text-xs text-slate-700 leading-relaxed">{tLegal.correoTexto.replace(/`/g, '')}</p>
+            <label className="flex items-start gap-2 min-h-[44px] py-2 text-[11px] text-slate-700 font-medium cursor-pointer">
+              <input type="checkbox" data-testid="casilla-correo" checked={authCorreoMarcada} onChange={e => setAuthCorreoMarcada(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0" />
+              <span>
+                {tLegal.correoCasillaAntes}
+                <a href={rutaPrivacidad(idioma)} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-800 underline">{tLegal.privacidad}</a>
+                {tLegal.correoCasillaDespues}
+              </span>
+            </label>
+            {!authCorreoMarcada && <p className="text-[11px] font-bold text-slate-700">{tLegal.correoMarcaCasilla}</p>}
+            <div className="flex gap-2">
+              <button type="button" onClick={cancelarAuthCorreo} className="flex-1 min-h-[44px] py-2.5 bg-slate-100 text-slate-800 text-xs font-bold rounded-xl cursor-pointer">{tLegal.correoCancelar}</button>
+              <button type="button" disabled={!authCorreoMarcada} data-testid="activar-correo" onClick={async () => {
+                if (!authCorreoMarcada) return;
+                const ok = await estado.cambiarActiva(true);
+                if (!ok) setError(true);
+                else {
+                  const uid = await uidActual();
+                  if (uid) {
+                    try { await guardarConsentimientoFuncion({ uid, tipo: 'correoBancario', granted: true, version: CORREO_CONSENT_VERSION }); } catch { /* la dirección igual se crea */ }
+                  }
+                }
+                setPedirAuthCorreo(false);
+              }} className="flex-1 min-h-[44px] py-2.5 bg-[#00796B] text-white text-xs font-black rounded-xl cursor-pointer disabled:bg-slate-300 disabled:text-slate-700 disabled:cursor-not-allowed">{tLegal.correoActivar}</button>
+            </div>
+          </div>
+        </div>,
+        document.body,
+      )}
     </div>
   );
 };
@@ -812,7 +878,7 @@ export const BandejaPorConfirmar: React.FC<BandejaProps> = ({
   };
 
   const contenido = (
-    <div className={`fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-slate-900/50`} role="dialog" aria-modal="true" aria-label={t.bandeja} data-testid="bandeja-por-confirmar">
+    <div className={`fixed inset-0 z-[195] flex items-end sm:items-center justify-center bg-slate-900/50`} role="dialog" aria-modal="true" aria-label={t.bandeja} data-testid="bandeja-por-confirmar">
       <div className={`w-full sm:max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-xl p-4 space-y-3`}>
         <div className={`flex items-center justify-between gap-2`}>
           <h2 className={`flex items-center gap-2 text-sm font-black text-slate-800 uppercase tracking-wider`}>

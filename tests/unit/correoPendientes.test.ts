@@ -230,7 +230,7 @@ describe('dirección de reenvío', () => {
     expect(html.replace(/<[^>]+>/g, '')).toContain('u-abcdefghijkmnpqrstuv@findream.app');
     expect(html).toContain('<wbr/>');
     expect(html).toContain('privacidad-correo');
-    expect(html).toContain('El correo completo no se guarda.');
+    expect(html).toContain('no guardamos el correo original');
     expect(html).toContain('copiar-direccion');
     expect(html).toContain('Generar otra dirección');
     expect(html).toContain('Cómo configurar el reenvío');

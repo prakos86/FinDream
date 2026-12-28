@@ -198,8 +198,8 @@ export default function RutaFinanciera({
                   </div>
                   <p className="text-[11px] text-slate-500">
                     {selectedLanguage === 'ES'
-                      ? 'Recomendaciones IA y productos financieros'
-                      : 'AI recommendations and financial products'}
+                      ? 'Orientación con IA para tus metas'
+                      : 'AI guidance for your goals'}
                   </p>
                 </div>
               </div>

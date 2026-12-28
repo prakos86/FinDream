@@ -113,6 +113,13 @@ import { errorActivoPortafolio } from './validaciones';
 import { formatearNumero } from './formatoMoneda';
 import { formasDePagoPorDefecto, formatearSaldo, progresoGasto, etiquetaFiltro, delPais } from './pais';
 import { ChatPanel } from './components/ChatPanel';
+import { AvisoIA } from './components/AvisoIA';
+import { PantallaAceptacionLegal } from './components/PantallaAceptacionLegal';
+import { consentimientoLegalVigente, guardarConsentimientoLegal, leerConsentimientos, paisLegalDe } from './legal/consentimiento';
+import { pedirConsentimientoIA } from './legal/iaConsentimiento';
+import { guardarIdioma, leerIdiomaGuardado } from './legal/idioma';
+import { bloqueoLegalActivo } from './legal/bloqueoLegal';
+import { cerrarSesionOrdenado } from './cerrarSesion';
 import { TransactionForm } from './components/TransactionForm';
 import { SuscripcionesPanel } from './components/SuscripcionesPanel';
 import RutaFinanciera from './components/RutaFinanciera';
@@ -201,15 +208,15 @@ const TRANSLATIONS = {
     demostracion_datos: "Demo (Datos de prueba)",
     // Chatbot Translations:
     ai_insights_title: "Finn",
-    ai_insights_subtitle: "Asesor financiero inteligente potenciado por Gemini",
+    ai_insights_subtitle: "Asistente inteligente potenciado por Gemini",
     chat_placeholder: "Pregúntame sobre tus sueños, gastos o consejos...",
     chat_send: "Enviar",
     chat_suggested: "Preguntas Sugeridas:",
     chat_suggest_1: "Revisa mis finanzas",
     chat_suggest_2: "Lograr mi sueño antes",
     chat_suggest_3: "Formas de ahorrar",
-    chat_suggest_4: "Bancos de mi país",
-    chat_initial_greeting: "¡Hola! Soy **Finn**, tu asesor financiero personal de FinDream. Puedo analizar tus gastos, tus ingresos y tus sueños. ¿En qué puedo ayudarte hoy?",
+    chat_suggest_4: "¿Cómo voy este mes?",
+    chat_initial_greeting: "¡Hola! Soy **Finn**, tu asistente personal de FinDream. Puedo analizar tus gastos, tus ingresos y tus sueños. ¿En qué puedo ayudarte hoy?",
     tab_productos: "Tarjetas y cuentas",
     tab_portafolio: "Activos e inversiones",
     tab_suscripciones: "Suscripciones",
@@ -287,7 +294,7 @@ const TRANSLATIONS = {
     chat_suggest_1: "Review my finances",
     chat_suggest_2: "Reach my dream sooner",
     chat_suggest_3: "Ways to save",
-    chat_suggest_4: "Banks in my country",
+    chat_suggest_4: "How am I doing this month?",
     chat_initial_greeting: "Hello! I am **Finn**, your personal financial assistant from FinDream. I can analyze your expenses, your income and your dreams. How can I assist you today?",
     tab_productos: "Cards & accounts",
     tab_portafolio: "Assets & investments",
@@ -869,6 +876,7 @@ export default function App() {
   });
 
   const [user, setUser] = useState<any>(null);
+  const [pideAceptacionLegal, setPideAceptacionLegal] = useState(false);
   // Primer uso guiado (UX 1, A3): una vez por usuario, solo cuentas nuevas sin datos.
   // La marca vive en localStorage por uid y en users/{uid}.primerUsoCompletado (otros dispositivos).
   const [primerUsoHecho, setPrimerUsoHecho] = useState<boolean | null>(null);
@@ -1020,7 +1028,11 @@ export default function App() {
   const cargadorPais = cargadorPaisRef.current;
   /** Elección explícita de país (cabecera, primer uso, selector): la única que se guarda en la cuenta. */
   const elegirPais = (p: PaisApp) => cargadorPais.elegir(p);
-  const [selectedLanguage, setSelectedLanguage] = useState<'ES' | 'EN'>('ES');
+  const [selectedLanguage, setSelectedLanguage] = useState<'ES' | 'EN'>(() => leerIdiomaGuardado());
+  useEffect(() => {
+    guardarIdioma(selectedLanguage);
+    document.documentElement.lang = selectedLanguage === 'EN' ? 'en' : 'es';
+  }, [selectedLanguage]);
   const [showCountrySelector, setShowCountrySelector] = useState(false);
   const [hasShownCountrySelector, setHasShownCountrySelector] = useState(false);
 
@@ -1114,6 +1126,19 @@ export default function App() {
   // Precarga en reposo del código de Movimientos y Sueños: solo con sesión iniciada y la portada cerrada, unos segundos
   // después, para no competir con la pantalla de inicio de sesión (QA PR #56, TBT).
   const conSesionReal = Boolean(user && !user.isAnonymous);
+  useEffect(() => {
+    if (!conSesionReal || showSplash) { setPideAceptacionLegal(false); return; }
+    let cancelado = false;
+    (async () => {
+      try {
+        const { legalConsent } = await leerConsentimientos(user.uid);
+        if (!cancelado) setPideAceptacionLegal(!consentimientoLegalVigente(legalConsent));
+      } catch {
+        if (!cancelado) setPideAceptacionLegal(true);
+      }
+    })();
+    return () => { cancelado = true; };
+  }, [conSesionReal, showSplash, user?.uid]);
   useEffect(() => {
     if (!conSesionReal || showSplash) return;
     let cancelar = () => {};
@@ -2170,6 +2195,10 @@ export default function App() {
   const esHojaCalculo = (file: File) => /\.(csv|xlsx|xls)$/i.test(file.name) || file.type === 'text/csv' || /spreadsheet|excel/i.test(file.type);
 
   const extractTransactionsFromFile = async (file: File): Promise<Transaccion[]> => {
+    const uidIA = user && !user.isAnonymous ? user.uid : null;
+    const idiomaIA = selectedLanguage === 'EN' ? 'EN' as const : 'ES' as const;
+    const hojaSinIA = esHojaCalculo(file);
+    if (!hojaSinIA && !(await pedirConsentimientoIA(uidIA, idiomaIA))) return [];
     const isVideo = (file.type && file.type.startsWith('video/')) || 
                     file.name.toLowerCase().endsWith('.mp4') || 
                     file.name.toLowerCase().endsWith('.mov') || 
@@ -5262,6 +5291,39 @@ export default function App() {
           />
         )}
       </AnimatePresence>
+
+      <AvisoIA idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'} />
+      {bloqueoLegalActivo({ pideAceptacion: pideAceptacionLegal, aceptado: false }) && !showSplash && conSesionReal && (
+        <PantallaAceptacionLegal
+          idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+          cuentaAbierta={isCuentaOpen}
+          onAceptar={async () => {
+            await guardarConsentimientoLegal({
+              uid: user.uid,
+              method: 'usuario_existente',
+              language: selectedLanguage === 'EN' ? 'EN' : 'ES',
+              country: paisLegalDe(effectiveCountry),
+            });
+            setPideAceptacionLegal(false);
+          }}
+          onEliminarCuenta={() => { setIsCuentaOpen(true); }}
+          onCerrarSesion={() => {
+            void cerrarSesionOrdenado({
+              cerrarCuenta: () => setIsCuentaOpen(false),
+              mostrarPortada: () => setShowSplash(true),
+              cerrarSesionFirebase: async () => {
+                const { auth } = await import('./firebase');
+                await auth.signOut();
+              },
+              borrarPerfilLocal: () => {
+                localStorage.removeItem('finanza_user_profile_v2');
+                localStorage.removeItem('finanza_user_profile_v6_temp');
+              },
+              avisar: () => {},
+            });
+          }}
+        />
+      )}
 
       {/* Primer uso guiado (UX 1, A3): reemplaza el tutorial de extractos y cuotas */}
       {!showSplash && primerUsoActivo && (

@@ -20,7 +20,7 @@ describe('portada (UX 1 A1/A2)', () => {
     expect(TEXTOS_PORTADA.EN.beneficios).toHaveLength(3);
   });
 
-  it('la propuesta de valor menciona gastos, sueños y el asesor con IA', () => {
+  it('la propuesta de valor menciona gastos, sueños y el asistente con IA', () => {
     const es = JSON.stringify(TEXTOS_PORTADA.ES).toLowerCase();
     expect(es).toMatch(/gastos/);
     expect(es).toMatch(/sueños/);

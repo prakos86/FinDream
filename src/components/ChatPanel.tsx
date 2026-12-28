@@ -1,6 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { hoyLocal } from '../fechas';
 import { MarkdownSeguro } from './MarkdownSeguro';
+import { pedirConsentimientoIA } from '../legal/iaConsentimiento';
+import { textosLegalesUi } from '../legal/uiTextos';
 import { Bot, Send, Mic, Sparkles, Loader2, Volume2, VolumeX, ShieldCheck, Paperclip, Copy, Check, Trash2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { ChatMessage, UserProfile, Transaccion, Sueno, Suscripcion, GastoRecurrente } from '../types';
@@ -86,6 +88,17 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
   const montoOpts = { moneda: monedaDePais(selectedCountry), multiplicadores: true };
   const [chatInput, setChatInput] = useState('');
   useEffect(() => {
+    void (async () => {
+      try {
+        const { auth } = await import('../firebase');
+        const uid = auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser.uid : null;
+        await pedirConsentimientoIA(uid, selectedLanguage === 'EN' ? 'EN' : 'ES');
+      } catch { /* sin sesión: el aviso igual puede mostrarse al usar IA */ }
+    })();
+    // Solo al abrir Finn: el aviso se muestra una vez por versión si aún no está aceptado.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => {
     if (!preguntaInicial) return;
     setChatInput(preguntaInicial);
     onPreguntaUsada?.();
@@ -164,6 +177,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
   const renderMarkdownMsg = (rawText: string) => <MarkdownSeguro texto={rawText} />;
 
   const processChatFile = async (file: File) => {
+    let uid: string | null = null;
+    try {
+      const { auth } = await import('../firebase');
+      uid = auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser.uid : null;
+    } catch { uid = null; }
+    const idiomaIA = selectedLanguage === 'EN' ? 'EN' : 'ES';
+    if (!(await pedirConsentimientoIA(uid, idiomaIA))) return;
     const isVideo = (file.type && file.type.startsWith('video/')) || 
                     file.name.toLowerCase().endsWith('.mp4') || 
                     file.name.toLowerCase().endsWith('.mov') || 
@@ -489,6 +509,13 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
 
   const handleSendChatMessage = async (msgText: string) => {
     if (!msgText.trim() || isAIProcessing) return;
+    let uid: string | null = null;
+    try {
+      const { auth } = await import('../firebase');
+      uid = auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser.uid : null;
+    } catch { uid = null; }
+    const idiomaIA = selectedLanguage === 'EN' ? 'EN' : 'ES';
+    if (!(await pedirConsentimientoIA(uid, idiomaIA))) return;
 
     const lowercaseMsg = msgText.toLowerCase().trim();
     const normalizedMsg = lowercaseMsg.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -1142,7 +1169,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             </div>
             <div className="flex flex-col">
               <h4 className="text-[11px] font-black text-slate-800 uppercase tracking-widest leading-none">Finn</h4>
-              <span className="text-[9px] text-teal-600 font-bold">{selectedLanguage === 'ES' ? 'Tu asesor de FinDream' : 'Your FinDream advisor'}</span>
+              <span className="text-[9px] text-teal-600 font-bold">{selectedLanguage === 'ES' ? 'Tu asistente de FinDream' : 'Your FinDream assistant'}</span>
             </div>
           </div>
           <div className="flex items-center gap-1.5">
@@ -1230,7 +1257,7 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             { label: t('chat_suggest_1'), query: selectedLanguage === 'ES' ? 'Analiza mi situación financiera actual' : 'Analyze my current financial situation' },
             { label: t('chat_suggest_2'), query: selectedLanguage === 'ES' ? '¿Cómo puedo lograr mi sueño más rápido?' : 'How can I achieve my dream faster?' },
             { label: t('chat_suggest_3'), query: selectedLanguage === 'ES' ? 'Consejos útiles de ahorro para mi presupuesto' : 'Useful tips to save and budget money' },
-            { label: t('chat_suggest_4'), query: selectedLanguage === 'ES' ? '¿Qué entidades financieras y productos recomiendas para mi país?' : 'What financial entities and products do you recommend for my country?' }
+            { label: t('chat_suggest_4'), query: selectedLanguage === 'ES' ? '¿Cómo van mis gastos e ingresos este mes?' : 'How are my expenses and income this month?' }
           ].map((sugg, idx) => (
             <button
               key={idx}
@@ -1338,14 +1365,9 @@ export const ChatPanel: React.FC<ChatPanelProps> = React.memo(({
             </div>
           </form>
 
-          {/* Under-input info text */}
-          <div className="flex items-center gap-2 mt-2 px-1">
-            <div className="flex-1 h-px bg-slate-100" />
-            <span className="text-[9px] text-slate-300 font-semibold uppercase tracking-wider select-none shrink-0">
-              {selectedLanguage === 'ES' ? 'Toca el micrófono o escribe' : 'Tap the mic or type'}
-            </span>
-            <div className="flex-1 h-px bg-slate-100" />
-          </div>
+          <p data-testid="finn-aviso-ia" className="mt-2 px-1 text-[10px] leading-snug text-slate-500 text-center">
+            {textosLegalesUi(selectedLanguage === 'EN' ? 'EN' : 'ES').iaLinea}
+          </p>
         </div>
       </div>
 

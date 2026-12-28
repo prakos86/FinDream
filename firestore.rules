@@ -57,13 +57,34 @@ service cloud.firestore {
 
     // Documento principal: el dueño escribe todo menos los campos del plan; y, en solo lectura con el plan
     // vencido, tampoco los datos.
+    function consentimientoValido(c) {
+      return c is map
+        && c.keys().hasOnly(['termsVersion','privacyVersion','acceptedAt','method','declaredAdult','language','country'])
+        && c.termsVersion is string && c.privacyVersion is string
+        && c.acceptedAt == request.time
+        && c.declaredAdult == true
+        && c.method in ['registro_email','registro_google','usuario_existente','reaceptacion']
+        && c.language in ['ES', 'EN']
+        && (c.country == null || c.country in ['CO', 'CL']);
+    }
+
+    function legalConsentCreateOk() {
+      return !('legalConsent' in request.resource.data) || consentimientoValido(request.resource.data.legalConsent);
+    }
+
+    function legalConsentUpdateOk() {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(['legalConsent'])
+        || consentimientoValido(request.resource.data.legalConsent);
+    }
+
     function puedeCrearUsuario(userId) {
-      return isOwner(userId) && !tocaCamposDePlan(request.resource.data.keys());
+      return isOwner(userId) && !tocaCamposDePlan(request.resource.data.keys()) && legalConsentCreateOk();
     }
 
     function puedeActualizarUsuario(userId) {
       return isOwner(userId)
         && !tocaCamposDePlan(request.resource.data.diff(resource.data).affectedKeys())
+        && legalConsentUpdateOk()
         && !(tocaDatosBloqueables(request.resource.data.diff(resource.data).affectedKeys())
              && soloLecturaEncendida() && planVencido(resource.data));
     }
@@ -92,11 +113,21 @@ service cloud.firestore {
       // Carga desde el correo (Beta): la bandeja «Por confirmar» y la preferencia de activación tienen reglas propias
       // más abajo. Como los permisos se suman (OR), se excluyen aquí para que esta regla general no las abra.
       match /{subcoleccion}/{rutaDoc=**} {
-        allow read: if isOwner(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
-        allow get: if isVerifiedLegacyEmailOwner(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
-        allow create: if puedeCrearSub(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
-        allow update: if puedeActualizarSub(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
-        allow delete: if isOwner(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig']);
+        allow read: if isOwner(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig', 'consentLog']);
+        allow get: if isVerifiedLegacyEmailOwner(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig', 'consentLog']);
+        allow create: if puedeCrearSub(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig', 'consentLog']);
+        allow update: if puedeActualizarSub(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig', 'consentLog']);
+        allow delete: if isOwner(userId) && !(subcoleccion in ['correoPendientes', 'correoConfig', 'consentLog']);
+      }
+
+      // Historial de aceptaciones: el dueño lo lee y agrega eventos; no puede reescribirlos ni borrarlos.
+      match /consentLog/{eventoId} {
+        allow read: if isOwner(userId);
+        allow create: if isOwner(userId)
+          && request.resource.data.at == request.time
+          && request.resource.data.action in ['granted', 'revoked']
+          && request.resource.data.type in ['legal', 'iaFinn', 'correoBancario', 'push'];
+        allow update, delete: if false;
       }
 
       // Bandeja «Por confirmar» (users/{uid}/correoPendientes/{id}): la crea SOLO el servidor (worker de correo).
@@ -158,6 +189,11 @@ service cloud.firestore {
     }
 
     match /soporteLimites/{limiteId} {
+      allow read, write: if false;
+    }
+
+    // Copia mínima de aceptaciones al eliminar la cuenta (hasta 2 años). Solo el servidor.
+    match /aceptacionesArchivo/{uid} {
       allow read, write: if false;
     }
   }

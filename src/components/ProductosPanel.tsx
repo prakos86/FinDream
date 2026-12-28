@@ -93,31 +93,7 @@ export default function ProductosPanel({
       /* --- PRODUCTOS INTEGRATION TAB VIEW --- */
       <div id="productos-tab-content" className="p-5 space-y-5 text-left flex-1 flex flex-col justify-between">
         <div className="space-y-5">
-          {/* iOS Segmented Control */}
-          <div className="bg-slate-100 p-1 rounded-2xl flex items-center justify-between border border-slate-200">
-            <button
-              onClick={() => { handleTap(); setActiveProductSubTab('actuales'); }}
-              className={`flex-1 text-center py-2 text-xs font-black rounded-xl transition cursor-pointer ${
-                activeProductSubTab === 'actuales'
-                  ? 'bg-white text-[#00897B] shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              💳 {t('productos_actuales')}
-            </button>
-            <button
-              onClick={() => { handleTap(); setActiveProductSubTab('recomendaciones'); }}
-              className={`flex-1 text-center py-2 text-xs font-black rounded-xl transition flex items-center justify-center gap-1 cursor-pointer ${
-                activeProductSubTab === 'recomendaciones'
-                  ? 'bg-white text-[#00897B] shadow-sm'
-                  : 'text-slate-500 hover:text-slate-700'
-              }`}
-            >
-              <Sparkles className="w-3.5 h-3.5" /> {t('recomendaciones_ai')}
-            </button>
-          </div>
-
-          {activeProductSubTab === 'actuales' ? (
+          {true ? (
             /* --- A) PRODUCTOS ACTUALES --- */
             (() => {
               const filteredList = (userProfile.productos || []).filter(p => matchesFilter(p, portfolioFilter));
@@ -845,7 +821,7 @@ export default function ProductosPanel({
         <div className="text-center pt-2 text-[11px] text-gray-500 space-y-0.5 pb-10 mt-4">
           <p>© FinDream</p>
           <p className="flex items-center justify-center gap-1">
-            {selectedLanguage === 'ES' ? 'Recomendaciones con IA de' : 'AI recommendations by'} <span className="font-semibold text-[#00897B]">Google Gemini</span>
+            {selectedLanguage === 'ES' ? 'Asistente con IA de Google Gemini' : 'AI assistant by Google Gemini'}
           </p>
         </div>
       </div>

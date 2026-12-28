@@ -23,6 +23,7 @@ const deps = () => {
     limpiarLocal: vi.fn(() => { orden.push('local'); }),
     reautenticar: vi.fn(async () => { orden.push('reauth'); }),
     borrarUsuarioAuth: vi.fn(async () => { orden.push('auth'); }),
+    borrarEnServidor: undefined as undefined | ((modo: 'datos' | 'cuenta') => Promise<void>),
   };
 };
 
@@ -100,5 +101,23 @@ describe('cuenta: borrar datos / eliminar cuenta', () => {
     expect(html).toContain('Privacidad y datos');
     expect(html).toContain('Borrar mis datos');
     expect(html).toContain('Eliminar mi cuenta');
+    expect(html).toContain('Términos y Condiciones');
+    expect(html).toContain('Política de Privacidad');
+    expect(html).toContain('privacidad@findream.app');
+  });
+
+  it('distingue error de servidor y fallo de red al borrar', async () => {
+    const red = deps();
+    red.borrarEnServidor = vi.fn(async () => { throw new TypeError('Failed to fetch'); });
+    const rRed = await borrarMisDatos(red);
+    expect(rRed).toMatchObject({ ok: false, motivo: 'datos' });
+    expect(mensajeErrorCuenta(rRed, 'ES')).toMatch(/conexión/);
+
+    const servidor = deps();
+    servidor.borrarEnServidor = vi.fn(async () => { throw Object.assign(new Error('x'), { code: 'borrado_no_disponible' }); });
+    const rSrv = await borrarMisDatos(servidor);
+    expect(rSrv).toMatchObject({ ok: false, motivo: 'servidor' });
+    expect(mensajeErrorCuenta(rSrv, 'ES')).toBe('No pudimos completar el borrado en este momento. Inténtalo más tarde o escribe a privacidad@findream.app.');
+    expect(mensajeErrorCuenta(rSrv, 'EN')).toBe('We couldn\'t complete the deletion right now. Please try again later or email privacidad@findream.app.');
   });
 });
