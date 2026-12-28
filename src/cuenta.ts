@@ -45,6 +45,8 @@ export interface DepsCuenta {
   /** Da de baja la suscripción push de este dispositivo (no debe lanzar). */
   darDeBajaPush: () => Promise<void>;
   limpiarLocal: () => void;
+  /** Borrado completo en el servidor (soporte, uso de IA, push, planes, documentos legacy). */
+  borrarEnServidor?: (modo: 'datos' | 'cuenta') => Promise<void>;
 }
 
 export interface DepsEliminarCuenta extends DepsCuenta {
@@ -62,7 +64,11 @@ const codigoError = (e: unknown): string | undefined =>
 export const borrarMisDatos = async (deps: DepsCuenta): Promise<ResultadoCuenta> => {
   deps.detenerSincronizacion();
   try {
-    for (const ruta of rutasDatosUsuario(deps.uid)) await deps.borrarDocumento(ruta);
+    if (deps.borrarEnServidor) {
+      await deps.borrarEnServidor('datos');
+    } else {
+      for (const ruta of rutasDatosUsuario(deps.uid)) await deps.borrarDocumento(ruta);
+    }
   } catch (e) {
     return { ok: false, motivo: 'datos', codigo: codigoError(e) };
   }
@@ -78,7 +84,12 @@ export const eliminarMiCuenta = async (deps: DepsEliminarCuenta): Promise<Result
   } catch (e) {
     return { ok: false, motivo: 'reautenticacion', codigo: codigoError(e) };
   }
-  const datos = await borrarMisDatos(deps);
+  const datos = await borrarMisDatos({
+    ...deps,
+    borrarEnServidor: deps.borrarEnServidor
+      ? async () => { await deps.borrarEnServidor!('cuenta'); }
+      : undefined,
+  });
   if (!datos.ok) return datos;
   try {
     await deps.borrarUsuarioAuth();

@@ -1,7 +1,7 @@
 {
   "short_name": "FinDream",
   "name": "FinDream - Finanzas para tus sueños",
-  "description": "Tu asesor financiero personal inteligente con IA y control de metas de ahorro offline y seguro.",
+  "description": "Tu asistente personal con IA para organizar tus finanzas y cumplir tus metas de ahorro.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait",

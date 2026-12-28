@@ -39,6 +39,10 @@ export function useGoogleSheets({
   const importFromSheets = async () => {
     const inicioMs = Date.now();
     try {
+      const { auth } = await import('../firebase');
+      const { pedirConsentimientoIA } = await import('../legal/iaConsentimiento');
+      const uid = auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser.uid : null;
+      if (!(await pedirConsentimientoIA(uid, selectedLanguage === 'EN' ? 'EN' : 'ES'))) return;
       setIsImportingSheets(true);
       triggerDynamicIsland("Conectando", selectedLanguage === 'ES' ? "Abriendo Google Sheets..." : "Opening Google Sheets...", true);
       const { getGoogleAccessToken } = await import('../firebase');

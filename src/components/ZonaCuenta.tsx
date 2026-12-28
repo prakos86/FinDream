@@ -66,6 +66,19 @@ const depsReales = async (detenerSincronizacion: () => void): Promise<DepsCuenta
       } catch { /* el push es opcional */ }
     },
     limpiarLocal: limpiarLocalStorage,
+    borrarEnServidor: async modo => {
+      const { apiFetch } = await import('../apiClient');
+      if (modo === 'cuenta') {
+        try { await user.getIdToken(true); } catch { /* el token actual puede bastar */ }
+      }
+      const resp = await apiFetch('/api/soporte/reportar', {
+        method: 'POST',
+        body: JSON.stringify({ action: 'borrarCuenta', modo }),
+      });
+      if (!resp.ok && resp.status !== 207) {
+        throw Object.assign(new Error('borrado-servidor'), { code: 'server-delete-failed' });
+      }
+    },
   };
 };
 
@@ -150,6 +163,13 @@ export const ZonaCuenta: React.FC<ZonaCuentaProps> = ({ selectedLanguage, detene
       </h3>
       <p className="text-[11px] text-slate-600 leading-snug">
         {es ? 'Puedes borrar toda tu información o eliminar tu cuenta cuando quieras.' : 'You can delete all your information or your account at any time.'}
+      </p>
+      <p className="text-[11px] text-slate-600 leading-snug flex flex-wrap gap-x-2 gap-y-1" data-testid="enlaces-legales-cuenta">
+        <a href={es ? '/terminos' : '/terms'} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-800 underline">{es ? 'Términos y Condiciones' : 'Terms and Conditions'}</a>
+        <span aria-hidden="true">·</span>
+        <a href={es ? '/privacidad' : '/privacy'} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-800 underline">{es ? 'Política de Privacidad' : 'Privacy Policy'}</a>
+        <span aria-hidden="true">·</span>
+        <a href="mailto:privacidad@findream.app" className="font-bold text-teal-800 underline">{es ? 'Contacto: privacidad@findream.app' : 'Contact: privacidad@findream.app'}</a>
       </p>
       <div className="grid grid-cols-2 gap-2">
         <button type="button" onClick={() => abrir('datos')}

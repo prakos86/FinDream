@@ -27,8 +27,8 @@ describe('el asistente se llama Finn', () => {
     expect(leer('src', 'components', 'RutaFinanciera.tsx')).toContain("'✦ Finn dice' : '✦ Finn says'");
     expect(leer('src', 'navegacion.ts')).toContain("soporteBoton: 'Hablar con Finn'");
     expect(leer('src', 'navegacion.ts')).toContain("etiqueta: { ES: 'Finn', EN: 'Finn' }");
-    expect(leer('api', 'gemini', 'chat.ts')).toContain('llamado Finn de FinDream');
-    expect(leer('server.ts')).toContain('llamado Finn de FinDream');
+    expect(leer('api', 'gemini', 'chat.ts')).toContain('Eres Finn, el asistente de organización financiera personal de FinDream');
+    expect(leer('server.ts')).toContain('Eres Finn, el asistente de organización financiera personal de FinDream');
     expect(leer('src', 'App.tsx')).toContain('Soy **Finn**');
     expect(leer('src', 'App.tsx')).toContain('I am **Finn**');
   });

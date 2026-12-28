@@ -9,6 +9,9 @@ import { GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectRes
 import { loadOrCreateUserProfile } from '../userDoc';
 import { FinDreamLogo } from './FinDreamLogo';
 import { textosPortada } from '../portadaTextos';
+import { CasillaLegal } from './CasillaLegal';
+import { guardarConsentimientoLegal, marcarCasillaGoogle, paisLegalDe, tomarCasillaGoogle } from '../legal/consentimiento';
+import { textosLegalesUi } from '../legal/uiTextos';
 
 // Helper to prevent infinite stuck states (e.g. offline Firestore, pending promises on flacky connections)
 function withTimeout<T>(promise: Promise<T>, ms: number, errorMsg = 'Timeout'): Promise<T> {
@@ -77,6 +80,8 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
   const [statusMsg, setStatusMsg] = useState({ type: '', text: '' });
   const [isBiometricScanning, setIsBiometricScanning] = useState(false);
   const [showRedirectFallback, setShowRedirectFallback] = useState(false);
+  const [aceptoLegal, setAceptoLegal] = useState(false);
+  const tLegal = textosLegalesUi(selectedLanguage);
 
   // Google Selector States for Sandbox bypasses
   const [showGoogleChooser, setShowGoogleChooser] = useState(false);
@@ -106,6 +111,16 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
             celular: user.phoneNumber || '',
             productos: []
           }), 6000, "Database user fetch timeout");
+          if (tomarCasillaGoogle()) {
+            try {
+              await guardarConsentimientoLegal({
+                uid: user.uid,
+                method: 'registro_google',
+                language: selectedLanguage,
+                country: paisLegalDe(prof?.paisPreferido),
+              });
+            } catch (e) { console.warn('[legal] no se pudo guardar la aceptación de Google', e); }
+          }
 
           localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
           setIsVerifying(false);
@@ -235,6 +250,10 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     const phoneToUse = regPhone || '';
 
     if (authMode === 'suscribirse') {
+      if (!aceptoLegal) {
+        setStatusMsg({ type: 'error', text: tLegal.faltaCasilla });
+        return;
+      }
       if (!regName || !emailToUse || !regPassword) {
         setStatusMsg({ type: 'error', text: L('Por favor, ingresa tu nombre, correo y contraseña.', 'Please enter your name, email and password.') });
         return;
@@ -289,6 +308,16 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     }
 
     localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
+    if (authMode === 'suscribirse') {
+      try {
+        await guardarConsentimientoLegal({
+          uid: user.uid,
+          method: 'registro_email',
+          language: selectedLanguage,
+          country: paisLegalDe(prof?.paisPreferido),
+        });
+      } catch (e) { console.warn('[legal] no se pudo guardar la aceptación', e); }
+    }
     setIsVerifying(false);
     if (authMode === 'suscribirse') {
       // Ronda UX 1: el mensaje de éxito ya no convive con el formulario relleno
@@ -312,7 +341,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
     const v = camposAuthVacios();
     setRegName(v.nombre); setRegEmail(v.correo); setRegPhone(v.celular); setRegPassword(v.contrasena);
     setVerContrasena(false); setVerContrasenaLogin(false);
-    setStatusMsg({ type: '', text: '' }); setResetMsg(null);
+    setStatusMsg({ type: '', text: '' }); setResetMsg(null); setAceptoLegal(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authMode]);
   const handlePasswordReset = async () => {
@@ -360,6 +389,11 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
   };
 
   const handleQuickLogin = async (method: 'google', forceRedirect: boolean = false) => {
+    if (authMode === 'suscribirse' && !aceptoLegal) {
+      setStatusMsg({ type: 'error', text: tLegal.faltaCasilla });
+      return;
+    }
+    if (authMode === 'suscribirse' && aceptoLegal) marcarCasillaGoogle();
     // Auto-detect environments (like sandboxes or dynamic run.app preview domains)
     const isIframe = window.self !== window.top;
     const isSandboxEnv = window.location.hostname.includes('run.app') || 
@@ -433,6 +467,16 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
         celular: user.phoneNumber || '',
         productos: []
       }), 6000, "Base de datos lenta o inaccesible");
+      if (tomarCasillaGoogle()) {
+        try {
+          await guardarConsentimientoLegal({
+            uid: user.uid,
+            method: 'registro_google',
+            language: selectedLanguage,
+            country: paisLegalDe(prof?.paisPreferido),
+          });
+        } catch (e) { console.warn('[legal] no se pudo guardar la aceptación de Google', e); }
+      }
 
       localStorage.setItem('finanza_user_profile_v6_temp', JSON.stringify(prof));
       setIsVerifying(false);
@@ -1070,6 +1114,8 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                             : 'Create your FinDream account today and start reaching your dreams with your finances in Colombia or Chile.'}
                         </p>
 
+                        <CasillaLegal idioma={selectedLanguage} marcada={aceptoLegal} onChange={setAceptoLegal} />
+
                         {/* Google Quick Button in subscription */}
                         <div className="space-y-2.5">
                           <div className="grid grid-cols-1 gap-2.5">
@@ -1087,6 +1133,7 @@ export const SplashIntro: React.FC<SplashIntroProps> = ({ onComplete, isMuted, o
                               </svg>
                               <span className="text-[11px]">{tp.continuarGoogle}</span>
                             </button>
+                            <p className="text-[10px] text-slate-500 leading-snug">{tLegal.notaGoogle}</p>
                           </div>
 
                           <div className="flex items-center gap-3 py-1">

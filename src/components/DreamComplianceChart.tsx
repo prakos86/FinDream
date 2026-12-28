@@ -380,6 +380,13 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
       .map(([cat]) => cat);
 
     try {
+      const { auth } = await import('../firebase');
+      const { pedirConsentimientoIA } = await import('../legal/iaConsentimiento');
+      const uidIA = auth.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser.uid : null;
+      if (!(await pedirConsentimientoIA(uidIA, selectedLanguage === 'EN' ? 'EN' : 'ES'))) {
+        setIsRecommending(false);
+        return;
+      }
       const response = await apiFetch("/api/gemini/recommend-goal", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

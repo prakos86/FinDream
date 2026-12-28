@@ -100,5 +100,8 @@ describe('cuenta: borrar datos / eliminar cuenta', () => {
     expect(html).toContain('Privacidad y datos');
     expect(html).toContain('Borrar mis datos');
     expect(html).toContain('Eliminar mi cuenta');
+    expect(html).toContain('Términos y Condiciones');
+    expect(html).toContain('Política de Privacidad');
+    expect(html).toContain('privacidad@findream.app');
   });
 });

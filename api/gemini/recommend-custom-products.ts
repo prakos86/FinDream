@@ -42,29 +42,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       : '';
 
     const systemPrompt = isEn
-      ? `You are an expert financial personal advisor. Based on the user's search intent: "${cleanQuery}", suggest high-quality financial products available in ${cleanCountry}.
-Your suggestions must be highly realistic and helpful, matched with top banks and fintechs in ${cleanCountry}.
+      ? `You are Finn, FinDream's personal finance organization assistant. Based on the user's search intent: "${cleanQuery}", suggest generic product types available in ${cleanCountry}. Do not name banks or specific financial institutions.
 Evaluate carefully what kind of products fit the query (CDT, credit card, debit card, digital investment, savings account).
 Provide exactly 2 or 3 product suggestions.
  
 Rules for the JSON output:
 The response MUST be a JSON object containing a "products" array. Each product has:
 1. "id": uniquely generated string (e.g. "custom-rec-1", "custom-rec-2")
-2. "banco": Real bank name in ${cleanCountry} (e.g., Chase, Amex for US; Santander, BancoEstado, Tenpo, MACH for Chile; Bancolombia, Nubank for Colombia)
+2. "banco": Generic product type only, never a bank or institution name
 3. "producto": Exact name of the financial product
 4. "costoMensual": Estimated monthly handling fee. (e.g., "$0 COP" or "$0 CLP", match local currency format)
 5. "beneficios": Array of 3 to 4 key bullet advantages representing why this product is unique.
 6. "razon": 1 clear sentence showing how this product directly answers the user's query: "${cleanQuery}".
 ${perfilStr}`
-      : `Eres un asesor financiero experto e inteligente. Basado en el requerimiento o búsqueda del usuario: "${cleanQuery}", sugiérele productos financieros reales y altamente recomendados disponibles en ${cleanCountry}.
-Tus sugerencias deben ser realistas, asociadas con bancos y fintechs destacados de ${cleanCountry}.
+      : `Eres Finn, asistente de organización financiera de FinDream. Basado en el requerimiento o búsqueda del usuario: "${cleanQuery}", sugiere tipos de producto genéricos disponibles en ${cleanCountry}. No nombres bancos ni entidades financieras específicas.
 Analiza con cautela qué productos se adaptan mejor a su consulta (CDT, tarjetas de crédito, de débito, cuentas de ahorro, créditos o inversiones digitales).
 Genera exactamente 2 o 3 sugerencias de productos financieros.
  
 Reglas para el objeto JSON que devolverás:
 Debe contener un arreglo "products". Cada producto en el arreglo DEBE tener:
 1. "id": cadena aleatoria o secuencial como "custom-rec-1", "custom-rec-2".
-2. "banco": Nombre real de una entidad de ${cleanCountry} (P. ej., BancoEstado, Santander, Tenpo, CMR Falabella para Chile; Bancolombia, Nubank para Colombia).
+2. "banco": Solo el tipo genérico de producto, nunca el nombre de un banco o entidad.
 3. "producto": Nombre exacto del producto financiero.
 4. "costoMensual": Cuota de manejo estimada (P. ej., "$0 CLP" o "$15.000 COP", según la moneda del país).
 5. "beneficios": Arreglo de 3 a 4 strings cortos (bullets) mostrando los mayores beneficios.
