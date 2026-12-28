@@ -878,7 +878,7 @@ export const BandejaPorConfirmar: React.FC<BandejaProps> = ({
   };
 
   const contenido = (
-    <div className={`fixed inset-0 z-[120] flex items-end sm:items-center justify-center bg-slate-900/50`} role="dialog" aria-modal="true" aria-label={t.bandeja} data-testid="bandeja-por-confirmar">
+    <div className={`fixed inset-0 z-[195] flex items-end sm:items-center justify-center bg-slate-900/50`} role="dialog" aria-modal="true" aria-label={t.bandeja} data-testid="bandeja-por-confirmar">
       <div className={`w-full sm:max-w-lg max-h-[90vh] overflow-y-auto bg-white rounded-t-3xl sm:rounded-3xl shadow-xl p-4 space-y-3`}>
         <div className={`flex items-center justify-between gap-2`}>
           <h2 className={`flex items-center gap-2 text-sm font-black text-slate-800 uppercase tracking-wider`}>

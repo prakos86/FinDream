@@ -118,6 +118,7 @@ import { PantallaAceptacionLegal } from './components/PantallaAceptacionLegal';
 import { consentimientoLegalVigente, guardarConsentimientoLegal, leerConsentimientos, paisLegalDe } from './legal/consentimiento';
 import { pedirConsentimientoIA } from './legal/iaConsentimiento';
 import { guardarIdioma, leerIdiomaGuardado } from './legal/idioma';
+import { bloqueoLegalActivo } from './legal/bloqueoLegal';
 import { cerrarSesionOrdenado } from './cerrarSesion';
 import { TransactionForm } from './components/TransactionForm';
 import { SuscripcionesPanel } from './components/SuscripcionesPanel';
@@ -5292,9 +5293,10 @@ export default function App() {
       </AnimatePresence>
 
       <AvisoIA idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'} />
-      {!showSplash && pideAceptacionLegal && conSesionReal && (
+      {bloqueoLegalActivo({ pideAceptacion: pideAceptacionLegal, aceptado: false }) && !showSplash && conSesionReal && (
         <PantallaAceptacionLegal
           idioma={selectedLanguage === 'EN' ? 'EN' : 'ES'}
+          cuentaAbierta={isCuentaOpen}
           onAceptar={async () => {
             await guardarConsentimientoLegal({
               uid: user.uid,

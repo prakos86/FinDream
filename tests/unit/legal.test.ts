@@ -128,6 +128,15 @@ describe('UI legal', () => {
     expect(app).not.toContain('setPideAceptacionLegal(false); setIsCuentaOpen(true)');
     expect(app).toContain('onCerrarSesion');
     expect(app).toContain('leerIdiomaGuardado');
+    expect(app).toContain('bloqueoLegalActivo');
+    expect(app).toContain('cuentaAbierta={isCuentaOpen}');
+    const pantalla = readFileSync(join(raiz, 'src/components/PantallaAceptacionLegal.tsx'), 'utf8');
+    expect(pantalla).toContain('inert={cuentaAbierta');
+    expect(pantalla).toContain('aria-hidden={cuentaAbierta');
+    expect(pantalla).toContain('aceptacion-eliminar-cuenta');
+    const bandeja = readFileSync(join(raiz, 'src/components/CargaCorreo.tsx'), 'utf8');
+    expect(bandeja).toContain('z-[195]');
+    expect(bandeja).not.toContain('z-[120]');
   });
 
   it('la página legal renderiza el texto y el enlace de volver', () => {

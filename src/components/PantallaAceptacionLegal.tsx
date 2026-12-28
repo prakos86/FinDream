@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { CasillaLegal } from './CasillaLegal';
 import { useDialogoAccesible } from './useDialogoAccesible';
 import { textosLegalesUi } from '../legal/uiTextos';
@@ -9,14 +9,25 @@ interface Props {
   onAceptar: () => Promise<void> | void;
   onEliminarCuenta: () => void;
   onCerrarSesion: () => void;
+  /** Mi Cuenta está abierta encima: se apaga la trampa de foco del bloqueo. */
+  cuentaAbierta?: boolean;
 }
 
-export const PantallaAceptacionLegal: React.FC<Props> = ({ idioma, onAceptar, onEliminarCuenta, onCerrarSesion }) => {
+export const PantallaAceptacionLegal: React.FC<Props> = ({ idioma, onAceptar, onEliminarCuenta, onCerrarSesion, cuentaAbierta = false }) => {
   const t = textosLegalesUi(idioma);
   const [marcada, setMarcada] = useState(false);
   const [error, setError] = useState('');
   const [trabajando, setTrabajando] = useState(false);
-  const dialogoRef = useDialogoAccesible(true);
+  const eliminarRef = useRef<HTMLButtonElement>(null);
+  const volverDeCuenta = useRef(false);
+  useEffect(() => {
+    if (cuentaAbierta) volverDeCuenta.current = true;
+  }, [cuentaAbierta]);
+  const focoEliminar = useCallback(() => (volverDeCuenta.current ? eliminarRef.current : null), []);
+  const dialogoRef = useDialogoAccesible(!cuentaAbierta, undefined, {
+    restaurarFoco: !cuentaAbierta,
+    focoInicial: focoEliminar,
+  });
 
   const aceptar = async () => {
     if (!marcada) {
@@ -35,7 +46,12 @@ export const PantallaAceptacionLegal: React.FC<Props> = ({ idioma, onAceptar, on
   };
 
   return (
-    <div className="fixed inset-0 z-[180] bg-slate-900/70 flex items-end sm:items-center justify-center p-4" data-testid="pantalla-aceptacion-legal">
+    <div
+      className="fixed inset-0 z-[180] bg-slate-900/70 flex items-end sm:items-center justify-center p-4"
+      data-testid="pantalla-aceptacion-legal"
+      inert={cuentaAbierta || undefined}
+      aria-hidden={cuentaAbierta || undefined}
+    >
       <div
         ref={dialogoRef}
         role="dialog"
@@ -53,7 +69,7 @@ export const PantallaAceptacionLegal: React.FC<Props> = ({ idioma, onAceptar, on
             className="w-full min-h-[44px] py-2.5 bg-teal-700 text-white text-xs font-black rounded-xl cursor-pointer disabled:opacity-50">
             {t.aceptarContinuar}
           </button>
-          <button type="button" onClick={onEliminarCuenta}
+          <button ref={eliminarRef} type="button" id="aceptacion-eliminar-cuenta" onClick={onEliminarCuenta}
             className="w-full min-h-[44px] py-2.5 bg-white border border-rose-200 text-rose-700 text-xs font-bold rounded-xl cursor-pointer">
             {t.eliminarCuenta}
           </button>
