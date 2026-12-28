@@ -13,6 +13,8 @@ import { markdownLegalAHtml } from '../../src/legal/markdownLegal';
 import { CasillaLegal } from '../../src/components/CasillaLegal';
 import { PantallaAceptacionLegal } from '../../src/components/PantallaAceptacionLegal';
 import { PaginaLegal } from '../../src/components/PaginaLegal';
+import { bloqueoLegalActivo } from '../../src/legal/bloqueoLegal';
+import { idiomaDeRutaLegal } from '../../src/legal/rutas';
 
 const raiz = join(__dirname, '..', '..');
 
@@ -63,6 +65,10 @@ describe('rutas y consentimiento', () => {
     expect(documentoDeRuta('/privacy')).toBe('privacidad');
     expect(rutaTerminos('EN')).toBe('/terms');
     expect(rutaPrivacidad('ES')).toBe('/privacidad');
+    expect(idiomaDeRutaLegal('/terms')).toBe('EN');
+    expect(idiomaDeRutaLegal('/privacy')).toBe('EN');
+    expect(idiomaDeRutaLegal('/terminos')).toBe('ES');
+    expect(idiomaDeRutaLegal('/privacidad')).toBe('ES');
   });
 
   it('solo acepta legalConsent vigente con mayoría de edad', () => {
@@ -94,11 +100,34 @@ describe('UI legal', () => {
 
   it('la pantalla de usuarios existentes muestra aceptar y eliminar cuenta', () => {
     const html = renderToStaticMarkup(React.createElement(PantallaAceptacionLegal, {
-      idioma: 'EN', onAceptar: () => {}, onEliminarCuenta: () => {},
+      idioma: 'EN', onAceptar: () => {}, onEliminarCuenta: () => {}, onCerrarSesion: () => {},
     }));
     expect(html).toContain('Before you continue');
     expect(html).toContain('Accept and continue');
     expect(html).toContain('Delete my account');
+    expect(html).toContain('Sign out');
+    expect(html).toContain('role="dialog"');
+    expect(html).toContain('aria-modal="true"');
+    expect(html).toContain('aria-labelledby="aceptacion-legal-titulo"');
+    expect(html).toContain('min-h-[44px]');
+  });
+
+  it('Antes de continuar usa el mensaje de seguimiento, no el de registro', () => {
+    expect(TEXTOS_LEGALES_UI.ES.faltaCasillaContinuar).toBe('Para seguir, marca la casilla y acepta los Términos y Condiciones y la Política de Privacidad.');
+    expect(TEXTOS_LEGALES_UI.EN.faltaCasillaContinuar).toBe('To continue, check the box and accept the Terms and Conditions and the Privacy Policy.');
+    const src = readFileSync(join(raiz, 'src/components/PantallaAceptacionLegal.tsx'), 'utf8');
+    expect(src).toContain('faltaCasillaContinuar');
+    expect(src).not.toContain('t.faltaCasilla)');
+  });
+
+  it('cerrar Mi Cuenta sin aceptar mantiene el bloqueo legal', () => {
+    expect(bloqueoLegalActivo({ pideAceptacion: true, aceptado: false })).toBe(true);
+    expect(bloqueoLegalActivo({ pideAceptacion: true, aceptado: true })).toBe(false);
+    const app = readFileSync(join(raiz, 'src/App.tsx'), 'utf8');
+    expect(app).toContain('onEliminarCuenta={() => { setIsCuentaOpen(true); }}');
+    expect(app).not.toContain('setPideAceptacionLegal(false); setIsCuentaOpen(true)');
+    expect(app).toContain('onCerrarSesion');
+    expect(app).toContain('leerIdiomaGuardado');
   });
 
   it('la página legal renderiza el texto y el enlace de volver', () => {

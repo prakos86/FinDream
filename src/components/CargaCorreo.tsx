@@ -34,6 +34,7 @@ import { textosLegalesUi } from '../legal/uiTextos';
 import { rutaPrivacidad } from '../legal/rutas';
 import { CORREO_CONSENT_VERSION } from '../legal/versiones';
 import { guardarConsentimientoFuncion } from '../legal/consentimiento';
+import { useDialogoAccesible } from './useDialogoAccesible';
 
 // Carga automática desde el correo (Beta): interruptor de activación en Mi Cuenta y bandeja «Por confirmar».
 // Apagada por defecto. Mientras esté apagada no se lee la bandeja y el flujo manual no cambia.
@@ -495,6 +496,8 @@ export const SeccionCargaCorreo: React.FC<SeccionProps> = ({ idioma, pais, conSe
   const [apagadaAhora, setApagadaAhora] = useState(false);
   const [pedirAuthCorreo, setPedirAuthCorreo] = useState(false);
   const [authCorreoMarcada, setAuthCorreoMarcada] = useState(false);
+  const cancelarAuthCorreo = useCallback(() => setPedirAuthCorreo(false), []);
+  const dialogoCorreoRef = useDialogoAccesible(pedirAuthCorreo, cancelarAuthCorreo);
   const activa = conSesion && estado.activa;
   const uidActual = async () => {
     try {
@@ -552,19 +555,27 @@ export const SeccionCargaCorreo: React.FC<SeccionProps> = ({ idioma, pais, conSe
       {error && <p role="alert" className="text-xs font-bold text-rose-700">{t.errorGuardar}</p>}
       {pedirAuthCorreo && typeof document !== 'undefined' && createPortal(
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60" data-testid="autorizacion-correo">
-          <div className="w-full max-w-sm bg-white rounded-2xl p-5 shadow-2xl space-y-3">
-            <h4 className="text-sm font-black text-slate-900">{tLegal.correoTitulo}</h4>
+          <div
+            ref={dialogoCorreoRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="autorizacion-correo-titulo"
+            tabIndex={-1}
+            className="w-full max-w-sm bg-white rounded-2xl p-5 shadow-2xl space-y-3 outline-none"
+          >
+            <h4 id="autorizacion-correo-titulo" className="text-sm font-black text-slate-900">{tLegal.correoTitulo}</h4>
             <p className="text-xs text-slate-700 leading-relaxed">{tLegal.correoTexto.replace(/`/g, '')}</p>
-            <label className="flex items-start gap-2 text-[11px] text-slate-700 font-medium">
-              <input type="checkbox" data-testid="casilla-correo" checked={authCorreoMarcada} onChange={e => setAuthCorreoMarcada(e.target.checked)} className="mt-0.5" />
+            <label className="flex items-start gap-2 min-h-[44px] py-2 text-[11px] text-slate-700 font-medium cursor-pointer">
+              <input type="checkbox" data-testid="casilla-correo" checked={authCorreoMarcada} onChange={e => setAuthCorreoMarcada(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0" />
               <span>
                 {tLegal.correoCasillaAntes}
                 <a href={rutaPrivacidad(idioma)} target="_blank" rel="noopener noreferrer" className="font-bold text-teal-800 underline">{tLegal.privacidad}</a>
                 {tLegal.correoCasillaDespues}
               </span>
             </label>
+            {!authCorreoMarcada && <p className="text-[11px] font-bold text-slate-700">{tLegal.correoMarcaCasilla}</p>}
             <div className="flex gap-2">
-              <button type="button" onClick={() => setPedirAuthCorreo(false)} className="flex-1 py-2.5 bg-slate-100 text-slate-800 text-xs font-bold rounded-xl cursor-pointer">{tLegal.correoCancelar}</button>
+              <button type="button" onClick={cancelarAuthCorreo} className="flex-1 min-h-[44px] py-2.5 bg-slate-100 text-slate-800 text-xs font-bold rounded-xl cursor-pointer">{tLegal.correoCancelar}</button>
               <button type="button" disabled={!authCorreoMarcada} data-testid="activar-correo" onClick={async () => {
                 if (!authCorreoMarcada) return;
                 const ok = await estado.cambiarActiva(true);
@@ -576,7 +587,7 @@ export const SeccionCargaCorreo: React.FC<SeccionProps> = ({ idioma, pais, conSe
                   }
                 }
                 setPedirAuthCorreo(false);
-              }} className="flex-1 py-2.5 bg-[#00796B] text-white text-xs font-black rounded-xl cursor-pointer disabled:opacity-40">{tLegal.correoActivar}</button>
+              }} className="flex-1 min-h-[44px] py-2.5 bg-[#00796B] text-white text-xs font-black rounded-xl cursor-pointer disabled:bg-slate-300 disabled:text-slate-700 disabled:cursor-not-allowed">{tLegal.correoActivar}</button>
             </div>
           </div>
         </div>,

@@ -207,7 +207,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           onClick={() => setIsCuentaOpen(false)}
-          className="fixed inset-0 bg-black/70 z-[40] backdrop-blur-[3px]"
+          className="fixed inset-0 bg-black/70 z-[185] backdrop-blur-[3px]"
         />
 
         {/* Core Modal Sheet */}
@@ -217,7 +217,7 @@ export const ProfileModal: React.FC<ProfileModalProps> = ({
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 25, stiffness: 220 }}
-          className="fixed bottom-0 inset-x-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md bg-white rounded-t-[30px] z-[50] p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-y-auto no-scrollbar"
+          className="fixed bottom-0 inset-x-0 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-md bg-white rounded-t-[30px] z-[186] p-6 shadow-2xl flex flex-col border-t border-slate-100 max-h-[92%] overflow-y-auto no-scrollbar"
         >
           <div className="w-12 h-1.5 bg-gray-300 rounded-full mx-auto mb-4 flex-shrink-0" />
 

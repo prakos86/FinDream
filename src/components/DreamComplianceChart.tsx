@@ -582,7 +582,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
             <div className="flex items-center gap-2 pb-2.5 border-b border-indigo-50">
               <Sparkles className="w-4.5 h-4.5 text-[#008B81] animate-pulse" strokeWidth={2.5} stroke="currentColor" />
               <span className="text-[11.5px] font-black text-slate-800 uppercase tracking-wider">
-                Asesoría de Ahorro IA • {recommendTargetMode === 'new' ? (newDreamName || 'Nuevo Sueño') : ''}
+                {esp ? 'Orientación de ahorro con IA' : 'AI savings guidance'} • {recommendTargetMode === 'new' ? (newDreamName || (esp ? 'Nuevo Sueño' : 'New dream')) : ''}
               </span>
             </div>
 
@@ -1858,7 +1858,7 @@ export const DreamComplianceChart: React.FC<DreamComplianceChartProps> = React.m
           <div className="flex items-center gap-2 pb-2.5 border-b border-indigo-50">
             <Sparkles className="w-4.5 h-4.5 text-[#008B81] animate-pulse" strokeWidth={2.5} />
             <span className="text-[11.5px] font-black text-slate-800 uppercase tracking-wider">
-              Asesoría de Ahorro IA • {recommendTargetMode === 'new' ? (newDreamName || 'Nuevo Sueño') : activeSueno.nombre}
+              {esp ? 'Orientación de ahorro con IA' : 'AI savings guidance'} • {recommendTargetMode === 'new' ? (newDreamName || (esp ? 'Nuevo Sueño' : 'New dream')) : activeSueno.nombre}
             </span>
           </div>
 

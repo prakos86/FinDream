@@ -117,6 +117,8 @@ import { AvisoIA } from './components/AvisoIA';
 import { PantallaAceptacionLegal } from './components/PantallaAceptacionLegal';
 import { consentimientoLegalVigente, guardarConsentimientoLegal, leerConsentimientos, paisLegalDe } from './legal/consentimiento';
 import { pedirConsentimientoIA } from './legal/iaConsentimiento';
+import { guardarIdioma, leerIdiomaGuardado } from './legal/idioma';
+import { cerrarSesionOrdenado } from './cerrarSesion';
 import { TransactionForm } from './components/TransactionForm';
 import { SuscripcionesPanel } from './components/SuscripcionesPanel';
 import RutaFinanciera from './components/RutaFinanciera';
@@ -1025,7 +1027,11 @@ export default function App() {
   const cargadorPais = cargadorPaisRef.current;
   /** Elección explícita de país (cabecera, primer uso, selector): la única que se guarda en la cuenta. */
   const elegirPais = (p: PaisApp) => cargadorPais.elegir(p);
-  const [selectedLanguage, setSelectedLanguage] = useState<'ES' | 'EN'>('ES');
+  const [selectedLanguage, setSelectedLanguage] = useState<'ES' | 'EN'>(() => leerIdiomaGuardado());
+  useEffect(() => {
+    guardarIdioma(selectedLanguage);
+    document.documentElement.lang = selectedLanguage === 'EN' ? 'en' : 'es';
+  }, [selectedLanguage]);
   const [showCountrySelector, setShowCountrySelector] = useState(false);
   const [hasShownCountrySelector, setHasShownCountrySelector] = useState(false);
 
@@ -5298,7 +5304,22 @@ export default function App() {
             });
             setPideAceptacionLegal(false);
           }}
-          onEliminarCuenta={() => { setPideAceptacionLegal(false); setIsCuentaOpen(true); }}
+          onEliminarCuenta={() => { setIsCuentaOpen(true); }}
+          onCerrarSesion={() => {
+            void cerrarSesionOrdenado({
+              cerrarCuenta: () => setIsCuentaOpen(false),
+              mostrarPortada: () => setShowSplash(true),
+              cerrarSesionFirebase: async () => {
+                const { auth } = await import('./firebase');
+                await auth.signOut();
+              },
+              borrarPerfilLocal: () => {
+                localStorage.removeItem('finanza_user_profile_v2');
+                localStorage.removeItem('finanza_user_profile_v6_temp');
+              },
+              avisar: () => {},
+            });
+          }}
         />
       )}
 

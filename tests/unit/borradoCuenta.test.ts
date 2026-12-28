@@ -91,4 +91,31 @@ describe('borrado completo en backend', () => {
     );
     expect(r.status).toBe(401);
   });
+
+  it('manejarBorrado cubre modo datos y modo cuenta, y 503 si no hay almacén', async () => {
+    const reciente = { uid: 'u1', email: 'ana@mail.co', claims: { auth_time: Math.floor(Date.now() / 1000), email_verified: true } as any };
+    const datos = almacenMemoria();
+    const rDatos = await manejarBorrado(reciente, { action: 'borrarCuenta', modo: 'datos' }, async () => datos.almacen);
+    expect(rDatos.status).toBe(200);
+    expect(datos.docs.has('users/u1/paises/CO')).toBe(false);
+    expect(datos.docs.has('soporte/s1')).toBe(false);
+    expect(datos.docs.has('usoIA/u1_2026-12-28')).toBe(false);
+    expect(datos.docs.has('pushSuscripciones/p1')).toBe(false);
+    expect(datos.docs.has('planesServidor/u1')).toBe(false);
+    expect(datos.docs.has('correoTokens/abcdefghijkmnpqrstuv')).toBe(false);
+    expect(datos.docs.has('users/ana@mail.co')).toBe(false);
+    expect(datos.docs.get('users/u1')).toMatchObject({ legalConsent: { termsVersion: 'v1.0' } });
+
+    const cuenta = almacenMemoria();
+    const rCuenta = await manejarBorrado(reciente, { action: 'borrarCuenta', modo: 'cuenta' }, async () => cuenta.almacen);
+    expect(rCuenta.status).toBe(200);
+    expect(cuenta.docs.has('users/u1')).toBe(false);
+    expect(cuenta.docs.get('aceptacionesArchivo/u1')).toMatchObject({ uid: 'u1' });
+
+    const sinAlmacen = await manejarBorrado(reciente, { action: 'borrarCuenta', modo: 'datos' }, async () => null);
+    expect(sinAlmacen).toEqual({ status: 503, body: { ok: false, error: 'borrado_no_disponible' } });
+
+    const modoMalo = await manejarBorrado(reciente, { action: 'borrarCuenta', modo: 'otro' }, async () => datos.almacen);
+    expect(modoMalo.status).toBe(400);
+  });
 });

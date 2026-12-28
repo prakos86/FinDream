@@ -13,13 +13,13 @@ interface Props {
 export const CasillaLegal: React.FC<Props> = ({ idioma, marcada, onChange, id = 'casilla-legal' }) => {
   const t = textosLegalesUi(idioma);
   return (
-    <label htmlFor={id} className="flex items-start gap-2 text-[11px] leading-snug text-slate-700 font-medium cursor-pointer" data-testid="casilla-legal">
+    <label htmlFor={id} className="flex items-start gap-2 min-h-[44px] py-2 text-[11px] leading-snug text-slate-700 font-medium cursor-pointer" data-testid="casilla-legal">
       <input
         id={id}
         type="checkbox"
         checked={marcada}
         onChange={e => onChange(e.target.checked)}
-        className="mt-0.5 w-4 h-4 accent-teal-700 shrink-0"
+        className="mt-0.5 w-5 h-5 accent-teal-700 shrink-0"
       />
       <span>
         {t.casillaAntes}

@@ -821,7 +821,7 @@ export default function ProductosPanel({
         <div className="text-center pt-2 text-[11px] text-gray-500 space-y-0.5 pb-10 mt-4">
           <p>© FinDream</p>
           <p className="flex items-center justify-center gap-1">
-            {selectedLanguage === 'ES' ? 'Recomendaciones con IA de' : 'AI recommendations by'} <span className="font-semibold text-[#00897B]">Google Gemini</span>
+            {selectedLanguage === 'ES' ? 'Asistente con IA de Google Gemini' : 'AI assistant by Google Gemini'}
           </p>
         </div>
       </div>
